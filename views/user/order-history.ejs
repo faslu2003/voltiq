@@ -121,6 +121,12 @@
       <h1 class="page-title">Order History</h1>
       <p class="page-sub">Manage your recent orders and track their delivery status.</p>
 
+      <% if (error) { %>
+        <div class="alert alert-error">
+            <%= error %>
+        </div>
+      <% } %>
+
       <!-- ============ ORDER SEARCH ============ -->
       <form class="order-search" id="orderSearchForm" method="GET" role="search" autocomplete="off">
         <div class="order-search-field">
@@ -198,6 +204,10 @@
             ...order.orderItems.map(function(item){ return item.productName; })
           ].join(' ').toLowerCase();
         %>
+
+        <% const hasValidOrder = order.orderItems.some((orderItem) => { %>
+          <% return orderItem.cancellationDetails.cancelStatus !== "Cancelled"; %>
+        <% }) %>
           <div class="order-card" data-search="<%= searchText %>" data-status="<%= statusSlug %>" data-date="<%= order.createdAt.toISOString() %>">
             <img class="order-card-thumb" src="<%= order.orderItems[0].imgUrl %>" alt="<%= order.orderItems[0].productName %>">
 
@@ -210,7 +220,11 @@
                       <path d="m9 12 2 2 4-4" />
                     </svg>
                   <% } %>
-                  <%= order.orderStatus %>
+                  <% if (hasValidOrder) { %>
+                    <%= order.orderStatus %>
+                  <% } else { %>
+                    Cancelled
+                  <% } %>
                 </span>
                 <span class="order-card-id">ID: #<%= order.orderId %></span>
               </div>
@@ -225,7 +239,7 @@
             </div>
 
             <div class="order-card-actions">
-              <span class="order-card-price">₹<%= order.totalPrice %></span>
+              <span class="order-card-price">₹<%= order.totalPrice.toLocaleString('en-IN') %></span>
               <a href="/orders/details/<%= order.orderId %>" class="btn-view-details">View Details</a>
             </div>
           </div>

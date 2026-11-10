@@ -853,7 +853,7 @@ exports.addToCart = async (userId, variantId) => {
     if (!product.isActive) {
         return {
             success: false,
-            message: "The product is unavaiable."
+            message: "This product is unavaiable."
         }
     }
 
@@ -1040,6 +1040,13 @@ exports.getCheckout = async (userId) => {
         });
 
         if (!variant) continue;
+
+        if (!variant.isActive) {
+            return {
+                success: false,
+                message: "Please remove the unavailable product(s) to continue."
+            }
+        }
 
         if (product.isActive && variant.stock >= item.quantity) {
             validCartItems.push(item);
@@ -1497,10 +1504,10 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
         }
     }
 
-    if (order.orderStatus === "Shipped" || order.orderStatus === "Delivered") {
+    if (order.orderStatus === "Out for Delivery" || order.orderStatus === "Delivered") {
         return {
             success: false,
-            message: "The order item cannot be cancelled as it is already shipped or delivered."
+            message: "The order item cannot be cancelled as it is already out for delivery or delivered."
         }
     }
 
@@ -1528,7 +1535,7 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
     }
 
     orderItem.cancellationDetails = {
-        cancelStatus: "Approved",
+        cancelStatus: "Cancelled",
         reason,
         requestedAt: new Date(),
         refundAmount,
@@ -1540,7 +1547,7 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
     const product = await Product.findById(orderItem.productId);
 
     const variant = product.variants.find((variant) => {
-        return variant._id.toString === orderItem.variantId.toString();
+        return variant._id.toString() === orderItem.variantId.toString();
     });
 
     variant.stock += orderItem.quantity;

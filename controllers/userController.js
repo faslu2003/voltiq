@@ -1183,13 +1183,17 @@ exports.getOrders = async (req, res) => {
 
         const orders = await userService.getOrders(userId, skip, limit);
 
+        const error = req.session.error || null;
+        req.session.error = null;
+
         return res.render('user/order-history', {
             user,
             orders,
             pagination: {
                 currentPage: page,
                 totalPages
-            }
+            },
+            error
         });
     }
     catch (err) {
@@ -1216,7 +1220,34 @@ exports.getOrderDetails = async (req, res) => {
 
         const order = result.order;
 
-        return res.render('user/order-item-details', { order });
+        let totalDiscount = order.discountAmount;
+        let totalPrice = order.totalPrice;
+
+        order.orderItems.forEach((orderItem) => {
+            if (orderItem.cancellationDetails.cancelStatus === "Cancelled") {
+                totalDiscount -= orderItem.discountAllocated;
+                totalPrice = totalPrice - (orderItem.orderedPrice * orderItem.quantity) + orderItem.discountAllocated;
+            }
+        });
+
+        let shipping;
+        let cod;
+
+        const hasValidOrder = order.orderItems.some((orderItem) => {
+            orderItem.cancellationDetails.cancelStatus === "Not Requested";
+        });
+
+        if (hasValidOrder) {
+            shipping = order.shippingCharge;
+            cod = order.codCharge;
+        }
+        else {
+            shipping = 0;
+            cod = 0;
+            totalPrice = 0;
+        }
+
+        return res.render('user/order-item-details', { order, totalDiscount, totalPrice, shipping, cod });
     }
     catch (err) {
         console.log(err);
@@ -1344,9 +1375,3 @@ exports.logout = (req, res) => {
         res.redirect('/signin');
     })
 }
-
-
-
-
-
-
