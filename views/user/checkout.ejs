@@ -393,6 +393,11 @@
               <span class="calc-val free" id="summaryShippingText">Free</span>
             </div>
 
+            <div class="summary-calc-row">
+              <span>COD</span>
+              <span class="calc-val free" id="summaryCod">Free</span>
+            </div>
+
             <!-- DISCOUNTS (IF ANY) - Dynamic Row -->
             <div class="summary-calc-row discount-row hidden" id="summaryDiscountRow">
               <div class="discount-label-group">
@@ -619,6 +624,7 @@
     let checkoutState = {
       selectedAddressId: null,
       shippingCost: 0,
+      codCharge: 0,
       appliedCoupon: {
         code,
         discountAmount
@@ -644,13 +650,14 @@
     function recalculateSummary() {
       const subtotal = getSubtotal();
       const shipping = checkoutState.shippingCost;
+      const codCharge = checkoutState.codCharge;
       let discount = 0;
 
       if (checkoutState.appliedCoupon) {
         discount = checkoutState.appliedCoupon.discountAmount;
       }
 
-      const total = Math.max(0, subtotal - discount) + shipping;
+      const total = Math.max(0, subtotal - discount) + shipping + codCharge;
 
       // Update Subtotal text
       document.getElementById('summarySubtotalText').textContent = '₹' + subtotal.toLocaleString('en-IN');
@@ -663,6 +670,16 @@
       } else {
         shipElem.textContent = '₹' + shipping.toLocaleString('en-IN');
         shipElem.className = 'calc-val';
+      }
+
+      const codElem = document.getElementById('summaryCod');
+      if (codCharge === 0) {
+        codElem.textContent = "Free";
+        codElem.className = "calc-val free";
+      }
+      else {
+        codElem.textContent = '₹' + codCharge.toLocaleString('en-IN');
+        codElem.className = "calc-val";
       }
 
       // Update Discount row
@@ -717,6 +734,8 @@
           altNoticeText.textContent = 'Select your preferred bank on the secure payment gateway next.';
         } else if (method === 'cod') {
           altNoticeText.textContent = 'Cash on Delivery selected. Please keep exact change ready upon delivery.';
+          checkoutState.codCharge = 50;
+          recalculateSummary();
         } else if (method === 'wallet') {
           altNoticeText.textContent = 'Pay using your Voltiq Wallet balance or linked digital wallets.';
         }
