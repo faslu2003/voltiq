@@ -1342,7 +1342,7 @@ exports.postCancelItem = async (req, res) => {
 
     try {
         const { orderItemId } = req.params;
-        const { orderId, reason,  } = req.body;
+        const { orderId, reason, } = req.body;
         const userId = req.session.user.id;
 
         const result = await userService.postCancelItem(orderId, userId, orderItemId, reason);
@@ -1361,6 +1361,23 @@ exports.postCancelItem = async (req, res) => {
         const { orderItemId } = req.params;
         return res.redirect(`/orders/cancel/${orderItemId}`);
     }
+}
+
+
+
+exports.getWallet = async (req, res) => {
+
+    try {
+        const userId = req.session.user.id;
+
+        const user = await userService.getUser(userId);
+
+        const wallet = await userService.getWallet(userId);
+        const walletTransactions = wallet ? userService.getWalletTransactions(wallet._id, userId) : [];
+
+        res.render('user/wallet', { user, wallet, walletTransactions });
+    }
+    catch (err) {}
 }
 
 

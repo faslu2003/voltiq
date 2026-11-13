@@ -519,3 +519,23 @@ exports.logout = (req, res) => {
         return res.redirect('/admin/signin');
     });
 }
+
+
+exports.updateRefundStatus = async (req, res) => {
+
+    try {
+        const { itemId, newStatus } = req.body;
+
+        const result = await adminService.updateRefundStatus(itemId, newStatus);
+
+        return res.status(result.success ? 200 : 400).json(result);
+    }
+    catch (err) {
+        console.log(err);
+
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Something went wrong."
+        });
+    }
+}

@@ -8,6 +8,10 @@ const Offer = require('../src/models/Offer');
 const Coupon = require('../src/models/Coupon');
 const CouponUsage = require('../src/models/CouponUsage');
 const Order = require('../src/models/Order');
+const Wallet = require('../src/models/Wallet');
+const WalletTransaction = require('../src/models/WalletTransaction');
+
+const mongoose = require('mongoose');
 
 const addressService = require('./addressService');
 
@@ -1554,8 +1558,43 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
 
     await product.save();
 
+
+    if (paymentMethod !== "COD" && refundAmount > 0) {
+        let wallet = await Wallet.findOne({ userId });
+
+        if (!wallet) {
+            wallet = Wallet.create({ userId });
+        }
+
+        wallet.balance += refundAmount;
+
+        await WalletTransaction.create({
+            walletId: wallet._id,
+            userId,
+            type: "Credit",
+            amount: refundAmount,
+            source: "Refund",
+            description: "Cancellation Refund",
+            status: "Completed"
+        });
+
+        await wallet.save();
+    }
+
     return {
         success: true,
         message: "Your order item is successfully cancelled."
     }
+}
+
+
+exports.getWallet = async (userId) => {
+
+    return await Wallet.findOne({ userId });
+}
+
+
+exports.getWalletTransactions = async (walletId, userId) => {
+
+    return await WalletTransaction.find({ walletId, userId });
 }
