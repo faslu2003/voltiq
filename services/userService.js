@@ -8,6 +8,10 @@ const Offer = require('../src/models/Offer');
 const Coupon = require('../src/models/Coupon');
 const CouponUsage = require('../src/models/CouponUsage');
 const Order = require('../src/models/Order');
+const Wallet = require('../src/models/Wallet');
+const WalletTransaction = require('../src/models/WalletTransaction');
+
+const mongoose = require('mongoose');
 
 const addressService = require('./addressService');
 
@@ -718,13 +722,6 @@ exports.addToWishlist = async (userId, variantId) => {
         }
     }
 
-    if (!variant.isActive) {
-        return {
-            success: false,
-            message: "This product variant is unavailable."
-        }
-    }
-
     if (variant.stock === 0) {
         return {
             success: false,
@@ -860,7 +857,7 @@ exports.addToCart = async (userId, variantId) => {
     if (!product.isActive) {
         return {
             success: false,
-            message: "The product is unavaiable."
+            message: "This product is unavaiable."
         }
     }
 
@@ -872,14 +869,14 @@ exports.addToCart = async (userId, variantId) => {
         return {
             success: false,
             message: "Product variant not found."
-        };
+        }
     }
 
     if (!variant.isActive) {
         return {
             success: false,
-            message: "This product variant is unavailable."
-        };
+            message: "The product variant is unavailable."
+        }
     }
 
     if (variant.stock === 0) {
@@ -1047,6 +1044,13 @@ exports.getCheckout = async (userId) => {
         });
 
         if (!variant) continue;
+
+        if (!variant.isActive) {
+            return {
+                success: false,
+                message: "Please remove the unavailable product(s) to continue."
+            }
+        }
 
         if (product.isActive && variant.stock >= item.quantity) {
             validCartItems.push(item);
@@ -1403,12 +1407,12 @@ exports.postReturnItem = async (orderId, userId, orderItemId, reason, additional
 
     const sevenDays = 7 * 24 * 60 * 60 * 1000;
 
-    // if (Date.now > order.deliveredAt.getTime() + sevenDays) {
-    //     return {
-    //         success: false,
-    //         message: "The return window has expired."
-    //     }
-    // }
+    if (Date.now() > order.deliveredAt?.getTime() + sevenDays) {
+        return {
+            success: false,
+            message: "The return window has expired."
+        }
+    }
 
     if (!['Damaged or Defective', 'Received Incorrect Item', 'Performance Issues', 'Changed My Mind'].includes(reason)) {
         return {
@@ -1437,6 +1441,7 @@ exports.postReturnItem = async (orderId, userId, orderItemId, reason, additional
     orderItem.returnDetails = {
         returnStatus: "Requested",
         reason,
+        additionalDetails,
         requestedAt: new Date(),
         refundAmount,
         refundStatus: "Pending",
@@ -1484,78 +1489,158 @@ exports.getCancelItem = async (orderItemId, userId) => {
 
 exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
 
-    const order = await Order.findOne({ _id: orderId, userId });
+    const session = await mongoose.startSession();
 
-    if (!order) {
-        return {
-            success: false,
-            message: "Order not found."
-        }
+    try {
+        let result;
+
+        await session.withTransaction(async () => {
+
+            const order = await Order.findOne({ _id: orderId, userId }).session(session);
+
+            if (!order) {
+                result = {
+                    success: false,
+                    message: "Order not found."
+                };
+                return;
+            }
+
+            const orderItem = order.orderItems.find((orderItem) => {
+                return orderItem._id.toString() === orderItemId.toString();
+            });
+
+            if (!orderItem) {
+                result = {
+                    success: false,
+                    message: "Order item not found."
+                };
+                return;
+            }
+
+            if (order.orderStatus === "Out for Delivery" || order.orderStatus === "Delivered") {
+                result = {
+                    success: false,
+                    message: "The order item cannot be cancelled as it is already out for delivery or delivered."
+                };
+                return;
+            }
+
+            if (orderItem.cancellationDetails.cancelStatus !== "Not Requested") {
+                result = {
+                    success: false,
+                    message: "Cancellation has been already requested for the item."
+                };
+                return;
+            }
+
+            const validReasons = ['Ordered by Mistake', 'Found a Better Price Elsewhere', 'Delivery Is Taking Too Long', 'Want to Change Color or Storage', 'Changed My Mind'];
+            if (!validReasons.includes(reason)) {
+                result = {
+                    success: false,
+                    message: "The reason for cancellation is not valid."
+                };
+                return;
+            }
+
+            let refundAmount = 0;
+
+            const paymentMethod = order.payment.paymentMethod;
+
+            if (paymentMethod !== "COD") {
+                const itemPrice = orderItem.orderedPrice * orderItem.quantity;
+                refundAmount = Number((itemPrice - orderItem.discountAllocated).toFixed(2));
+            }
+
+            orderItem.cancellationDetails = {
+                cancelStatus: "Cancelled",
+                reason,
+                requestedAt: new Date(),
+                refundAmount,
+                refundStatus: paymentMethod === "COD" ? "Not Applicable" : "Completed"
+            }
+
+            await order.save({ session });
+
+            const product = await Product.findById(orderItem.productId).session(session);
+
+            if (!product) {
+                throw new Error("Product not found.");
+            }
+
+            const variant = product.variants.find((variant) => {
+                return variant._id.toString() === orderItem.variantId.toString();
+            });
+
+            if (!variant) {
+                throw new Error("Product variant not found.");
+            }
+
+            variant.stock += orderItem.quantity;
+
+            await product.save({ session });
+
+            if (paymentMethod !== "COD" && refundAmount > 0) {
+                let wallet = await Wallet.findOne({ userId }).session(session);
+
+                if (!wallet) {
+                    const [newWallet] = await Wallet.create([{ userId }], { session });
+
+                    wallet = newWallet;
+                }
+
+                wallet.balance += refundAmount;
+
+                await wallet.save({ session });
+
+                await WalletTransaction.create([{
+                    walletId: wallet._id,
+                    userId,
+                    type: "Credit",
+                    amount: refundAmount,
+                    source: "Refund",
+                    description: "Cancellation Refund",
+                    status: "Completed"
+                }],
+                    { session }
+                );
+            }
+
+            result = {
+                success: true,
+                message: "Your order item is successfully cancelled."
+            }
+        });
+
+        return result;
     }
-
-    const orderItem = order.orderItems.find((orderItem) => {
-        return orderItem._id.toString() === orderItemId.toString();
-    });
-
-    if (!orderItem) {
-        return {
-            success: false,
-            message: "Order item not found."
-        }
+    finally {
+        await session.endSession();
     }
+}
 
-    if (order.orderStatus === "Shipped" || order.orderStatus === "Delivered") {
-        return {
-            success: false,
-            message: "The order item cannot be cancelled as it is already shipped or delivered."
-        }
-    }
 
-    if (orderItem.cancellationDetails.cancelStatus !== "Not Requested") {
-        return {
-            success: false,
-            message: "Cancellation has been already requested for the item."
-        }
-    }
+exports.getWallet = async (userId) => {
 
-    if (!['Ordered by Mistake', 'Found a Better Price Elsewhere', 'Delivery Is Taking Too Long', 'Want to Change Color or Storage', 'Changed My Mind'].includes(reason)) {
-        return {
-            success: false,
-            message: "The reason for cancellation is not valid."
-        }
-    }
+    return await Wallet.findOne({ userId });
+}
 
-    let refundAmount = 0;
 
-    const paymentMethod = order.payment.paymentMethod;
+exports.getWalletTransactions = async (walletId, userId) => {
 
-    if (paymentMethod !== "COD") {
-        const itemPrice = orderItem.orderedPrice * orderItem.quantity;
-        refundAmount = Number((itemPrice - orderItem.discountAllocated).toFixed(2));
-    }
+    return await WalletTransaction.find({ walletId, userId });
+}
 
-    orderItem.cancellationDetails = {
-        cancelStatus: "Approved",
-        reason,
-        requestedAt: new Date(),
-        refundAmount,
-        refundStatus: paymentMethod === "COD" ? "Not Applicable" : "Pending"
-    }
 
-    await order.save();
+exports.wishlistLength = async (userId) => {
 
-    const product = await Product.findById(orderItem.productId);
+    const wishlist = await Wishlist.findOne({ userId });
+    return wishlist.variants.length;
+}
 
-    const variant = product.variants.find((variant) => {
-        return variant._id.toString === orderItem.variantId.toString();
-    });
 
-    variant.stock += orderItem.quantity;
+exports.cartLength = async (userId) => {
 
-    await product.save();
-
-    return {
-        success: true,
-        message: "Your order item is successfully cancelled."
-    }
+    const cart = await Cart.findOne({ userId });
+    return cart.items.length;
 }

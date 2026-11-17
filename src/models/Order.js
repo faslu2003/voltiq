@@ -95,6 +95,18 @@ const orderItemsSchema = new mongoose.Schema({
         min: 0,
         default: 0
     },
+    orderStatus: {
+        type: String,
+        enum: ["Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered"],
+        default: "Confirmed",
+        required: true
+    },
+    deliveredAt: {
+        type: Date,
+        required: function () {
+            return this.orderStatus === "Delivered"
+        }
+    },
     returnDetails: {
         type: returnSchema,
         default: () => ({})
@@ -216,18 +228,18 @@ const orderSchema = new mongoose.Schema({
         default: "Confirmed",
         required: true
     },
+    deliveredAt: {
+        type: Date,
+        required: function () {
+            return this.orderStatus === "Delivered"
+        }
+    },
     statusHistory: [{
         status: String,
         updatedAt: Date
     }],
     estimatedDelivery: {
         type: Date
-    },
-    deliveredAt: {
-        type: Date,
-        required: function () {
-            return this.orderStatus === "Delivered"
-        }
     }
 },
     {

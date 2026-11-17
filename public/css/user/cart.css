@@ -132,6 +132,7 @@ body {
 }
 
 .icon-btn {
+  position: relative;
   background: none;
   border: none;
   cursor: pointer;
@@ -845,4 +846,21 @@ body {
 
 .footer-link:hover {
   color: var(--primary-purple);
+}
+
+
+.count-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background-color: #653BB6;
+  color: #FFFFFF;
+  font-size: 9px;
+  font-weight: 800;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }

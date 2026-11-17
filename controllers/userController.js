@@ -11,6 +11,7 @@ const userService = require('../services/userService');
 
 const STATUS_CODES = require('../constants/statusCode');
 const CouponUsage = require('../src/models/CouponUsage');
+const Wishlist = require('../src/models/Wishlist');
 
 
 
@@ -273,9 +274,14 @@ exports.postResetPassword = async (req, res) => {
 
 // HOME
 
-exports.getHome = (req, res) => {
+exports.getHome = async (req, res) => {
 
-    res.render('user/home');
+    const userId = req.session.user.id;
+
+    const cartLength = await userService.cartLength(userId);
+    const wishlistLength = await userService.wishlistLength(userId);
+
+    res.render('user/home', { cartLength, wishlistLength });
 }
 
 
@@ -691,6 +697,9 @@ exports.getProducts = async (req, res) => {
             return variantId.toString();
         });
 
+        const wishlistLength = await userService.wishlistLength(userId);
+        const cartLength = await userService.cartLength(userId);
+
         return res.render('user/products', {
             categories,
             brands,
@@ -704,7 +713,9 @@ exports.getProducts = async (req, res) => {
             totalPages: result.totalPages,
             expanded,
             error,
-            wishlistVariantIds
+            wishlistVariantIds,
+            wishlistLength,
+            cartLength
         });
     }
     catch (err) {
@@ -731,7 +742,11 @@ exports.getProductDetails = async (req, res) => {
         const categoryId = result.categoryId;
         const categoryName = result.categoryName;
 
-        return res.render('user/product-details', { product, ecosystemProducts, categoryId, categoryName });
+        const userId = req.session.user.id;
+        const cartLength = await userService.cartLength(userId);
+        const wishlistLength = await userService.wishlistLength(userId);
+
+        return res.render('user/product-details', { product, ecosystemProducts, categoryId, categoryName, cartLength, wishlistLength });
     }
     catch (err) {
         console.log(err);
@@ -754,7 +769,10 @@ exports.getWishlist = async (req, res) => {
         const error = req.session.error || null;
         req.session.error = null;
 
-        return res.render('user/wishlist', { wishlistItems, error });
+        const cartLength = await userService.cartLength(userId);
+        const wishlistLength = await userService.wishlistLength(userId);
+
+        return res.render('user/wishlist', { wishlistItems, error, cartLength, wishlistLength });
     }
     catch (err) {
         console.log(err);
@@ -843,7 +861,10 @@ exports.getCart = async (req, res) => {
 
         const cartItems = result.cartItems;
 
-        return res.render('user/cart', { cartItems, error });
+        const userId = req.session.user.id;
+        const wishlistLength = await userService.wishlistLength(userId);
+
+        return res.render('user/cart', { cartItems, error, wishlistLength });
     }
     catch (err) {
         console.log(err);
@@ -1216,7 +1237,34 @@ exports.getOrderDetails = async (req, res) => {
 
         const order = result.order;
 
-        return res.render('user/order-item-details', { order });
+        let totalDiscount = order.discountAmount;
+        let totalPrice = order.totalPrice;
+
+        order.orderItems.forEach((orderItem) => {
+            if (orderItem.cancellationDetails.cancelStatus === "Cancelled") {
+                totalDiscount -= orderItem.discountAllocated;
+                totalPrice = totalPrice - (orderItem.orderedPrice * orderItem.quantity) + orderItem.discountAllocated;
+            }
+        });
+
+        let shipping;
+        let cod;
+
+        const hasValidOrder = order.orderItems.some((orderItem) => {
+            return orderItem.cancellationDetails.cancelStatus === "Not Requested";
+        });
+
+        if (hasValidOrder) {
+            shipping = order.shippingCharge;
+            cod = order.codCharge;
+        }
+        else {
+            shipping = 0;
+            cod = 0;
+            totalPrice = 0;
+        }
+
+        return res.render('user/order-item-details', { order, totalDiscount, totalPrice, shipping, cod });
     }
     catch (err) {
         console.log(err);

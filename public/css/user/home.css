@@ -63,7 +63,19 @@ img{max-width:100%;display:block;}
 }
 .search .icon{color:#a39eaa;width:18px;height:18px;}
 .topnav-icons{display:flex;align-items:center;gap:22px;flex-shrink:0;}
-.icon-btn{color:var(--text);display:flex;align-items:center;justify-content:center;}
+.icon-btn {
+  position: relative;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #4A5568;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 50%;
+  transition: color 0.2s ease;
+}
 .icon-btn:hover{color:var(--violet);}
 .icon-btn .icon{width:21px;height:21px;}
 
@@ -388,4 +400,21 @@ img{max-width:100%;display:block;}
   .product-grid{grid-template-columns:1fr;}
   .promo-card{padding:36px 24px;}
   .footer-inner{grid-template-columns:1fr;}
+}
+
+
+.count-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background-color: #653BB6;
+  color: #FFFFFF;
+  font-size: 9px;
+  font-weight: 800;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
