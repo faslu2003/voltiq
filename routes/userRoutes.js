@@ -32,7 +32,7 @@ router.post('/resend-otp', userController.resendOtp);
 
 
 
-router.use(['/home', '/profile', '/email', '/change-password', '/address', '/products', '/wishlist', '/cart', '/checkout', '/order-success', '/coupon', '/orders', '/logout'], authMiddleware.authenticateUser, authMiddleware.checkBlocked);
+router.use(['/home', '/profile', '/email', '/change-password', '/address', '/products', '/wishlist', '/cart', '/checkout', '/order-success', '/coupon', '/orders', '/wallet', '/logout'], authMiddleware.authenticateUser, authMiddleware.checkBlocked);
 
 
 
@@ -105,6 +105,9 @@ router.post('/orders/return/:orderItemId', userController.postReturnItem);
 router.get('/orders/cancel/:orderItemId', userController.getCancelItem);
 router.post('/orders/cancel/:orderItemId', userController.postCancelItem);
 
+
+
+router.get('/wallet', userController.getWallet);
 
 
 router.post('/logout', userController.logout);

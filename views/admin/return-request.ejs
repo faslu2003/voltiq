@@ -173,8 +173,7 @@
         <div class="header-breadcrumbs">
           <a href="/admin/orders" class="breadcrumb-link">Orders</a>
           <span class="breadcrumb-sep">/</span>
-          <a href="/admin/orders/<%= typeof order !== 'undefined' && order && order.orderId ? order.orderId : 'VQ-90214' %>"
-            class="breadcrumb-link">
+          <a href="/admin/orders/details/<%= order.orderId %>" class="breadcrumb-link">
             #<%= order.orderId %>
           </a>
           <span class="breadcrumb-sep">/</span>
@@ -225,16 +224,68 @@
                       true }) %></span>
                 </div>
 
-                <% if (orderItem.returnDetails.returnStatus==="Requested" ) { %>
-                  <span class="status-badge-pending">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
-                      stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="10"></circle>
-                      <polyline points="12 6 12 12 16 14"></polyline>
-                    </svg>
-                    <span>Pending Approval</span>
-                  </span>
-                  <% } %>
+                <% const currentReturnStatus=(orderItem.returnDetails && orderItem.returnDetails.returnStatus) ?
+                  orderItem.returnDetails.returnStatus : 'Requested' ; %>
+                  <% if (currentReturnStatus==="Requested" ) { %>
+                    <span class="status-badge-pending">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                      </svg>
+                      <span>Pending Approval</span>
+                    </span>
+                    <% } else if (currentReturnStatus==="Approved" ) { %>
+                      <span class="status-badge-approved">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                          stroke-linejoin="round">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span>Return Approved</span>
+                      </span>
+                      <% } else if (currentReturnStatus==="Picked Up" ) { %>
+                        <span class="status-badge-picked-up">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                            stroke-linejoin="round">
+                            <rect x="1" y="3" width="15" height="13"></rect>
+                            <polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon>
+                            <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                            <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                          </svg>
+                          <span>Item Picked Up</span>
+                        </span>
+                        <% } else if (currentReturnStatus==="Received" ) { %>
+                          <span class="status-badge-received">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                              stroke-linejoin="round">
+                              <path
+                                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                              </path>
+                              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                            </svg>
+                            <span>Item Received</span>
+                          </span>
+                          <% } else if (currentReturnStatus==="Completed" ) { %>
+                            <span class="status-badge-completed">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                <polyline points="9 12 11 14 15 10"></polyline>
+                              </svg>
+                              <span>Return Completed</span>
+                            </span>
+                            <% } else if (currentReturnStatus==="Rejected" ) { %>
+                              <span class="status-badge-rejected">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                                  stroke-linejoin="round">
+                                  <circle cx="12" cy="12" r="10"></circle>
+                                  <line x1="15" y1="9" x2="9" y2="15"></line>
+                                  <line x1="9" y1="9" x2="15" y2="15"></line>
+                                </svg>
+                                <span>Return Rejected</span>
+                              </span>
+                              <% } %>
               </div>
 
               <% const item=orderItem %>
@@ -278,41 +329,120 @@
                 </div>
             </div>
 
-            <!-- POTENTIAL REFUND (LAVENDER CARD) -->
-            <div class="potential-refund-card">
-              <span class="card-top-label">POTENTIAL REFUND</span>
+            <!-- REFUND DETAILS & STATUS CARD -->
+            <% const itemTotalRefund=(item.returnDetails && typeof item.returnDetails.refundAmount==='number' &&
+              item.returnDetails.refundAmount>= 0)
+              ? item.returnDetails.refundAmount
+              : ((item.orderedPrice * item.quantity) - (item.discountAllocated || 0));
 
-              <div class="refund-rows-stack">
-                <div class="refund-calc-line">
-                  <span class="refund-label">Item Value</span>
-                  <span class="refund-val">₹<%= (item.orderedPrice * item.quantity).toLocaleString('en-IN') %></span>
+              let effectiveRefundStatus = (item.returnDetails && item.returnDetails.refundStatus)
+              ? item.returnDetails.refundStatus
+              : 'Pending';
+
+              if (currentReturnStatus === 'Rejected') {
+                effectiveRefundStatus = 'Cancelled';
+              }
+
+              const refundMethodDisplay = (item.returnDetails && item.returnDetails.refundMethod)
+              ? item.returnDetails.refundMethod
+              : 'Original Payment Method';
+
+              let refundBadgeClass = 'badge-pending';
+              if (effectiveRefundStatus === 'Completed') refundBadgeClass = 'badge-completed';
+              else if (effectiveRefundStatus === 'Initiated') refundBadgeClass = 'badge-initiated';
+              else if (effectiveRefundStatus === 'Failed') refundBadgeClass = 'badge-failed';
+              else if (effectiveRefundStatus === 'Cancelled') refundBadgeClass = 'badge-cancelled';
+              %>
+
+              <div class="potential-refund-card">
+                <div class="refund-card-header-row">
+                  <span class="card-top-label">REFUND DETAILS</span>
+                  <span class="refund-status-badge <%= refundBadgeClass %>" id="refundBadge">
+                    <span class="refund-status-dot"></span>
+                    <span id="refundBadgeText">
+                      <%= effectiveRefundStatus %>
+                    </span>
+                  </span>
                 </div>
 
-                <div class="refund-calc-line">
-                  <span class="refund-label">Discount Allocated</span>
-                  <span class="refund-val">- ₹<%= item.discountAllocated.toLocaleString('en-IN') %></span>
+                <div class="refund-rows-stack">
+                  <div class="refund-calc-line">
+                    <span class="refund-label">Item Value</span>
+                    <span class="refund-val">₹<%= (item.orderedPrice * item.quantity).toLocaleString('en-IN') %></span>
+                  </div>
+
+                  <div class="refund-calc-line">
+                    <span class="refund-label">Discount Allocated</span>
+                    <span class="refund-val">– ₹<%= (item.discountAllocated || 0).toLocaleString('en-IN') %></span>
+                  </div>
+
+                  <div class="refund-calc-line">
+                    <span class="refund-label">Return Fee</span>
+                    <span class="refund-val free-fee">FREE</span>
+                  </div>
+
+                  <div class="refund-calc-line">
+                    <span class="refund-label">Refund Method</span>
+                    <span class="refund-val" id="refundMethodVal">
+                      <%= refundMethodDisplay %>
+                    </span>
+                  </div>
                 </div>
 
-                <div class="refund-calc-line">
-                  <span class="refund-label">Return Fee</span>
-                  <span class="refund-val free-fee">FREE</span>
-                </div>
-              </div>
-
-              <hr class="refund-divider">
-
-              <% const totalRefund=(item.orderedPrice * item.quantity) - item.discountAllocated; %>
+                <hr class="refund-divider">
 
                 <div class="refund-total-line">
                   <span class="total-refund-title">Total Refund</span>
-                  <span class="total-refund-amount">₹<%= totalRefund.toLocaleString('en-IN') %></span>
+                  <span class="total-refund-amount" id="refundTotalVal">₹<%= itemTotalRefund.toLocaleString('en-IN') %>
+                      </span>
                 </div>
 
-                <p class="payout-security-notice">
-                  Refund will be credited to the <%= item.returnDetails.refundMethod %> within 5-7 business days after
-                    product inspection.
-                </p>
-            </div>
+                <!-- Interactive Refund Action Button -->
+                <div class="refund-interactive-action-block">
+                  <% if (currentReturnStatus !=="Completed" ) { %>
+                    <button type="button" class="btn-initiate-refund disabled" id="initiateRefundBtn" disabled
+                      title="Only available after return is completed">
+                      <span>Initiate Refund</span>
+                    </button>
+                    <p class="refund-action-hint" id="refundActionHint">This action only enabled after the return is
+                      completed.</p>
+                    <% } else { %>
+                      <% if (effectiveRefundStatus==="Completed" ) { %>
+                        <button type="button" class="btn-initiate-refund completed" id="initiateRefundBtn" disabled>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                          </svg>
+                          <span>Refund Completed</span>
+                        </button>
+                        <p class="refund-action-hint success" id="refundActionHint">✓ Full refund of ₹<%=
+                            itemTotalRefund.toLocaleString('en-IN') %> was successfully credited to <%=
+                              refundMethodDisplay %>.</p>
+                        <% } else if (effectiveRefundStatus==="Initiated" ) { %>
+                          <button type="button" class="btn-initiate-refund initiated" id="initiateRefundBtn"
+                            onclick="openInitiateRefundModal()">
+                            <span>Process & Confirm Refund</span>
+                          </button>
+                          <p class="refund-action-hint initiated" id="refundActionHint">Refund initiated via <%=
+                              refundMethodDisplay %>. Click to confirm settlement.</p>
+                          <% } else if (effectiveRefundStatus==="Failed" ) { %>
+                            <button type="button" class="btn-initiate-refund failed" id="initiateRefundBtn"
+                              onclick="openInitiateRefundModal()">
+                              <span>Retry Refund</span>
+                            </button>
+                            <p class="refund-action-hint error" id="refundActionHint">✕ Refund processing failed. Click
+                              to retry transaction.</p>
+                            <% } else { %>
+                              <button type="button" class="btn-initiate-refund active" id="initiateRefundBtn"
+                                onclick="openInitiateRefundModal()">
+                                <span>Initiate Refund</span>
+                              </button>
+                              <p class="refund-action-hint enabled" id="refundActionHint">Return is completed. Click to
+                                initiate the refund to <%= refundMethodDisplay %>.</p>
+                              <% } %>
+                                <% } %>
+                </div>
+              </div>
 
           </div>
 
@@ -321,11 +451,11 @@
 
             <!-- 1. DECISION CENTER (PRIMARY ACTIONS) -->
 
-              <div class="decision-center-card">
-                <span class="card-top-label">DECISION CENTER</span>
-                <% if (item.returnDetails.returnStatus==="Requested" ) { %>
+            <div class="decision-center-card">
+              <span class="card-top-label">DECISION CENTER</span>
+              <% if (currentReturnStatus==="Requested" ) { %>
                 <div class="decision-buttons-stack">
-                  <button type="button" class="btn-decision btn-approve" onclick="updateReturnStatus('Approved')">
+                  <button type="button" class="btn-decision btn-approve" onclick="updateReturnStatus('Approved', this)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
                       stroke-linejoin="round">
                       <polyline points="20 6 9 17 4 12"></polyline>
@@ -333,7 +463,7 @@
                     <span>Approve Return</span>
                   </button>
 
-                  <button type="button" class="btn-decision btn-reject" onclick="updateReturnStatus('Rejected')">
+                  <button type="button" class="btn-decision btn-reject" onclick="updateReturnStatus('Rejected', this)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
                       stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"></circle>
@@ -344,47 +474,214 @@
                   </button>
                 </div>
 
-                <% } else if (orderItem.returnDetails.returnStatus==="Approved" ) { %>
+                <% } else if (currentReturnStatus==="Approved" || currentReturnStatus==="Picked Up" ||
+                  currentReturnStatus==="Received" ) { %>
 
-                  <div class="return-status-display approved">
-
-                    <div class="return-status-icon">
-                      ✓
-                    </div>
-
-                    <div class="return-status-info">
-                      <h3>Return Approved</h3>
-                      <p>This return request has been approved.</p>
-                    </div>
-
-                  </div>
-
-                  <% } else if (orderItem.returnDetails.returnStatus==="Rejected" ) { %>
-
-                    <div class="return-status-display rejected">
-
-                      <div class="return-status-icon">
-                        ✕
-                      </div>
-
+                  <!-- Status display banner -->
+                  <% if (currentReturnStatus==="Approved" ) { %>
+                    <div class="return-status-display approved">
+                      <div class="return-status-icon">✓</div>
                       <div class="return-status-info">
-                        <h3>Return Rejected</h3>
-                        <p>This return request has been rejected.</p>
+                        <h3>Return Approved</h3>
+                        <p>This return request is approved. Ready for customer doorstep pickup.</p>
                       </div>
-
                     </div>
+                    <% } else if (currentReturnStatus==="Picked Up" ) { %>
+                      <div class="return-status-display pickedup">
+                        <div class="return-status-icon">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                            stroke-linejoin="round">
+                            <rect x="1" y="3" width="15" height="13"></rect>
+                            <polygon points="16 8 20 8 23 11 23 16 16 16 8"></polygon>
+                            <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                            <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                          </svg>
+                        </div>
+                        <div class="return-status-info">
+                          <h3>Item Picked Up</h3>
+                          <p>Courier has collected the package and it is in transit to the warehouse.</p>
+                        </div>
+                      </div>
+                      <% } else if (currentReturnStatus==="Received" ) { %>
+                        <div class="return-status-display received">
+                          <div class="return-status-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                              stroke-linejoin="round">
+                              <path
+                                d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                              </path>
+                              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                            </svg>
+                          </div>
+                          <div class="return-status-info">
+                            <h3>Item Received</h3>
+                            <p>Package received at the warehouse and is undergoing inspection.</p>
+                          </div>
+                        </div>
+                        <% } %>
 
-                    <% } %>
-              </div>
+                          <!-- Stepper lifecycle preview -->
+                          <div class="return-lifecycle-box">
+                            <span class="lifecycle-label">Return Pipeline</span>
+                            <div class="return-stepper-track">
+                              <div class="stepper-step completed">
+                                <span class="step-node">✓</span>
+                                <span class="step-title">Approved</span>
+                              </div>
+                              <div
+                                class="stepper-step <%= (currentReturnStatus === 'Picked Up' || currentReturnStatus === 'Received' || currentReturnStatus === 'Completed') ? 'completed' : (currentReturnStatus === 'Approved' ? 'active' : '') %>">
+                                <span class="step-node">
+                                  <%= (currentReturnStatus==='Picked Up' || currentReturnStatus==='Received' ||
+                                    currentReturnStatus==='Completed' ) ? '✓' : '2' %>
+                                </span>
+                                <span class="step-title">Picked Up</span>
+                              </div>
+                              <div
+                                class="stepper-step <%= (currentReturnStatus === 'Received' || currentReturnStatus === 'Completed') ? 'completed' : (currentReturnStatus === 'Picked Up' ? 'active' : '') %>">
+                                <span class="step-node">
+                                  <%= (currentReturnStatus==='Received' || currentReturnStatus==='Completed' ) ? '✓'
+                                    : '3' %>
+                                </span>
+                                <span class="step-title">Received</span>
+                              </div>
+                              <div
+                                class="stepper-step <%= currentReturnStatus === 'Completed' ? 'completed' : (currentReturnStatus === 'Received' ? 'active' : '') %>">
+                                <span class="step-node">
+                                  <%= currentReturnStatus==='Completed' ? '✓' : '4' %>
+                                </span>
+                                <span class="step-title">Completed</span>
+                              </div>
+                            </div>
+                          </div>
 
-              <!-- 2. CUSTOMER & PICKUP DETAILS -->
-              <div class="decision-center-card">
-                <span class="card-top-label">CUSTOMER & PICKUP</span>
-                <div class="info-section-group">
-                  <!-- Customer Meta -->
-                  <div class="customer-info-box">
-                    <div class="customer-avatar-circle">
-                      <%= order.userId.fullName.split(' ').map(function(n){return n[0]}).join('').toUpperCase().slice(0, 2) %>
+                          <!-- Refund Status Quick Strip in Decision Center -->
+                          <div class="decision-refund-strip">
+                            <div class="decision-refund-strip-left">
+                              <span class="decision-refund-strip-label">Refund Status</span>
+                              <span class="decision-refund-strip-method">
+                                <%= refundMethodDisplay %>
+                              </span>
+                            </div>
+                            <div class="decision-refund-strip-right">
+                              <span class="refund-status-badge <%= refundBadgeClass %>">
+                                <span class="refund-status-dot"></span>
+                                <span>
+                                  <%= effectiveRefundStatus %>
+                                </span>
+                              </span>
+                              <span class="decision-refund-strip-val">₹<%= itemTotalRefund.toLocaleString('en-IN') %>
+                                  </span>
+                            </div>
+                          </div>
+
+                          <!-- Solely Sequential Next Status Button -->
+                          <div class="decision-buttons-stack">
+                            <% let directNextStatus=null; if (currentReturnStatus==='Approved' )
+                              directNextStatus='Picked Up' ; else if (currentReturnStatus==='Picked Up' )
+                              directNextStatus='Received' ; else if (currentReturnStatus==='Received' )
+                              directNextStatus='Completed' ; %>
+
+                              <% if (directNextStatus) { %>
+                                <button type="button" class="btn-decision btn-approve"
+                                  onclick="updateReturnStatus('<%= directNextStatus %>', this)">
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <polyline points="9 11 12 14 22 4"></polyline>
+                                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                                  </svg>
+                                  <span>Mark as <%= directNextStatus %></span>
+                                </button>
+                                <% } %>
+                          </div>
+
+                          <% } else if (currentReturnStatus==="Completed" ) { %>
+
+                            <div class="return-status-display completed">
+                              <div class="return-status-icon">✓</div>
+                              <div class="return-status-info">
+                                <h3>Return Completed</h3>
+                                <p>The return process has been successfully finalized and refund settled.</p>
+                              </div>
+                            </div>
+
+                            <div class="return-lifecycle-box">
+                              <span class="lifecycle-label">Return Pipeline</span>
+                              <div class="return-stepper-track">
+                                <div class="stepper-step completed">
+                                  <span class="step-node">✓</span>
+                                  <span class="step-title">Approved</span>
+                                </div>
+                                <div class="stepper-step completed">
+                                  <span class="step-node">✓</span>
+                                  <span class="step-title">Picked Up</span>
+                                </div>
+                                <div class="stepper-step completed">
+                                  <span class="step-node">✓</span>
+                                  <span class="step-title">Received</span>
+                                </div>
+                                <div class="stepper-step completed">
+                                  <span class="step-node">✓</span>
+                                  <span class="step-title">Completed</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div class="decision-refund-strip">
+                              <div class="decision-refund-strip-left">
+                                <span class="decision-refund-strip-label">Refund Status</span>
+                                <span class="decision-refund-strip-method">
+                                  <%= refundMethodDisplay %>
+                                </span>
+                              </div>
+                              <div class="decision-refund-strip-right">
+                                <span class="refund-status-badge badge-completed">
+                                  <span class="refund-status-dot"></span>
+                                  <span>Completed</span>
+                                </span>
+                                <span class="decision-refund-strip-val">₹<%= itemTotalRefund.toLocaleString('en-IN') %>
+                                    </span>
+                              </div>
+                            </div>
+
+                            <% } else if (currentReturnStatus==="Rejected" ) { %>
+
+                              <div class="return-status-display rejected">
+                                <div class="return-status-icon">✕</div>
+                                <div class="return-status-info">
+                                  <h3>Return Rejected</h3>
+                                  <p>This return request has been rejected.</p>
+                                </div>
+                              </div>
+
+                              <div class="decision-refund-strip">
+                                <div class="decision-refund-strip-left">
+                                  <span class="decision-refund-strip-label">Refund Status</span>
+                                  <span class="decision-refund-strip-method">
+                                    <%= refundMethodDisplay %>
+                                  </span>
+                                </div>
+                                <div class="decision-refund-strip-right">
+                                  <span class="refund-status-badge badge-cancelled">
+                                    <span class="refund-status-dot"></span>
+                                    <span>Cancelled</span>
+                                  </span>
+                                  <span class="decision-refund-strip-val">₹0</span>
+                                </div>
+                              </div>
+
+                              <% } %>
+            </div>
+
+            <!-- 2. CUSTOMER & PICKUP DETAILS -->
+            <div class="decision-center-card">
+              <span class="card-top-label">CUSTOMER & PICKUP</span>
+              <div class="info-section-group">
+                <!-- Customer Meta -->
+                <div class="customer-info-box">
+                  <div class="customer-avatar-circle">
+                    <%=
+                      order.userId.fullName.split(' ').map(function(n){return n[0]}).join('').toUpperCase().slice(0, 2) %>
                   </div>
                   <div class="customer-names-column">
                     <h3 class="customer-name-heading">
@@ -436,7 +733,7 @@
                   </div>
                   <div>
                     <span class="pickup-meta-label">Time: </span>
-                    <span class="pickup-meta-val">Morning (9am - 6pm)</span>
+                    <span class="pickup-meta-val">9AM - 6PM</span>
                   </div>
                 </div>
               </div>
@@ -460,53 +757,331 @@
     <img id="lightboxImg" src="" alt="Evidence Enlarged" class="lightbox-img-full" onclick="event.stopPropagation()">
   </div>
 
-  <script>
-    function openLightbox(src) {
-      document.getElementById(' lightboxImg').src = src;
-      document.getElementById('evidenceLightbox').classList.add('active');
-    } function closeLightbox() { document.getElementById('evidenceLightbox').classList.remove('active'); }
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLightbox(); });
-  </script>
+  <!-- ================= INITIATE REFUND MODAL ================= -->
+  <div id="initiateRefundModalOverlay" class="status-modal-overlay" onclick="handleInitiateModalBackdropClick(event)">
+    <div class="status-modal-card" role="dialog" aria-modal="true" aria-labelledby="initiateModalTitle">
+      <div class="status-modal-header">
+        <div class="status-modal-header-left">
+          <h2 id="initiateModalTitle" class="status-modal-title">Initiate Customer Refund</h2>
+          <span class="status-modal-order-tag">#<%= order.orderId %></span>
+        </div>
+        <button type="button" class="status-modal-close-btn" onclick="closeInitiateRefundModal()" aria-label="Close modal">&times;</button>
+      </div>
 
-                        <script>
-                          async function updateReturnStatus(status) {
-                            const itemId = '<%= orderItem._id %>';
-                            const messageElement = document.getElementById('returnStatusMessage');
+      <div class="status-modal-body">
+        <div class="refund-interactive-summary">
+          <div class="interactive-summary-row">
+            <span class="interactive-summary-label">Product</span>
+            <span class="interactive-summary-val"><%= item.productName %></span>
+          </div>
+          <div class="interactive-summary-row">
+            <span class="interactive-summary-label">Refund Amount</span>
+            <span class="interactive-summary-val" style="color: var(--primary-purple); font-size: 16px;">₹<%= itemTotalRefund.toLocaleString('en-IN') %></span>
+          </div>
+                  <div class="interactive-summary-row">
+                    <span class="interactive-summary-label">Refund Destination</span>
+                    <span class="interactive-summary-val">
+                      <%= refundMethodDisplay %>
+                    </span>
+                  </div>
+                  <div class="interactive-summary-row">
+                    <span class="interactive-summary-label">Customer</span>
+                    <span class="interactive-summary-val">
+                      <%= order.userId.fullName %>
+                    </span>
+                  </div>
+                </div>
 
-                            try {
-                              const response = await fetch('/admin/returns/update-status', {
-                                method: 'PATCH',
-                                headers: {
-                                  'Content-Type': 'application/json'
-                                },
-                                body: JSON.stringify({
-                                  itemId,
-                                  status
-                                })
-                              });
+                <div class="refund-steps-guide">
+                  <span><strong>Refund Execution Pipeline:</strong></span>
+                  <span>1. Update <code>refundStatus</code> to <strong>Initiated</strong>.</span>
+                  <span>2. Process transfer via <%= refundMethodDisplay %>.</span>
+                  <span>3. Once confirmed, finalize status as <strong>Completed</strong>.</span>
+                  <span>4. If unsuccessful, update status to <strong>Failed</strong> for retry.</span>
+                </div>
 
-                              const data = await response.json().catch(() => null);
+                <div class="refund-options-group">
+                  <% if (effectiveRefundStatus === "Pending") { %>
+                    <!-- Show only Initiated -->
+                    <label class="refund-radio-label">
+                      <input type="radio" name="refundActionChoice" value="Initiated" checked>
+                      <div class="refund-radio-info">
+                        <span class="refund-radio-title">Initiate Refund</span>
+                        <span class="refund-radio-desc">Updates refund status to Initiated and starts payout processing via <%= refundMethodDisplay %>.</span>
+                      </div>
+                    </label>
+                  <% } else if (effectiveRefundStatus === "Initiated") { %>
+                    <!-- Show Completed and Failed -->
+                    <label class="refund-radio-label">
+                      <input type="radio" name="refundActionChoice" value="Completed" checked>
+                      <div class="refund-radio-info">
+                        <span class="refund-radio-title">Mark as Completed</span>
+                        <span class="refund-radio-desc">Confirms settlement and completes the refund to customer's <%= refundMethodDisplay %>.</span>
+                      </div>
+                    </label>
+                    <label class="refund-radio-label">
+                      <input type="radio" name="refundActionChoice" value="Failed">
+                      <div class="refund-radio-info">
+                        <span class="refund-radio-title">Mark as Failed</span>
+                        <span class="refund-radio-desc">Records payment failure, allowing review and retry.</span>
+                      </div>
+                    </label>
+                  <% } else if (effectiveRefundStatus === "Failed") { %>
+                    <!-- Show only Initiated -->
+                    <label class="refund-radio-label">
+                      <input type="radio" name="refundActionChoice" value="Initiated" checked>
+                      <div class="refund-radio-info">
+                        <span class="refund-radio-title">Retry Refund (Set to Initiated)</span>
+                        <span class="refund-radio-desc">Re-initiates the refund transfer to customer's <%= refundMethodDisplay %>.</span>
+                      </div>
+                    </label>
+                  <% } %>
+                </div>
+              </div>
 
-                              if (!response.ok || !data?.success) {
-                                messageElement.textContent =
-                                  data?.message || 'Unable to update return status.';
-                                messageElement.style.display = 'block';
-                                return;
-                              }
+              <div class="status-modal-footer">
+                <button type="button" class="btn-modal-cancel-status"
+                  onclick="closeInitiateRefundModal()">Cancel</button>
+                <button type="button" id="confirmRefundProcessBtn" class="btn-modal-confirm-status"
+                  onclick="processRefundExecution()">
+                  <span>Confirm & Process</span>
+                </button>
+              </div>
+            </div>
+          </div>
 
-                              messageElement.textContent = data.message;
-                              messageElement.style.display = 'block';
+          <!-- FLOATING TOAST NOTIFICATION -->
+          <div id="statusToast" class="statusToast" style="display: none;"></div>
 
-                              window.location.reload();
+          <script>
+            function openLightbox(src) {
+              document.getElementById('lightboxImg').src = src;
+              document.getElementById('evidenceLightbox').classList.add('active');
+            }
 
-                            } catch (err) {
-                              console.error('Return status update error:', err);
+            function closeLightbox() {
+              document.getElementById('evidenceLightbox').classList.remove('active');
+            }
 
-                              messageElement.textContent = 'Something went wrong. Please try again.';
-                              messageElement.style.display = 'block';
-                            }
-                          }
-                        </script>
+            function openInitiateRefundModal() {
+              const modal = document.getElementById('initiateRefundModalOverlay');
+              if (modal) {
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+              }
+            }
+
+            function closeInitiateRefundModal() {
+              const modal = document.getElementById('initiateRefundModalOverlay');
+              if (modal) {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+              }
+            }
+
+            function handleInitiateModalBackdropClick(event) {
+              if (event.target && event.target.id === 'initiateRefundModalOverlay') {
+                closeInitiateRefundModal();
+              }
+            }
+
+            function showStatusToast(message, type) {
+              const toast = document.getElementById('statusToast');
+              if (!toast) return;
+              toast.textContent = message;
+              toast.className = 'statusToast ' + (type || '');
+              toast.style.display = 'block';
+
+              setTimeout(() => {
+                toast.style.display = 'none';
+              }, 4000);
+            }
+
+            // Apply refund state dynamically to DOM
+            function applyRefundState(status) {
+              const badge = document.getElementById('refundBadge');
+              const badgeText = document.getElementById('refundBadgeText');
+              const actionBtn = document.getElementById('initiateRefundBtn');
+              const hint = document.getElementById('refundActionHint');
+              const refundMethod = '<%= refundMethodDisplay %>';
+              const refundAmount = '₹<%= itemTotalRefund.toLocaleString('en-IN') %>';
+
+              if (!badge || !actionBtn) return;
+
+              if (status === 'Completed') {
+                badge.className = 'refund-status-badge badge-completed';
+                if (badgeText) badgeText.textContent = 'Completed';
+
+                actionBtn.className = 'btn-initiate-refund completed';
+                actionBtn.disabled = true;
+                actionBtn.onclick = null;
+                actionBtn.innerHTML = `
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Refund Completed</span>
+        `;
+                if (hint) {
+                  hint.className = 'refund-action-hint success';
+                  hint.textContent = `✓ Full refund of ${refundAmount} was successfully credited to ${refundMethod}.`;
+                }
+              } else if (status === 'Initiated') {
+                badge.className = 'refund-status-badge badge-initiated';
+                if (badgeText) badgeText.textContent = 'Initiated';
+
+                actionBtn.className = 'btn-initiate-refund initiated';
+                actionBtn.disabled = false;
+                actionBtn.onclick = openInitiateRefundModal;
+                actionBtn.innerHTML = `<span>Process & Confirm Refund</span>`;
+                if (hint) {
+                  hint.className = 'refund-action-hint initiated';
+                  hint.textContent = `Refund initiated via ${refundMethod}. Click to confirm settlement.`;
+                }
+              } else if (status === 'Failed') {
+                badge.className = 'refund-status-badge badge-failed';
+                if (badgeText) badgeText.textContent = 'Failed';
+
+                actionBtn.className = 'btn-initiate-refund failed';
+                actionBtn.disabled = false;
+                actionBtn.onclick = openInitiateRefundModal;
+                actionBtn.innerHTML = `<span>Retry Refund</span>`;
+                if (hint) {
+                  hint.className = 'refund-action-hint error';
+                  hint.textContent = `✕ Refund processing failed. Click to retry transaction.`;
+                }
+              }
+            }
+
+            // Interactive refund execution handler
+            async function processRefundExecution() {
+
+              const newStatus = document.querySelector(
+                'input[name="refundActionChoice"]:checked'
+              )?.value;
+
+              const confirmBtn = document.getElementById('confirmRefundProcessBtn');
+              const originalHtml = confirmBtn.innerHTML;
+
+              const itemId = '<%= orderItem._id %>';
+
+              confirmBtn.disabled = true;
+              confirmBtn.innerHTML = '<span>Updating...</span>';
+
+              try {
+                const response = await fetch('/admin/refund/update-status', {
+                  method: 'PATCH',
+                  headers: {
+                    'Content-Type': 'application/json'
+                  },
+                  body: JSON.stringify({
+                    itemId,
+                    newStatus
+                  })
+                });
+
+                const data = await response.json().catch(() => null);
+
+                if (!response.ok || !data?.success) {
+                  const errMsg = data?.message || 'Unable to update refund status.';
+
+                  showStatusToast(errMsg, 'error');
+
+                  confirmBtn.disabled = false;
+                  confirmBtn.innerHTML = originalHtml;
+
+                  return;
+                }
+
+                closeInitiateRefundModal();
+
+                showStatusToast(
+                  data.message || `Refund status updated to ${newStatus}!`,
+                  'success'
+                );
+
+                setTimeout(() => {
+                  window.location.reload();
+                }, 600);
+
+              } catch (err) {
+                console.error('Refund status update error:', err);
+
+                showStatusToast('Something went wrong. Please try again.', 'error');
+
+                confirmBtn.disabled = false;
+                confirmBtn.innerHTML = originalHtml;
+              }
+            }
+
+            // Check localStorage on load for Completed returns to restore simulated refund interactive status
+            document.addEventListener('DOMContentLoaded', function () {
+              const returnStatus = '<%= currentReturnStatus %>';
+              const itemId = '<%= orderItem._id %>';
+              if (returnStatus === 'Completed') {
+                const savedRefundStatus = localStorage.getItem('refund_status_' + itemId);
+                if (savedRefundStatus) {
+                  applyRefundState(savedRefundStatus);
+                }
+              }
+            });
+
+            async function updateReturnStatus(status, triggerBtn) {
+              const itemId = '<%= orderItem._id %>';
+              let originalHtml = '';
+
+              if (triggerBtn) {
+                originalHtml = triggerBtn.innerHTML;
+                triggerBtn.disabled = true;
+                triggerBtn.innerHTML = '<span>Updating...</span>';
+              }
+
+              try {
+                const response = await fetch('/admin/returns/update-status', {
+                  method: 'PATCH',
+                  headers: {
+                    'Content-Type': 'application/json'
+                  },
+                  body: JSON.stringify({
+                    itemId,
+                    status
+                  })
+                });
+
+                const data = await response.json().catch(() => null);
+
+                if (!response.ok || !data?.success) {
+                  const errMsg = data?.message || 'Unable to update return status.';
+                  showStatusToast(errMsg, 'error');
+                  if (triggerBtn) {
+                    triggerBtn.disabled = false;
+                    triggerBtn.innerHTML = originalHtml;
+                  }
+                  return;
+                }
+
+                showStatusToast(data.message || `Return status updated to ${status}!`, 'success');
+
+                setTimeout(() => {
+                  window.location.reload();
+                }, 600);
+
+              } catch (err) {
+                console.error('Return status update error:', err);
+                showStatusToast('Something went wrong. Please try again.', 'error');
+                if (triggerBtn) {
+                  triggerBtn.disabled = false;
+                  triggerBtn.innerHTML = originalHtml;
+                }
+              }
+            }
+
+            document.addEventListener('keydown', function (e) {
+              if (e.key === 'Escape') {
+                closeLightbox();
+                closeInitiateRefundModal();
+              }
+            });
+          </script>
 
 </body>
 

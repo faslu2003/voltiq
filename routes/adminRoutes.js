@@ -45,6 +45,8 @@ router.get('/returns', adminController.getReturns);
 router.get('/returns/:itemId', adminController.getReturnItem);
 router.patch('/returns/update-status', adminController.updateReturnStatus);
 
+router.patch('/refund/update-status', adminController.updateRefundStatus);
+
 
 
 router.post('/logout', adminController.logout);

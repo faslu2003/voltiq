@@ -894,7 +894,11 @@ exports.getReturnOrders = async () => {
         }));
     });
 
-    const pendingReturns = await Order.countDocuments({ "orderItems.returnDetails.returnStatus": "Pending" });
+    returnItems.sort((a, b) => {
+        return new Date(b.returnDetails.requestedAt) - new Date(a.returnDetails.requestedAt);
+    });
+
+    const pendingReturns = await Order.countDocuments({ "orderItems.returnDetails.returnStatus": "Requested" });
     const pickedReturns = await Order.countDocuments({ "orderItems.returnDetails.returnStatus": "Picked Up" });
     const completedReturns = await Order.countDocuments({ "orderItems.returnDetails.returnStatus": "Completed" });
 
@@ -943,11 +947,20 @@ exports.getReturnItem = async (itemId) => {
 
 exports.updateReturnStatus = async (itemId, status) => {
 
-    if (!["Approved", "Rejected"].includes(status)) {
+    if (!["Approved", "Rejected", "Picked Up", "Received", "Completed"].includes(status)) {
         return {
             success: false,
             message: "Invalid return status."
         };
+    }
+
+    const allowedTransitions = {
+        "Requested": ["Approved", "Rejected"],
+        "Rejected": [],
+        "Approved": ["Picked Up", "Received", "Completed"],
+        "Picked Up": ["Received", "Completed"],
+        "Received": ["Completed"],
+        "Completed": []
     }
 
     const order = await Order.findOne({ "orderItems._id": itemId });
@@ -970,14 +983,38 @@ exports.updateReturnStatus = async (itemId, status) => {
         }
     }
 
-    if (orderItem.returnDetails.returnStatus !== "Requested") {
+    const currentStatus = orderItem.returnDetails.returnStatus
+
+    if (currentStatus == "Not Requested") {
         return {
             success: false,
-            message: "Only requests with status Requested can be approved or rejected."
+            message: "Invalid request."
+        }
+    }
+
+    const allowedNextStatuses = allowedTransitions[currentStatus];
+
+    if (!allowedNextStatuses.includes(status)) {
+        return {
+            success: false,
+            message: "Invalid status transition."
         }
     }
 
     orderItem.returnDetails.returnStatus = status;
+
+    const variantId = orderItem.variantId;
+
+    const product = await Product.findOne({ "variants._id": variantId });
+    const variant = product.variants.find((variant) => {
+        return variant._id.toString() === variantId.toString();
+    });
+
+    if (status === "Completed") {
+        variant.stock += orderItem.quantity;
+    }
+
+    await product.save();
 
     await order.save();
 
@@ -985,4 +1022,66 @@ exports.updateReturnStatus = async (itemId, status) => {
         success: true,
         message: `The return request has been successfully ${status}.`
     }
+}
+
+
+exports.updateRefundStatus = async (orderItemId, newStatus) => {
+
+    if (!["Initiated", "Completed", "Failed"].includes(newStatus)) {
+        return {
+            success: false,
+            message: "Invalid refund status."
+        };
+    }
+
+    const order = await Order.findOne({ "orderItems._id": orderItemId });
+
+    if (!order) {
+        return {
+            success: false,
+            message: "Order not found."
+        }
+    }
+
+    const orderItem = order.orderItems.find((orderItem) => {
+        return orderItem._id.toString() === orderItemId.toString();
+    });
+
+    if (!orderItem) {
+        return {
+            success: false,
+            message: "Order item not found."
+        }
+    }
+
+    if (!orderItem.returnDetails || orderItem.returnDetails.returnStatus !== "Completed") {
+        return {
+            success: false,
+            message: "Refund can only be processed after return completion."
+        };
+    }
+
+    const allowedTransitions = {
+        Pending: ["Initiated"],
+        Initiated: ["Completed", "Failed"],
+        Failed: ["Initiated"],
+    }
+
+    const currentStatus = orderItem.returnDetails.refundStatus;
+
+    if (!allowedTransitions[currentStatus]?.includes(newStatus)) {
+        return {
+            success: false,
+            message: "Invalid status transition."
+        }
+    }
+
+    orderItem.returnDetails.refundStatus = newStatus;
+
+    await order.save();
+
+    return {
+        success: true,
+        message: `Refund status successfully updated to ${newStatus}.`
+    };
 }

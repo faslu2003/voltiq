@@ -12,6 +12,10 @@ const Wallet = require('../src/models/Wallet');
 const WalletTransaction = require('../src/models/WalletTransaction');
 
 const mongoose = require('mongoose');
+const Wallet = require('../src/models/Wallet');
+const WalletTransaction = require('../src/models/WalletTransaction');
+
+const mongoose = require('mongoose');
 
 const addressService = require('./addressService');
 
@@ -1643,4 +1647,16 @@ exports.cartLength = async (userId) => {
 
     const cart = await Cart.findOne({ userId });
     return cart.items.length;
+}
+
+
+exports.getWallet = async (userId) => {
+
+    return await Wallet.findOne({ userId });
+}
+
+
+exports.getWalletTransactions = async (walletId, userId) => {
+
+    return await WalletTransaction.find({ walletId, userId });
 }

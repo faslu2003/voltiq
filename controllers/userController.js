@@ -1204,13 +1204,17 @@ exports.getOrders = async (req, res) => {
 
         const orders = await userService.getOrders(userId, skip, limit);
 
+        const error = req.session.error || null;
+        req.session.error = null;
+
         return res.render('user/order-history', {
             user,
             orders,
             pagination: {
                 currentPage: page,
                 totalPages
-            }
+            },
+            error
         });
     }
     catch (err) {
@@ -1359,7 +1363,7 @@ exports.postCancelItem = async (req, res) => {
 
     try {
         const { orderItemId } = req.params;
-        const { orderId, reason,  } = req.body;
+        const { orderId, reason, } = req.body;
         const userId = req.session.user.id;
 
         const result = await userService.postCancelItem(orderId, userId, orderItemId, reason);
@@ -1382,6 +1386,23 @@ exports.postCancelItem = async (req, res) => {
 
 
 
+exports.getWallet = async (req, res) => {
+
+    try {
+        const userId = req.session.user.id;
+
+        const user = await userService.getUser(userId);
+
+        const wallet = await userService.getWallet(userId);
+        const walletTransactions = wallet ? userService.getWalletTransactions(wallet._id, userId) : [];
+
+        res.render('user/wallet', { user, wallet, walletTransactions });
+    }
+    catch (err) {}
+}
+
+
+
 
 
 // LOG OUT
@@ -1392,9 +1413,3 @@ exports.logout = (req, res) => {
         res.redirect('/signin');
     })
 }
-
-
-
-
-
-

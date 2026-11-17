@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
 const returnSchema = new mongoose.Schema({
     returnStatus: {
         type: String,
-        enum: ["Not Requested", "Requested", "Cancelled", "Approved", "Rejected", "Picked Up", "Received", "Completed"],
+        enum: ["Not Requested", "Requested", "Approved", "Rejected", "Picked Up", "Received", "Completed"],
         default: "Not Requested"
     },
     reason: {
@@ -34,7 +34,7 @@ const returnSchema = new mongoose.Schema({
 const cancelSchema = new mongoose.Schema({
     cancelStatus: {
         type: String,
-        enum: ["Not Requested", "Approved"],
+        enum: ["Not Requested", "Cancelled"],
         default: "Not Requested"
     },
     reason: {
