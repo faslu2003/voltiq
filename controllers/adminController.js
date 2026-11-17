@@ -178,22 +178,6 @@ exports.toggleCategoryStatus = async (req, res) => {
 }
 
 
-exports.deleteCategory = async (req, res) => {
-
-    const { id } = req.body;
-
-    const result = await adminService.deleteCategory(id);
-
-    if (!result.success) {
-        req.session.error = result.message;
-        return res.redirect('/admin/categories');
-    }
-
-    req.session.message = result.message;
-    return res.redirect('/admin/categories');
-}
-
-
 
 exports.getProducts = async (req, res) => {
 

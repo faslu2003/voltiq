@@ -298,26 +298,6 @@ exports.toggleCategoryStatus = async (body) => {
     }
 }
 
-exports.deleteCategory = async (id) => {
-
-    const category = await Category.findById(id);
-
-    if (!category) {
-        return {
-            success: false,
-            message: "Category not found."
-        }
-    }
-
-    await Category.findByIdAndDelete(id);
-
-    return {
-        success: true,
-        message: "Category deleted successfully."
-    };
-}
-
-
 
 exports.getProducts = async (
     page, limit, search, categoryFilter, statusFilter

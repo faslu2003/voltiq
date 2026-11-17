@@ -8,14 +8,10 @@ const Offer = require('../src/models/Offer');
 const Coupon = require('../src/models/Coupon');
 const CouponUsage = require('../src/models/CouponUsage');
 const Order = require('../src/models/Order');
-const Wallet = require('../src/models/Wallet');
-const WalletTransaction = require('../src/models/WalletTransaction');
 
 const mongoose = require('mongoose');
 const Wallet = require('../src/models/Wallet');
 const WalletTransaction = require('../src/models/WalletTransaction');
-
-const mongoose = require('mongoose');
 
 const addressService = require('./addressService');
 
