@@ -179,9 +179,9 @@
                   <span class="shipping-price-tag">Free</span>
                 </div>
 
-                <!-- Express Delivery (₹2,000) -->
-                <div class="shipping-option-card" id="shipExpress" data-cost="2000"
-                  onclick="selectShippingMethod(this, 200, '₹200')">
+                <!-- Express Delivery (₹100) -->
+                <div class="shipping-option-card" id="shipExpress" data-cost="100"
+                  onclick="selectShippingMethod(this, 100, '₹100')">
                   <div class="shipping-card-main">
                     <div class="custom-radio">
                       <span class="custom-radio-dot"></span>
@@ -191,7 +191,7 @@
                       <span class="shipping-subtitle">Next day delivery</span>
                     </div>
                   </div>
-                  <span class="shipping-price-tag fee">₹200</span>
+                  <span class="shipping-price-tag fee">₹100</span>
                 </div>
               </div>
             </section>
@@ -966,7 +966,7 @@
         return;
       }
 
-      const shippingMethod = checkoutState.shippingCost === 200 ? "express" : "standard";
+      const shippingMethod = checkoutState.shippingCost === 100 ? "express" : "standard";
       const paymentMethod = checkoutState.selectedPaymentMethod === "cod" ? "COD" : null;
 
       btn.disabled = true;
