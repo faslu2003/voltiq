@@ -1068,7 +1068,7 @@ exports.postCheckout = async (req, res) => {
 
         const { orderItems, subtotal } = cartResult;
 
-        const shippingCharge = shippingMethod === "express" ? 200 : 0;
+        const shippingCharge = shippingMethod === "express" ? 100 : 0;
 
         let codCharge;
 
