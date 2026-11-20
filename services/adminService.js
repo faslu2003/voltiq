@@ -1027,7 +1027,7 @@ exports.updateReturnStatus = async (itemId, status) => {
 
 exports.updateRefundStatus = async (orderItemId, newStatus) => {
 
-    if (!["Initiated", "Completed", "Failed"].includes(newStatus)) {
+    if (newStatus !== "Completed") {
         return {
             success: false,
             message: "Invalid refund status."
@@ -1061,18 +1061,12 @@ exports.updateRefundStatus = async (orderItemId, newStatus) => {
         };
     }
 
-    const allowedTransitions = {
-        Pending: ["Initiated"],
-        Initiated: ["Completed", "Failed"],
-        Failed: ["Initiated"],
-    }
-
     const currentStatus = orderItem.returnDetails.refundStatus;
 
-    if (!allowedTransitions[currentStatus]?.includes(newStatus)) {
+    if (currentStatus === "Completed") {
         return {
             success: false,
-            message: "Invalid status transition."
+            message: "Refund for this item is already completed."
         }
     }
 
@@ -1082,6 +1076,6 @@ exports.updateRefundStatus = async (orderItemId, newStatus) => {
 
     return {
         success: true,
-        message: `Refund status successfully updated to ${newStatus}.`
+        message: "Refund completed successfully."
     };
 }

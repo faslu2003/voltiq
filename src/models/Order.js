@@ -22,11 +22,7 @@ const returnSchema = new mongoose.Schema({
     },
     refundStatus: {
         type: String,
-        enum: ["Pending", "Initiated", "Completed", "Failed"]
-    },
-    refundMethod: {
-        type: String,
-        enum: ["Original Payment Method", "VOLTIQ Wallet"]
+        enum: ["Pending", "Completed"]
     }
 });
 
@@ -49,7 +45,7 @@ const cancelSchema = new mongoose.Schema({
     },
     refundStatus: {
         type: String,
-        enum: ["Not Applicable", "Pending", "Initiated", "Completed", "Failed"]
+        enum: ["Not Applicable", "Pending", "Completed"]
     }
 })
 
@@ -94,12 +90,6 @@ const orderItemsSchema = new mongoose.Schema({
         type: Number,
         min: 0,
         default: 0
-    },
-    orderStatus: {
-        type: String,
-        enum: ["Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered"],
-        default: "Confirmed",
-        required: true
     },
     returnDetails: {
         type: returnSchema,
@@ -166,7 +156,7 @@ const paymentSchema = new mongoose.Schema({
     },
     paymentStatus: {
         type: String,
-        enum: ["Pending", "Paid", "Failed", "Refunded"],
+        enum: ["Pending", "Paid", "Failed"],
         required: true
     }
 })
@@ -222,10 +212,16 @@ const orderSchema = new mongoose.Schema({
         default: "Confirmed",
         required: true
     },
-    statusHistory: [{
-        status: String,
-        updatedAt: Date
-    }],
+    deliveredAt: {
+        type: Date,
+        required: function () {
+            return this.orderStatus === "Delivered"
+        }
+    },
+    // statusHistory: [{
+    //     status: String,
+    //     updatedAt: Date
+    // }],
     estimatedDelivery: {
         type: Date
     },
