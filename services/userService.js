@@ -1642,7 +1642,7 @@ exports.wishlistLength = async (userId) => {
 exports.cartLength = async (userId) => {
 
     const cart = await Cart.findOne({ userId });
-    return cart.items.length;
+    return cart?.items?.length;
 }
 
 
