@@ -661,6 +661,10 @@ exports.getProducts = async (req, res) => {
         const categories = await Category.find({ isActive: true });
         const brands = await Brand.find({ isActive: true });
 
+        if (categories.length === 0) {
+            // What should the page display when there are no active categories?
+        }
+
         let selectedCategoryId = req.params.categoryId;
 
         if (!selectedCategoryId) {
@@ -669,6 +673,15 @@ exports.getProducts = async (req, res) => {
             if (smartphones) {
                 selectedCategoryId = smartphones._id.toString();
             }
+            else {
+                selectedCategoryId = categories[0]?._id;
+            }
+        }
+
+        const selectedCategory = categories.find(category => category._id.toString() === selectedCategoryId);
+
+        if (req.params.categoryId && !selectedCategory) {
+            return res.redirect('/products');
         }
 
         const search = req.query.search || "";
@@ -705,6 +718,7 @@ exports.getProducts = async (req, res) => {
             brands,
             products: result.products,
             selectedCategoryId,
+            selectedCategory,
             search,
             sort,
             maxPrice,
@@ -1398,7 +1412,7 @@ exports.getWallet = async (req, res) => {
 
         res.render('user/wallet', { user, wallet, walletTransactions });
     }
-    catch (err) {}
+    catch (err) { }
 }
 
 

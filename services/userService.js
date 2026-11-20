@@ -19,7 +19,6 @@ const bcrypt = require('bcrypt');
 const mailer = require('../utils/mailer');
 
 const crypto = require('crypto');
-const { userInfo } = require('os');
 
 
 
@@ -574,15 +573,23 @@ exports.getProducts = async (categoryId, search, sort, maxPrice, selectedBrands,
             break;
     }
 
-    const totalProducts = await Product.countDocuments(query);
+    const products = await Product.find(query).sort(sortOption)
+    .populate({
+        path: 'categoryId',
+        match: { isActive: true }
+    });
+
+    const activeProducts = products.filter(product => product.categoryId);
+
+    const totalProducts = activeProducts.length;
     const totalPages = Math.ceil(totalProducts / limit);
     const currentPage = Math.min(page, Math.max(totalPages, 1));
     const skip = (currentPage - 1) * limit;
 
-    const products = await Product.find(query).sort(sortOption).skip(skip).limit(limit);
+    const paginatedProducts = activeProducts.slice(skip, skip + limit);
 
-    products.forEach(product => {
-        if (maxPrice) {
+    paginatedProducts.forEach(product => {
+        if (maxPrice !== null) {
             const matchingVariant = product.variants.find(
                 variant => variant.price <= maxPrice
             );
@@ -596,17 +603,10 @@ exports.getProducts = async (categoryId, search, sort, maxPrice, selectedBrands,
 
     const wishlist = await Wishlist.findOne({ userId });
 
-    let wishlistVariantIds;
-
-    if (!wishlist) {
-        wishlistVariantIds = [];
-    }
-    else {
-        wishlistVariantIds = wishlist.variants;
-    }
+    const wishlistVariantIds = wishlist ? wishlist.variants : [];
 
     return {
-        products,
+        products: paginatedProducts,
         currentPage,
         totalPages,
         totalProducts,
