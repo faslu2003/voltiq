@@ -71,6 +71,12 @@
     <!-- PAGE HEADING -->
     <h1 class="page-title-heading">Your Bag</h1>
 
+    <% if (error) { %>
+       <div class="alert alert-error">
+            <%= error %>
+        </div>
+    <% } %>
+
     <!-- 2-COLUMN CART LAYOUT -->
     <div class="cart-layout-grid">
 
@@ -79,7 +85,7 @@
 
         <% cartItems.forEach((item)=> { %>
 
-          <div class="cart-item-card <%= !item.isActive ? 'unavailable' : '' %>" data-price="<%= item.variant.price %>" data-variant-id="<%= item.variant._id %>" data-active="<%= item.isActive %>">
+          <div class="cart-item-card <%= !item.variant.isActive ? 'unavailable' : '' %>" data-price="<%= item.variant.price %>" data-variant-id="<%= item.variant._id %>" data-active="<%= item.variant.isActive %>">
             <div class="item-thumb-box">
               <img src="<%= item.variant.imgUrls[0] %>" alt="<%= item.product.name %>">
             </div>
@@ -95,7 +101,7 @@
                   </p>
                 </div>
 
-                <% if (item.isActive) { %>
+                <% if (item.variant.isActive) { %>
                   <span class="item-price">₹<%= item.variant.price.toLocaleString('en-IN') %></span>
                 <% } else { %>
                   <span class="item-unavailable">Unavailable</span>
@@ -104,11 +110,11 @@
 
               <div class="item-controls-row">
                 <div class="qty-pill">
-                  <button type="button" class="qty-btn" <%= !item.isActive ? 'disabled' : '' %> onclick="updateQty(this, -1)">-</button>
+                  <button type="button" class="qty-btn" <%= !item.variant.isActive ? 'disabled' : '' %> onclick="updateQty(this, -1)">-</button>
                   <span class="qty-val">
                     <%= item.quantity %>
                   </span>
-                  <button type="button" class="qty-btn" <%= !item.isActive ? 'disabled' : '' %> onclick="updateQty(this, 1)">+</button>
+                  <button type="button" class="qty-btn" <%= !item.variant.isActive ? 'disabled' : '' %> onclick="updateQty(this, 1)">+</button>
                 </div>
 
                 <button type="button" class="btn-remove-item" onclick="removeCartItem(this)">
@@ -213,7 +219,7 @@
       <div class="essentials-grid">
 
         <!-- Card 1: Apple Watch Ultra 2 -->
-        <div class="essential-card">
+        <!-- <div class="essential-card">
           <div class="essential-thumb-box">
             <span class="essential-badge">Ecosystem</span>
             <img src="/images/avatar.jpg" alt="Apple Watch Ultra 2">
@@ -234,10 +240,10 @@
               </svg>
             </button>
           </div>
-        </div>
+        </div> -->
 
         <!-- Card 2: AirPods Max -->
-        <div class="essential-card">
+        <!-- <div class="essential-card">
           <div class="essential-thumb-box">
             <span class="essential-badge">Premium Audio</span>
             <img src="/images/avatar.jpg" alt="AirPods Max">
@@ -257,7 +263,7 @@
               </svg>
             </button>
           </div>
-        </div>
+        </div> -->
 
         <!-- Card 3: voltiq Care+ -->
         <div class="service-info-card">
