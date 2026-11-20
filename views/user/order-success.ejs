@@ -112,6 +112,9 @@
                   <p class="product-variant-details">
                     <%= `${item.color}, ${item.storage}` %>
                   </p>
+                  <p class="product-variant-details">
+                    Qty: <%= item.quantity %>
+                  </p>
                 </div>
                 <div class="product-price-container">
                   <span class="product-price-text">₹<%= item.orderedPrice.toLocaleString('en-IN') %></span>
@@ -184,7 +187,7 @@
             <!-- Other Charges -->
             <% if (order.codCharge) { %>
               <div class="summary-calc-row">
-                <span class="calc-label">COD Charge</span>
+                <span class="calc-label">COD</span>
                 <span class="calc-value">₹<%= order.codCharge %>
                     </span>
               </div>

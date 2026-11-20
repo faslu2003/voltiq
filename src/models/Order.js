@@ -224,12 +224,6 @@ const orderSchema = new mongoose.Schema({
     // }],
     estimatedDelivery: {
         type: Date
-    },
-    deliveredAt: {
-        type: Date,
-        required: function () {
-            return this.orderStatus === "Delivered"
-        }
     }
 },
     {

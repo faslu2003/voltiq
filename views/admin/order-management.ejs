@@ -464,7 +464,7 @@
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
-              <input type="text" id="orderSearchInput" class="order-search-input" placeholder="Search by Order ID, customer, phone..."
+              <input type="text" id="orderSearchInput" class="order-search-input" placeholder="Search by Order ID, Customer"
                 value="<%= searchVal %>">
               <% if (searchVal) { %>
                 <button type="button" class="order-search-clear" onclick="clearSearch()" aria-label="Clear search">✕</button>
@@ -497,7 +497,7 @@
                 <option value="today" <%= dateRangeVal === 'today' ? 'selected' : '' %>>Today</option>
                 <option value="7days" <%= dateRangeVal === '7days' ? 'selected' : '' %>>Last 7 Days</option>
                 <option value="30days" <%= dateRangeVal === '30days' ? 'selected' : '' %>>Last 30 Days</option>
-                <option value="this-month" <%= dateRangeVal === 'this-month' ? 'selected' : '' %>>This Month</option>
+                <option value="3months" <%= dateRangeVal === '3months' ? 'selected' : '' %>>Last 3 Months</option>
                 <option value="this-year" <%= dateRangeVal === 'this-year' ? 'selected' : '' %>>This Year</option>
               </select>
             </div>

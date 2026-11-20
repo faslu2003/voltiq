@@ -48,6 +48,7 @@
             d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.78-8.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z">
           </path>
         </svg>
+        <span class="count-badge"><%= wishlistLength %></span>
       </a>
 
       <a href="/cart" class="icon-btn" aria-label="Shopping Cart">
@@ -57,6 +58,7 @@
           <circle cx="20" cy="21" r="1"></circle>
           <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
         </svg>
+        <span class="count-badge"><%= cartLength %></span>
       </a>
     </div>
   </header>
@@ -75,50 +77,38 @@
 
       <% wishlistItems.forEach((item)=> { %>
 
-        <!-- Card -->
-        <div class="wishlist-card">
-          <a href="/products/details/<%= item.product._id %>">
-
-            <div class="card-image-box">
-              <span class="stock-badge">
-                <%= item.variant.stock===0 ? 'Out of Stock' : 'In Stock' %>
-              </span>
-              <img src="<%= item.variant.imgUrls[0] %>" alt="<%= item.product.name %>" class="card-image">
-            </div>
-            <div class="card-body">
-              <h3 class="card-title">
-                <%= item.product.name %>
-              </h3>
-              <span class="card-subtitle">
-                <%= `${item.variant.storage}, ${item.variant.color}` %>
-              </span>
-              <span class="card-price">₹<%= item.variant.price %></span>
-            </div>
-
-          </a>
-
-          <div class="card-actions-row">
-              <button type="button" class="btn-add-cart" data-variant-id="<%= item.variant._id %>"
-                onclick="moveToCart(this)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="9" cy="21" r="1"></circle>
-                  <circle cx="20" cy="21" r="1"></circle>
-                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                </svg>
-                Add to Cart
-              </button>
-              <button type="button" class="btn-remove-item" data-variant-id="<%= item.variant._id %>"
-                title="Remove from Wishlist" onclick="removeFromWishlist(this)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="3 6 5 6 21 6"></polyline>
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                </svg>
-              </button>
-            </div>
-
+      <!-- Card -->
+      <div class="wishlist-card">
+        <div class="card-image-box">
+          <% if (item.variant.isActive) { %>
+            <span class="stock-badge"><%= item.variant.stock === 0 ? 'Out of Stock' : 'In Stock' %></span>
+          <% } else { %>
+            <span class="unavailable-badge">Unavailable</span>
+          <% } %>
+          <img src="<%= item.variant.imgUrls[0] %>" alt="<%= item.product.name %>" class="card-image">
         </div>
+        <div class="card-body">
+          <h3 class="card-title"><%= item.product.name %></h3>
+          <span class="card-subtitle"><%= `${item.variant.storage}, ${item.variant.color}` %></span>
+          <span class="card-price">₹<%= item.variant.price %></span>
+        </div>
+        <div class="card-actions-row">
+          <button type="button" class="btn-add-cart" data-variant-id="<%= item.variant._id %>" onclick="moveToCart(this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+            Add to Cart
+          </button>
+          <button type="button" class="btn-remove-item" data-variant-id="<%= item.variant._id %>" title="Remove from Wishlist" onclick="removeFromWishlist(this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
 
         <% }) %>
 

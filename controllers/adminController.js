@@ -162,7 +162,6 @@ exports.editCategory = async (req, res) => {
 exports.toggleCategoryStatus = async (req, res) => {
 
     try {
-
         const result = await adminService.toggleCategoryStatus(req.body);
 
         return res.json(result);
@@ -175,22 +174,6 @@ exports.toggleCategoryStatus = async (req, res) => {
             message: "Something went wrong."
         });
     }
-}
-
-
-exports.deleteCategory = async (req, res) => {
-
-    const { id } = req.body;
-
-    const result = await adminService.deleteCategory(id);
-
-    if (!result.success) {
-        req.session.error = result.message;
-        return res.redirect('/admin/categories');
-    }
-
-    req.session.message = result.message;
-    return res.redirect('/admin/categories');
 }
 
 
@@ -375,10 +358,21 @@ exports.getBrands = (req, res) => {
 exports.getOrders = async (req, res) => {
 
     try {
-        const result = await adminService.getOrders();
+        const search = req.query.search || '';
+        const status = req.query.status || 'all';
+        const dateRange = req.query.dateRange || 'all';
+        const page = Number(req.query.page) || 1;
 
-        const orders = result.orders;
-        const totalOrders = result.totalOrders;
+        const result = await adminService.getOrders(search, status, dateRange, page);
+
+        const { orders, totalOrders, totalPages, currentPage } = result;
+
+        const pagination = {
+            totalPages,
+            currentPage,
+            total: totalOrders,
+            limit: 10
+        }
 
         const cardData = result.cardData;
 
@@ -386,7 +380,7 @@ exports.getOrders = async (req, res) => {
         req.session.error = null;
 
         return res.render('admin/order-management',
-            { orders, totalOrders, cardData, error });
+            { orders, totalOrders, pagination, search, status, dateRange, cardData, error });
     }
     catch (err) {
         console.log(err);

@@ -290,33 +290,13 @@ exports.toggleCategoryStatus = async (body) => {
 
     const { id, isActive } = body;
 
-    await Category.updateOne({ _id: id }, { $set: { isActive: isActive } });
+    await Category.updateOne({ _id: id }, { $set: { isActive } });
 
     return {
         success: true,
         message: "Category status updated successfully."
     }
 }
-
-exports.deleteCategory = async (id) => {
-
-    const category = await Category.findById(id);
-
-    if (!category) {
-        return {
-            success: false,
-            message: "Category not found."
-        }
-    }
-
-    await Category.findByIdAndDelete(id);
-
-    return {
-        success: true,
-        message: "Category deleted successfully."
-    };
-}
-
 
 
 exports.getProducts = async (
@@ -778,30 +758,117 @@ exports.deleteProduct = async (id) => {
 
 
 
-exports.getOrders = async () => {
+exports.getOrders = async (search, status, dateRange, page) => {
 
-    const orders = await Order.find().sort({ createdAt: -1 });
+    let filter = {};
 
-    const totalOrders = await Order.countDocuments();
+    if (search) {
+        filter.$or = [
+            {
+                orderId: {
+                    $regex: search,
+                    $options: 'i'
+                }
+            },
+            {
+                "shippingAddress.fullName": {
+                    $regex: search,
+                    $options: 'i'
+                }
+            }
+        ]
+    }
 
-    const confirmedOrders = await Order.countDocuments({ orderStatus: "Confirmed" });
-    const processingOrders = await Order.countDocuments({ orderStatus: "Processing" });
-    const shippedOrders = await Order.countDocuments({ orderStatus: "Shipped" });
-    const deliveredOrders = await Order.countDocuments({ orderStatus: "Delivered" });
+    if (status !== "all") {
+        filter.orderStatus = status;
+    }
 
-    const returnedOrders = await Order.countDocuments({ "orderItems.returnDetails.returnStatus": { $ne: "Not Requested" } });
+    if (dateRange === "today") {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
 
-    cardData = {
-        confirmedOrders,
-        processingOrders,
-        shippedOrders,
-        deliveredOrders,
-        returnedOrders
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setHours(0, 0, 0, 0);
+
+        filter.createdAt = {
+            $gte: today,
+            $lt: tomorrow
+        }
+    }
+
+    if (dateRange === "7days") {
+        const sevenDays = new Date();
+        sevenDays.setDate(sevenDays.getDate() - 6);
+        sevenDays.setHours(0, 0, 0, 0);
+
+        filter.createdAt = {
+            $gte: sevenDays
+        }
+    }
+
+    if (dateRange === "30days") {
+        const thirtyDays = new Date();
+        thirtyDays.setDate(thirtyDays.getDate() - 29);
+        thirtyDays.setHours(0, 0, 0, 0);
+
+        filter.createdAt = {
+            $gte: thirtyDays
+        }
+    }
+
+    if (dateRange === "3months") {
+        const threeMonths = new Date();
+        threeMonths.setMonth(threeMonths.getMonth() - 2);
+        threeMonths.setDate(1);
+        threeMonths.setHours(0, 0, 0, 0);
+
+        const endDate = new Date();
+        endDate.setMonth(endDate.getMonth() + 1);
+        endDate.setDate(1)
+        endDate.setHours(0, 0, 0, 0);
+
+        filter.createdAt = {
+            $gte: threeMonths,
+            $lt: endDate
+        }
+    }
+
+    if (dateRange === "this-year") {
+        const thisYear = new Date();
+        thisYear.setMonth(0);
+        thisYear.setDate(1);
+        thisYear.setHours(0, 0, 0, 0);
+
+        filter.createdAt = {
+            $gte: thisYear
+        }
+    }
+
+    const totalOrders = await Order.countDocuments(filter);
+
+    const limit = 10;
+
+    const totalPages = Math.max(Math.ceil(totalOrders / limit), 1);
+
+    const currentPage = Math.max(Math.min(page, totalPages), 1);
+
+    const skip = (currentPage - 1) * limit;
+
+    const orders = await Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
+
+    const cardData = {
+        confirmedOrders: await Order.countDocuments({ orderStatus: "Confirmed" }),
+        processingOrders: await Order.countDocuments({ orderStatus: "Processing" }),
+        shippedOrders: await Order.countDocuments({ orderStatus: "Shipped" }),
+        deliveredOrders: await Order.countDocuments({ orderStatus: "Delivered" })
     }
 
     return {
         orders,
         totalOrders,
+        totalPages,
+        currentPage,
         cardData
     }
 }

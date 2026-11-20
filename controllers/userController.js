@@ -11,6 +11,7 @@ const userService = require('../services/userService');
 
 const STATUS_CODES = require('../constants/statusCode');
 const CouponUsage = require('../src/models/CouponUsage');
+const Wishlist = require('../src/models/Wishlist');
 
 
 
@@ -273,9 +274,14 @@ exports.postResetPassword = async (req, res) => {
 
 // HOME
 
-exports.getHome = (req, res) => {
+exports.getHome = async (req, res) => {
 
-    res.render('user/home');
+    const userId = req.session.user.id;
+
+    const cartLength = await userService.cartLength(userId);
+    const wishlistLength = await userService.wishlistLength(userId);
+
+    res.render('user/home', { cartLength, wishlistLength });
 }
 
 
@@ -655,6 +661,10 @@ exports.getProducts = async (req, res) => {
         const categories = await Category.find({ isActive: true });
         const brands = await Brand.find({ isActive: true });
 
+        if (categories.length === 0) {
+            // What should the page display when there are no active categories?
+        }
+
         let selectedCategoryId = req.params.categoryId;
 
         if (!selectedCategoryId) {
@@ -663,6 +673,15 @@ exports.getProducts = async (req, res) => {
             if (smartphones) {
                 selectedCategoryId = smartphones._id.toString();
             }
+            else {
+                selectedCategoryId = categories[0]?._id;
+            }
+        }
+
+        const selectedCategory = categories.find(category => category._id.toString() === selectedCategoryId);
+
+        if (req.params.categoryId && !selectedCategory) {
+            return res.redirect('/products');
         }
 
         const search = req.query.search || "";
@@ -691,11 +710,15 @@ exports.getProducts = async (req, res) => {
             return variantId.toString();
         });
 
+        const wishlistLength = await userService.wishlistLength(userId);
+        const cartLength = await userService.cartLength(userId);
+
         return res.render('user/products', {
             categories,
             brands,
             products: result.products,
             selectedCategoryId,
+            selectedCategory,
             search,
             sort,
             maxPrice,
@@ -704,7 +727,9 @@ exports.getProducts = async (req, res) => {
             totalPages: result.totalPages,
             expanded,
             error,
-            wishlistVariantIds
+            wishlistVariantIds,
+            wishlistLength,
+            cartLength
         });
     }
     catch (err) {
@@ -731,7 +756,11 @@ exports.getProductDetails = async (req, res) => {
         const categoryId = result.categoryId;
         const categoryName = result.categoryName;
 
-        return res.render('user/product-details', { product, ecosystemProducts, categoryId, categoryName });
+        const userId = req.session.user.id;
+        const cartLength = await userService.cartLength(userId);
+        const wishlistLength = await userService.wishlistLength(userId);
+
+        return res.render('user/product-details', { product, ecosystemProducts, categoryId, categoryName, cartLength, wishlistLength });
     }
     catch (err) {
         console.log(err);
@@ -754,7 +783,10 @@ exports.getWishlist = async (req, res) => {
         const error = req.session.error || null;
         req.session.error = null;
 
-        return res.render('user/wishlist', { wishlistItems, error });
+        const cartLength = await userService.cartLength(userId);
+        const wishlistLength = await userService.wishlistLength(userId);
+
+        return res.render('user/wishlist', { wishlistItems, error, cartLength, wishlistLength });
     }
     catch (err) {
         console.log(err);
@@ -843,7 +875,10 @@ exports.getCart = async (req, res) => {
 
         const cartItems = result.cartItems;
 
-        return res.render('user/cart', { cartItems, error });
+        const userId = req.session.user.id;
+        const wishlistLength = await userService.wishlistLength(userId);
+
+        return res.render('user/cart', { cartItems, error, wishlistLength });
     }
     catch (err) {
         console.log(err);
@@ -1033,7 +1068,7 @@ exports.postCheckout = async (req, res) => {
 
         const { orderItems, subtotal } = cartResult;
 
-        const shippingCharge = shippingMethod === "express" ? 200 : 0;
+        const shippingCharge = shippingMethod === "express" ? 100 : 0;
 
         let codCharge;
 
@@ -1234,7 +1269,7 @@ exports.getOrderDetails = async (req, res) => {
         let cod;
 
         const hasValidOrder = order.orderItems.some((orderItem) => {
-            orderItem.cancellationDetails.cancelStatus === "Not Requested";
+            return orderItem.cancellationDetails.cancelStatus === "Not Requested";
         });
 
         if (hasValidOrder) {
@@ -1377,7 +1412,7 @@ exports.getWallet = async (req, res) => {
 
         res.render('user/wallet', { user, wallet, walletTransactions });
     }
-    catch (err) {}
+    catch (err) { }
 }
 
 
