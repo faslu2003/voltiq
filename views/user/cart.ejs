@@ -99,7 +99,7 @@
 
             <% cartItems.forEach((item)=> { %>
 
-              <div class="cart-item-card <%= !item.variant.variant.isActive ? 'unavailable' : '' %>"
+              <div class="cart-item-card <%= !item.variant.isActive ? 'unavailable' : '' %>"
                 data-price="<%= item.variant.price %>" data-variant-id="<%= item.variant._id %>"
                 data-active="<%= item.variant.isActive %>">
                 <div class="item-thumb-box">
