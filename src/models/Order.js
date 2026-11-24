@@ -144,7 +144,7 @@ const shippingAddressSchema = new mongoose.Schema({
 const paymentSchema = new mongoose.Schema({
     paymentMethod: {
         type: String,
-        enum: ["COD", "Razorpay"],
+        enum: ["COD", "Wallet", "Razorpay"],
         required: true
     },
     transactionId: {
@@ -159,7 +159,7 @@ const paymentSchema = new mongoose.Schema({
         enum: ["Pending", "Paid", "Failed"],
         required: true
     }
-})
+});
 
 
 

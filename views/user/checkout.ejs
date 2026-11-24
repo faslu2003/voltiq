@@ -728,23 +728,31 @@
         cardGroup.style.opacity = '0.4';
         altNotice.classList.remove('hidden');
 
+        if (method === "cod") {
+          checkoutState.codCharge = 50;
+        }
+        else {
+          checkoutState.codCharge = 0;
+        }
+
         if (method === 'upi') {
           altNoticeText.textContent = 'You will be prompted to enter your UPI ID or scan QR at the next step.';
         } else if (method === 'netbanking') {
           altNoticeText.textContent = 'Select your preferred bank on the secure payment gateway next.';
         } else if (method === 'cod') {
           altNoticeText.textContent = 'Cash on Delivery selected. Please keep exact change ready upon delivery.';
-          checkoutState.codCharge = 50;
-          recalculateSummary();
         } else if (method === 'wallet') {
-          altNoticeText.textContent = 'Pay using your Voltiq Wallet balance or linked digital wallets.';
+          altNoticeText.textContent = 'Pay using your Voltiq Wallet balance.';
         }
       } else {
         // Deselect, return to Card payment
-        checkoutState.selectedPaymentMethod = 'card';
+        checkoutState.codCharge = 0;
+        checkoutState.selectedPaymentMethod = null;
         cardGroup.style.opacity = '1';
         altNotice.classList.add('hidden');
       }
+
+      recalculateSummary();
     }
 
     // Card Input Formatters
@@ -961,13 +969,13 @@
         return;
       }
 
-      if (checkoutState.selectedPaymentMethod !== 'cod') {
-        showToast('Only Cash on Delivery is currently available.', 'error');
+      if (!["cod", "wallet", "netbanking", "upi", "card"].includes(checkoutState.selectedPaymentMethod)) {
+        showToast('Incorrect payment method.', 'error');
         return;
       }
 
       const shippingMethod = checkoutState.shippingCost === 100 ? "express" : "standard";
-      const paymentMethod = checkoutState.selectedPaymentMethod === "cod" ? "COD" : null;
+      const paymentMethod = checkoutState.selectedPaymentMethod === "cod" ? "COD" : checkoutState.selectedPaymentMethod === "wallet" ? "Wallet" : "Razorpay";
 
       btn.disabled = true;
       btn.innerHTML = `

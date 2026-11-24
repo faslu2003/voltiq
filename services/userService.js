@@ -574,10 +574,10 @@ exports.getProducts = async (categoryId, search, sort, maxPrice, selectedBrands,
     }
 
     const products = await Product.find(query).sort(sortOption)
-    .populate({
-        path: 'categoryId',
-        match: { isActive: true }
-    });
+        .populate({
+            path: 'categoryId',
+            match: { isActive: true }
+        });
 
     const activeProducts = products.filter(product => product.categoryId);
 
@@ -1292,23 +1292,6 @@ exports.validateCartItems = async (userId) => {
 }
 
 
-exports.updateStock = async (orderItems) => {
-
-    for (let item of orderItems) {
-
-        const product = await Product.findById(item.productId);
-
-        const variant = product.variants.find((variant) => {
-            return variant._id.toString() === item.variantId.toString();
-        });
-
-        variant.stock -= item.quantity;
-
-        await product.save();
-    }
-}
-
-
 exports.totalOrders = async (userId) => {
 
     return await Order.countDocuments({ userId });
@@ -1609,7 +1592,7 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
             result = {
                 success: true,
                 message: "Your order item is successfully cancelled."
-            }
+            };
         });
 
         return result;
@@ -1617,18 +1600,6 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
     finally {
         await session.endSession();
     }
-}
-
-
-exports.getWallet = async (userId) => {
-
-    return await Wallet.findOne({ userId });
-}
-
-
-exports.getWalletTransactions = async (walletId, userId) => {
-
-    return await WalletTransaction.find({ walletId, userId });
 }
 
 
@@ -1654,5 +1625,152 @@ exports.getWallet = async (userId) => {
 
 exports.getWalletTransactions = async (walletId, userId) => {
 
-    return await WalletTransaction.find({ walletId, userId });
+    return await WalletTransaction.find({ walletId, userId }).sort({ createdAt: -1 });
+}
+
+
+
+exports.placeOrder = async (orderData) => {
+
+    const { discountAmount, couponId, userId, orderItems, totalPrice, paymentMethod } = orderData;
+
+    const session = await mongoose.startSession();
+
+    try {
+
+        const order = await session.withTransaction(async () => {
+
+            const order = await createOrder(orderData, session);
+
+            if (couponId && discountAmount > 0) {
+                await CouponUsage.create([{
+                    couponId,
+                    userId,
+                    orderId: order._id
+                }],
+                    { session }
+                );
+            }
+
+            await updateStock(orderItems, session);
+
+            const cartResult = await Cart.deleteOne({ userId }, { session });
+
+            if (cartResult.deletedCount === 0) {
+                throw new Error("Couldn't remove the cart items.");
+            }
+
+            if (paymentMethod === "Wallet") {
+                await processWalletPayment(userId, totalPrice, order.orderId, session);
+            }
+
+            return order;
+        });
+
+        return order;
+    }
+    finally {
+        await session.endSession();
+    }
+}
+
+
+createOrder = async (orderData, session) => {
+
+    const { userId, orderItems, subtotal, shippingAddress, shippingCharge, codCharge, discountAmount, totalPrice, paymentMethod, couponId } = orderData;
+
+    const [order] = await Order.create(
+        [{
+            orderId: this.generateOrderId(),
+            userId,
+            orderItems,
+            subtotal,
+            shippingCharge,
+            codCharge,
+            discountAmount,
+            totalPrice,
+            shippingAddress,
+            payment: {
+                paymentMethod,
+                paymentStatus: paymentMethod === "Wallet" ? "Paid" : "Pending"
+            }
+        }],
+        { session }
+    );
+
+    return order;
+}
+
+
+updateStock = async (orderItems, session) => {
+
+    for (let item of orderItems) {
+        if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+            throw new Error("Invalid quantity.");
+        }
+
+        const result = await Product.updateOne(
+            {
+                _id: item.productId,
+                variants: {
+                    $elemMatch: {
+                        _id: item.variantId,
+                        stock: { $gte: item.quantity }
+                    }
+                }
+            },
+            {
+                $inc: { "variants.$.stock": -item.quantity }
+            },
+            { session }
+        );
+
+        if (result.modifiedCount === 0) {
+        throw new Error("Insufficient stock.");
+    }
+    }
+}
+
+
+processWalletPayment = async (userId, totalPrice, orderId, session) => {
+
+    const wallet = await Wallet.findOne({ userId }).session(session);
+
+    if (!wallet) {
+        throw new Error("Wallet not found.");
+    }
+
+    if (!Number.isFinite(totalPrice) || totalPrice <= 0) {
+        throw new Error("Invalid payment amount.");
+    }
+
+    const result = await Wallet.updateOne(
+        {
+            _id: wallet._id,
+            balance: { $gte: totalPrice }
+        },
+        {
+            $inc: { balance: -totalPrice }
+        },
+        { session }
+    );
+
+    if (result.modifiedCount === 0) {
+        throw new Error("Insufficient wallet balance.");
+    }
+
+    await WalletTransaction.create(
+        [
+            {
+                walletId: wallet._id,
+                userId,
+                type: "Debit",
+                amount: totalPrice,
+                source: "Purchase",
+                description: `Purchase of Order #${orderId}`,
+                status: "Completed"
+            }
+        ],
+        { session }
+    );
 }

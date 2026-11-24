@@ -2,11 +2,15 @@ const User = require('../src/models/User');
 const Category = require('../src/models/Category');
 const Product = require('../src/models/Product');
 const Order = require('../src/models/Order');
+const Wallet = require('../src/models/Wallet');
+const WalletTransaction = require('../src/models/WalletTransaction');
 
 const bcrypt = require('bcrypt');
 
 const fs = require('fs');
 const path = require('path');
+
+const mongoose = require('mongoose');
 
 
 
@@ -1087,6 +1091,7 @@ exports.updateReturnStatus = async (itemId, status) => {
 
     return {
         success: true,
+        updatesStatus: status,
         message: `The return request has been successfully ${status}.`
     }
 }
@@ -1094,55 +1099,102 @@ exports.updateReturnStatus = async (itemId, status) => {
 
 exports.updateRefundStatus = async (orderItemId, newStatus) => {
 
-    if (newStatus !== "Completed") {
-        return {
-            success: false,
-            message: "Invalid refund status."
-        };
+    const session = await mongoose.startSession();
+
+    try {
+        let result;
+
+        await session.withTransaction(async () => {
+
+            if (newStatus !== "Completed") {
+                return {
+                    success: false,
+                    message: "Invalid refund status."
+                };
+            }
+
+            const order = await Order.findOne({ "orderItems._id": orderItemId }).session(session);
+
+            if (!order) {
+                result = {
+                    success: false,
+                    message: "Order not found."
+                };
+                return;
+            }
+
+            const orderItem = order.orderItems.find((orderItem) => {
+                return orderItem._id.toString() === orderItemId.toString();
+            });
+
+            if (!orderItem) {
+                result = {
+                    success: false,
+                    message: "Order item not found."
+                };
+                return;
+            }
+
+            if (!orderItem.returnDetails || orderItem.returnDetails.returnStatus !== "Completed") {
+                result = {
+                    success: false,
+                    message: "Refund can only be processed after return completion."
+                };
+                return;
+            }
+
+            const currentStatus = orderItem.returnDetails.refundStatus;
+
+            if (currentStatus === "Completed") {
+                result = {
+                    success: false,
+                    message: "Refund for this item is already completed."
+                };
+                return;
+            }
+
+            orderItem.returnDetails.refundStatus = newStatus;
+
+            await order.save({ session });
+
+            const itemPrice = orderItem.orderedPrice * orderItem.quantity;
+            const refundAmount = Number((itemPrice - orderItem.discountAllocated).toFixed(2));
+
+            const userId = order.userId;
+
+            let wallet = await Wallet.findOne({ userId }).session(session);
+
+            if (!wallet) {
+                const [newWallet] = await Wallet.create([{ userId }], { session });
+
+                wallet = newWallet;
+            }
+
+            wallet.balance += refundAmount;
+
+            await wallet.save({ session });
+
+            await WalletTransaction.create([{
+                walletId: wallet._id,
+                userId,
+                type: "Credit",
+                amount: refundAmount,
+                source: "Refund",
+                description: "Return Refund",
+                status: "Completed"
+            }],
+                { session }
+            )
+
+            result = {
+                success: true,
+                message: "Refund completed successfully."
+            };
+        });
+
+        return result;
     }
-
-    const order = await Order.findOne({ "orderItems._id": orderItemId });
-
-    if (!order) {
-        return {
-            success: false,
-            message: "Order not found."
-        }
+    finally {
+        await session.endSession();
     }
-
-    const orderItem = order.orderItems.find((orderItem) => {
-        return orderItem._id.toString() === orderItemId.toString();
-    });
-
-    if (!orderItem) {
-        return {
-            success: false,
-            message: "Order item not found."
-        }
-    }
-
-    if (!orderItem.returnDetails || orderItem.returnDetails.returnStatus !== "Completed") {
-        return {
-            success: false,
-            message: "Refund can only be processed after return completion."
-        };
-    }
-
-    const currentStatus = orderItem.returnDetails.refundStatus;
-
-    if (currentStatus === "Completed") {
-        return {
-            success: false,
-            message: "Refund for this item is already completed."
-        }
-    }
-
-    orderItem.returnDetails.refundStatus = newStatus;
-
-    await order.save();
-
-    return {
-        success: true,
-        message: "Refund completed successfully."
-    };
 }

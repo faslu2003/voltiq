@@ -345,12 +345,10 @@
 
               const refundMethodDisplay = (item.returnDetails && item.returnDetails.refundMethod)
               ? item.returnDetails.refundMethod
-              : 'Original Payment Method';
+              : 'VOLTIQ Wallet';
 
               let refundBadgeClass = 'badge-pending';
               if (effectiveRefundStatus === 'Completed') refundBadgeClass = 'badge-completed';
-              else if (effectiveRefundStatus === 'Initiated') refundBadgeClass = 'badge-initiated';
-              else if (effectiveRefundStatus === 'Failed') refundBadgeClass = 'badge-failed';
               else if (effectiveRefundStatus === 'Cancelled') refundBadgeClass = 'badge-cancelled';
               %>
 
@@ -402,10 +400,9 @@
                   <% if (currentReturnStatus !=="Completed" ) { %>
                     <button type="button" class="btn-initiate-refund disabled" id="initiateRefundBtn" disabled
                       title="Only available after return is completed">
-                      <span>Initiate Refund</span>
+                      <span>Refund to Wallet</span>
                     </button>
-                    <p class="refund-action-hint" id="refundActionHint">This action only enabled after the return is
-                      completed.</p>
+                    <p class="refund-action-hint" id="refundActionHint">This action is only enabled after the return is completed.</p>
                     <% } else { %>
                       <% if (effectiveRefundStatus==="Completed" ) { %>
                         <button type="button" class="btn-initiate-refund completed" id="initiateRefundBtn" disabled>
@@ -418,29 +415,18 @@
                         <p class="refund-action-hint success" id="refundActionHint">✓ Full refund of ₹<%=
                             itemTotalRefund.toLocaleString('en-IN') %> was successfully credited to <%=
                               refundMethodDisplay %>.</p>
-                        <% } else if (effectiveRefundStatus==="Initiated" ) { %>
-                          <button type="button" class="btn-initiate-refund initiated" id="initiateRefundBtn"
+                        <% } else { %>
+                          <button type="button" class="btn-initiate-refund active" id="initiateRefundBtn"
                             onclick="openInitiateRefundModal()">
-                            <span>Process & Confirm Refund</span>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                              <line x1="2" y1="10" x2="22" y2="10"></line>
+                            </svg>
+                            <span>Complete Refund to Wallet</span>
                           </button>
-                          <p class="refund-action-hint initiated" id="refundActionHint">Refund initiated via <%=
-                              refundMethodDisplay %>. Click to confirm settlement.</p>
-                          <% } else if (effectiveRefundStatus==="Failed" ) { %>
-                            <button type="button" class="btn-initiate-refund failed" id="initiateRefundBtn"
-                              onclick="openInitiateRefundModal()">
-                              <span>Retry Refund</span>
-                            </button>
-                            <p class="refund-action-hint error" id="refundActionHint">✕ Refund processing failed. Click
-                              to retry transaction.</p>
-                            <% } else { %>
-                              <button type="button" class="btn-initiate-refund active" id="initiateRefundBtn"
-                                onclick="openInitiateRefundModal()">
-                                <span>Initiate Refund</span>
-                              </button>
-                              <p class="refund-action-hint enabled" id="refundActionHint">Return is completed. Click to
-                                initiate the refund to <%= refundMethodDisplay %>.</p>
-                              <% } %>
-                                <% } %>
+                          <p class="refund-action-hint enabled" id="refundActionHint">Return is completed. Click to complete refund of ₹<%= itemTotalRefund.toLocaleString('en-IN') %> to customer's wallet.</p>
+                        <% } %>
+                      <% } %>
                 </div>
               </div>
 
@@ -635,14 +621,25 @@
                                 </span>
                               </div>
                               <div class="decision-refund-strip-right">
-                                <span class="refund-status-badge badge-completed">
+                                <span class="refund-status-badge <%= refundBadgeClass %>">
                                   <span class="refund-status-dot"></span>
-                                  <span>Completed</span>
+                                  <span><%= effectiveRefundStatus %></span>
                                 </span>
-                                <span class="decision-refund-strip-val">₹<%= itemTotalRefund.toLocaleString('en-IN') %>
-                                    </span>
+                                <span class="decision-refund-strip-val">₹<%= itemTotalRefund.toLocaleString('en-IN') %></span>
                               </div>
                             </div>
+
+                            <% if (effectiveRefundStatus !== "Completed") { %>
+                              <div class="decision-buttons-stack" style="margin-top: 14px;">
+                                <button type="button" class="btn-decision btn-approve" onclick="openInitiateRefundModal()">
+                                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                                    <line x1="2" y1="10" x2="22" y2="10"></line>
+                                  </svg>
+                                  <span>Refund to Wallet</span>
+                                </button>
+                              </div>
+                            <% } %>
 
                             <% } else if (currentReturnStatus==="Rejected" ) { %>
 
@@ -762,7 +759,7 @@
     <div class="status-modal-card" role="dialog" aria-modal="true" aria-labelledby="initiateModalTitle">
       <div class="status-modal-header">
         <div class="status-modal-header-left">
-          <h2 id="initiateModalTitle" class="status-modal-title">Initiate Customer Refund</h2>
+          <h2 id="initiateModalTitle" class="status-modal-title">Complete Refund to Wallet</h2>
           <span class="status-modal-order-tag">#<%= order.orderId %></span>
         </div>
         <button type="button" class="status-modal-close-btn" onclick="closeInitiateRefundModal()" aria-label="Close modal">&times;</button>
@@ -778,75 +775,39 @@
             <span class="interactive-summary-label">Refund Amount</span>
             <span class="interactive-summary-val" style="color: var(--primary-purple); font-size: 16px;">₹<%= itemTotalRefund.toLocaleString('en-IN') %></span>
           </div>
-                  <div class="interactive-summary-row">
-                    <span class="interactive-summary-label">Refund Destination</span>
-                    <span class="interactive-summary-val">
-                      <%= refundMethodDisplay %>
-                    </span>
-                  </div>
-                  <div class="interactive-summary-row">
-                    <span class="interactive-summary-label">Customer</span>
-                    <span class="interactive-summary-val">
-                      <%= order.userId.fullName %>
-                    </span>
-                  </div>
-                </div>
+          <div class="interactive-summary-row">
+            <span class="interactive-summary-label">Refund Destination</span>
+            <span class="interactive-summary-val">VOLTIQ Wallet</span>
+          </div>
+          <div class="interactive-summary-row">
+            <span class="interactive-summary-label">Customer</span>
+            <span class="interactive-summary-val"><%= order.userId.fullName %></span>
+          </div>
+        </div>
 
-                <div class="refund-steps-guide">
-                  <span><strong>Refund Execution Pipeline:</strong></span>
-                  <span>1. Update <code>refundStatus</code> to <strong>Initiated</strong>.</span>
-                  <span>2. Process transfer via <%= refundMethodDisplay %>.</span>
-                  <span>3. Once confirmed, finalize status as <strong>Completed</strong>.</span>
-                  <span>4. If unsuccessful, update status to <strong>Failed</strong> for retry.</span>
-                </div>
+        <div class="refund-steps-guide">
+          <span><strong>Refund to Wallet:</strong> Directly credit ₹<%= itemTotalRefund.toLocaleString('en-IN') %> to the customer's VOLTIQ Wallet balance.</span>
+        </div>
 
-                <div class="refund-options-group">
-                  <% if (effectiveRefundStatus === "Pending") { %>
-                    <!-- Show only Initiated -->
-                    <label class="refund-radio-label">
-                      <input type="radio" name="refundActionChoice" value="Initiated" checked>
-                      <div class="refund-radio-info">
-                        <span class="refund-radio-title">Initiate Refund</span>
-                        <span class="refund-radio-desc">Updates refund status to Initiated and starts payout processing via <%= refundMethodDisplay %>.</span>
-                      </div>
-                    </label>
-                  <% } else if (effectiveRefundStatus === "Initiated") { %>
-                    <!-- Show Completed and Failed -->
-                    <label class="refund-radio-label">
-                      <input type="radio" name="refundActionChoice" value="Completed" checked>
-                      <div class="refund-radio-info">
-                        <span class="refund-radio-title">Mark as Completed</span>
-                        <span class="refund-radio-desc">Confirms settlement and completes the refund to customer's <%= refundMethodDisplay %>.</span>
-                      </div>
-                    </label>
-                    <label class="refund-radio-label">
-                      <input type="radio" name="refundActionChoice" value="Failed">
-                      <div class="refund-radio-info">
-                        <span class="refund-radio-title">Mark as Failed</span>
-                        <span class="refund-radio-desc">Records payment failure, allowing review and retry.</span>
-                      </div>
-                    </label>
-                  <% } else if (effectiveRefundStatus === "Failed") { %>
-                    <!-- Show only Initiated -->
-                    <label class="refund-radio-label">
-                      <input type="radio" name="refundActionChoice" value="Initiated" checked>
-                      <div class="refund-radio-info">
-                        <span class="refund-radio-title">Retry Refund (Set to Initiated)</span>
-                        <span class="refund-radio-desc">Re-initiates the refund transfer to customer's <%= refundMethodDisplay %>.</span>
-                      </div>
-                    </label>
-                  <% } %>
-                </div>
-              </div>
+        <div class="refund-options-group">
+          <label class="refund-radio-label">
+            <input type="radio" name="refundActionChoice" value="Completed" checked>
+            <div class="refund-radio-info">
+              <span class="refund-radio-title">Complete Refund to Wallet</span>
+              <span class="refund-radio-desc">Directly credits ₹<%= itemTotalRefund.toLocaleString('en-IN') %> to <%= order.userId.fullName %>'s VOLTIQ Wallet and marks the refund as Completed.</span>
+            </div>
+          </label>
+        </div>
+      </div>
 
-              <div class="status-modal-footer">
-                <button type="button" class="btn-modal-cancel-status"
-                  onclick="closeInitiateRefundModal()">Cancel</button>
-                <button type="button" id="confirmRefundProcessBtn" class="btn-modal-confirm-status"
-                  onclick="processRefundExecution()">
-                  <span>Confirm & Process</span>
-                </button>
-              </div>
+      <div class="status-modal-footer">
+        <button type="button" class="btn-modal-cancel-status"
+          onclick="closeInitiateRefundModal()">Cancel</button>
+        <button type="button" id="confirmRefundProcessBtn" class="btn-modal-confirm-status"
+          onclick="processRefundExecution()">
+          <span>Confirm & Refund</span>
+        </button>
+      </div>
             </div>
           </div>
 
@@ -925,39 +886,12 @@
                   hint.className = 'refund-action-hint success';
                   hint.textContent = `✓ Full refund of ${refundAmount} was successfully credited to ${refundMethod}.`;
                 }
-              } else if (status === 'Initiated') {
-                badge.className = 'refund-status-badge badge-initiated';
-                if (badgeText) badgeText.textContent = 'Initiated';
-
-                actionBtn.className = 'btn-initiate-refund initiated';
-                actionBtn.disabled = false;
-                actionBtn.onclick = openInitiateRefundModal;
-                actionBtn.innerHTML = `<span>Process & Confirm Refund</span>`;
-                if (hint) {
-                  hint.className = 'refund-action-hint initiated';
-                  hint.textContent = `Refund initiated via ${refundMethod}. Click to confirm settlement.`;
-                }
-              } else if (status === 'Failed') {
-                badge.className = 'refund-status-badge badge-failed';
-                if (badgeText) badgeText.textContent = 'Failed';
-
-                actionBtn.className = 'btn-initiate-refund failed';
-                actionBtn.disabled = false;
-                actionBtn.onclick = openInitiateRefundModal;
-                actionBtn.innerHTML = `<span>Retry Refund</span>`;
-                if (hint) {
-                  hint.className = 'refund-action-hint error';
-                  hint.textContent = `✕ Refund processing failed. Click to retry transaction.`;
-                }
               }
             }
 
             // Interactive refund execution handler
             async function processRefundExecution() {
-
-              const newStatus = document.querySelector(
-                'input[name="refundActionChoice"]:checked'
-              )?.value;
+              const newStatus = "Completed";
 
               const confirmBtn = document.getElementById('confirmRefundProcessBtn');
               const originalHtml = confirmBtn.innerHTML;
@@ -965,7 +899,7 @@
               const itemId = '<%= orderItem._id %>';
 
               confirmBtn.disabled = true;
-              confirmBtn.innerHTML = '<span>Updating...</span>';
+              confirmBtn.innerHTML = '<span>Processing Refund...</span>';
 
               try {
                 const response = await fetch('/admin/refund/update-status', {
@@ -995,7 +929,7 @@
                 closeInitiateRefundModal();
 
                 showStatusToast(
-                  data.message || `Refund status updated to ${newStatus}!`,
+                  data.message || 'Refund successfully completed to wallet!',
                   'success'
                 );
 

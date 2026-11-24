@@ -1,4 +1,3 @@
-const User = require('../src/models/User');
 const Category = require('../src/models/Category');
 const Brand = require('../src/models/Brand');
 const Product = require('../src/models/Product');
@@ -504,17 +503,6 @@ exports.updateReturnStatus = async (req, res) => {
 
 
 
-
-
-exports.logout = (req, res) => {
-
-    req.session.destroy(() => {
-        res.clearCookie('voliq.sid');
-        return res.redirect('/admin/signin');
-    });
-}
-
-
 exports.updateRefundStatus = async (req, res) => {
 
     try {
@@ -532,4 +520,16 @@ exports.updateRefundStatus = async (req, res) => {
             message: "Something went wrong."
         });
     }
+}
+
+
+
+
+
+exports.logout = (req, res) => {
+
+    req.session.destroy(() => {
+        res.clearCookie('voliq.sid');
+        return res.redirect('/admin/signin');
+    });
 }

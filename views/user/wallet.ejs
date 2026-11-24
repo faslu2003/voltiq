@@ -3,62 +3,9 @@
     // user: logged-in user
     // wallet: { balance }
     // transactions: [{ title, date, status, type, amount, icon }]
-    // spend: { days: [{ label, settled, pending }], deltaVsLastWeek }
 
-    // ---- SAMPLE DATA (preview only) ----
-    const sample = {
-        wallet: {
-            balance: 84250
-        },
-        transactions: [
-            {
-                title: 'AirPods Max - Silver',
-                date: '2024-10-24',
-                status: 'Completed',
-                type: 'debit',
-                amount: 59900,
-                icon: 'headphones'
-            },
-            {
-                title: 'Wallet Top-up',
-                date: '2024-10-22',
-                status: 'Completed',
-                type: 'credit',
-                amount: 120000,
-                icon: 'topup'
-            },
-            {
-                title: 'iPhone 17 Pro - Titanium',
-                date: '2024-10-20',
-                status: 'Pending',
-                type: 'pending',
-                amount: 119900,
-                icon: 'phone'
-            },
-            {
-                title: 'Apple TV 4K',
-                date: '2024-10-15',
-                status: 'Completed',
-                type: 'debit',
-                amount: 14900,
-                icon: 'monitor'
-            }
-        ],
-        spend: {
-            days: [
-                { label: 'MON', settled: 8000, pending: 8000 },
-                { label: 'TUE', settled: 10750, pending: 10750 },
-                { label: 'WED', settled: 7250, pending: 3250 },
-                { label: 'THU', settled: 24000, pending: 0 },
-                { label: 'FRI', settled: 8000, pending: 8000 }
-            ],
-            deltaVsLastWeek: 12402
-        }
-    };
-
-    const walletData = locals.wallet || sample.wallet;
-    const txList = walletTransactions || sample.transactions;
-    const spendData = locals.spend || sample.spend;
+    const walletData = locals.wallet;
+    const txList = walletTransactions;
 
     // ---- Helpers ----
     const fmt = function (n) {
@@ -94,19 +41,6 @@
 
         bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>'
     };
-
-    // ---- Spend analysis ----
-    const dayTotals = spendData.days.map(function (d) {
-        return d.settled + d.pending;
-    });
-
-    const maxTotal = Math.max.apply(null, dayTotals.concat([1]));
-
-    const peakIndex = dayTotals.indexOf(
-        Math.max.apply(null, dayTotals)
-    );
-
-    const delta = spendData.deltaVsLastWeek || 0;
 %>
   <!DOCTYPE html>
   <html lang="en">
@@ -125,7 +59,7 @@
       <div class="topnav-inner">
         <a href="/" class="brand">voltiq</a>
         <nav class="main-links">
-          <a href="/">Home</a>
+          <a href="/home">Home</a>
           <a href="/shop">Shop</a>
           <a href="/support">Support</a>
         </nav>
@@ -177,7 +111,6 @@
               <span class="profile-name">
                 <%= user.fullName %>
               </span>
-              <span class="profile-tier">Premium Member</span>
             </div>
           </div>
 
@@ -275,11 +208,11 @@
               <div class="balance-amount">
                 <span class="balance-currency">₹</span>
                 <span class="balance-value">
-                  <%= wallet?.balance || 0 %>
+                  <%= wallet?.balance.toLocaleString('en-IN') || 0 %>
                 </span>
               </div>
 
-              <p class="wallet-desc">Worth ₹<%= wallet?.balance || 0 %> on your next purchase
+              <p class="wallet-desc">Worth ₹<%= wallet?.balance.toLocaleString('en-IN') || 0 %> on your next purchase
                 <br>
                 Usable at checkout
               </p>
@@ -347,14 +280,14 @@
             <section class="txn-card" aria-labelledby="txnHeading">
               <div class="txn-head">
                 <h2 class="card-title" id="txnHeading">Recent Transactions</h2>
-                <a href="/wallet/transactions" class="view-all">
+                <!-- <a href="/wallet/transactions" class="view-all">
                   View All
                   <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12" />
                     <polyline points="12 5 19 12 12 19" />
                   </svg>
-                </a>
+                </a> -->
               </div>
 
               <% if (txList.length===0) { %>
@@ -363,24 +296,24 @@
 
                   <% txList.forEach(function (tx) { %>
                     <div class="txn-row">
-                      <span class="txn-icon <%= tx.type === 'credit' ? 'is-credit' : '' %>">
+                      <span class="txn-icon <%= tx.type.toLowerCase() === 'credit' ? 'is-credit' : '' %>">
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                          stroke-linecap="round" stroke-linejoin="round"><%- txIcons[tx.icon] || txIcons.bag %></svg>
+                          stroke-linecap="round" stroke-linejoin="round"><%- txIcons[tx.icon] || txIcons.topup %></svg>
                       </span>
 
                       <div class="txn-info">
                         <span class="txn-title">
-                          <%= tx.title %>
+                          <%= tx.description %>
                         </span>
                         <span class="txn-meta">
-                          <%= fmtDate(tx.date) %> <span class="dot">•</span>
+                          <%= fmtDate(tx.createdAt) %> <span class="dot">•</span>
                             <%= tx.status %>
                         </span>
                       </div>
 
                       <div class="txn-side">
                         <span class="txn-amount <%= tx.type %>">
-                          <%= tx.type==='debit' ? '- ' : (tx.type==='credit' ? '+ ' : '' ) %>₹<%= fmt(tx.amount) %>
+                          <%= tx.type.toLowerCase() ==='debit' ? '- ' : (tx.type.toLowerCase() ==='credit' ? '+ ' : '' ) %>₹<%= fmt(tx.amount) %>
                         </span>
                         <span class="txn-tag <%= tx.type %>">
                           <%= txTag[tx.type] || tx.type %>

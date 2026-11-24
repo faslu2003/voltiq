@@ -1055,24 +1055,39 @@ exports.postCheckout = async (req, res) => {
         const shippingAddress = addressResult.address;
 
         if (!addressResult.success) {
-            req.session.error = addressResult.message;
-            return res.redirect('/checkout');
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: addressResult.message
+            });
         }
 
         const cartResult = await userService.validateCartItems(userId);
 
         if (!cartResult.success) {
-            req.session.error = cartResult.message;
-            return res.redirect('/checkout');
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: cartResult.message
+            });
         }
 
         const { orderItems, subtotal } = cartResult;
 
+        if (!paymentMethod) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: "Please select a payment method to continue."
+            });
+        }
+
+        if (paymentMethod !== "COD" && paymentMethod !== "Wallet") {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: "Incorrect payment method."
+            });
+        }
+
         const shippingCharge = shippingMethod === "express" ? 100 : 0;
-
-        let codCharge;
-
-        codCharge = paymentMethod === "COD" ? 50 : 0;
+        const codCharge = paymentMethod === "COD" ? 50 : 0;
 
         let discountAmount = 0;
         const couponId = req.session.appliedCouponId;
@@ -1082,8 +1097,10 @@ exports.postCheckout = async (req, res) => {
 
             if (!couponResult.success) {
                 req.session.appliedCouponId = null;
-                req.session.error = couponResult.message;
-                return res.redirect('/checkout');
+                return res.status(STATUS_CODES.BAD_REQUEST).json({
+                    success: false,
+                    message: couponResult.message
+                });
             }
 
             const coupon = couponResult.coupon;
@@ -1091,8 +1108,10 @@ exports.postCheckout = async (req, res) => {
             let discountResult = await userService.applyCoupon(coupon, userId);
 
             if (!discountResult.success) {
-                req.session.error = discountResult.message;
-                return res.redirect('/checkout');
+                return res.status(STATUS_CODES.BAD_REQUEST).json({
+                    success: false,
+                    message: discountResult.message
+                });
             }
 
             discountAmount = discountResult.discountAmount;
@@ -1120,43 +1139,20 @@ exports.postCheckout = async (req, res) => {
 
         const totalPrice = subtotal - discountAmount + shippingCharge + codCharge;
 
-        if (!paymentMethod) {
-            req.session.error = "Please select a payment method to continue.";
-            return res.redirect('/checkout');
-        }
-
-        if (paymentMethod !== "COD") {
-            req.session.error = "Online payment is not currently available.";
-            return res.redirect('/checkout');
-        }
-
-        const order = await Order.create({
-            orderId: userService.generateOrderId(),
+        const orderData = {
             userId,
             orderItems,
             subtotal,
+            shippingAddress,
             shippingCharge,
             codCharge,
             discountAmount,
             totalPrice,
-            shippingAddress,
-            payment: {
-                paymentMethod: "COD",
-                paymentStatus: "Pending"
-            }
-        });
-
-        if (discountAmount > 0) {
-            await CouponUsage.create({
-                couponId,
-                userId,
-                orderId: order._id
-            });
+            paymentMethod,
+            couponId
         }
 
-        await Cart.deleteOne({ userId });
-
-        await userService.updateStock(orderItems);
+        const order = await userService.placeOrder(orderData);
 
         req.session.appliedCouponId = null;
 
@@ -1167,9 +1163,10 @@ exports.postCheckout = async (req, res) => {
     }
     catch (err) {
         console.log(err);
+
         return res.status(STATUS_CODES.BAD_REQUEST).json({
             success: false,
-            message: "Something went wrong."
+            message: err.message
         });
     }
 }
@@ -1408,11 +1405,13 @@ exports.getWallet = async (req, res) => {
         const user = await userService.getUser(userId);
 
         const wallet = await userService.getWallet(userId);
-        const walletTransactions = wallet ? userService.getWalletTransactions(wallet._id, userId) : [];
+        const walletTransactions = wallet ? await userService.getWalletTransactions(wallet._id, userId) : [];
 
         res.render('user/wallet', { user, wallet, walletTransactions });
     }
-    catch (err) { }
+    catch (err) {
+        console.log(err);
+    }
 }
 
 
