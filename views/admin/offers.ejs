@@ -1,27 +1,59 @@
-<% const allProducts=products; const allCategories=categories; const searchVal=search; const statusVal=status; const
-  typeVal=type; const errVal=typeof error !=='undefined' ? error : null; const now=new Date(); function
-  getOfferLifecycleStatus(offer) { if (!offer.isActive) return 'Inactive' ; if (offer.endDate <=now) return 'Expired' ;
-  if (offer.startDate> now) return 'Scheduled';
+<%
+  const allCategories = categories;
+  const searchVal = search;
+  const statusVal = status;
+  const typeVal = type;
+  const errVal = typeof error !== 'undefined' ? error : null;
+  const now = new Date();
 
-  return 'Active';
+  function getOfferLifecycleStatus(offer) {
+    if (!offer.isActive) return 'Inactive';
+    if (offer.endDate <= now) return 'Expired';
+    if (offer.startDate > now) return 'Scheduled';
+    return 'Active';
   }
 
-  function getOfferTargetLabel(offer) {
-  if (offer.offerType === 'product') {
-  return offer.productId?.name || 'Selected Product';
+  function extractValidTarget(entry, labelKey, fallbackLabel) {
+    if (!entry) return null;
+
+    if (typeof entry === 'object') {
+      if (!entry._id) return null;
+      const idStr = String(entry._id).trim();
+      if (!idStr || idStr === 'null' || idStr === 'undefined') return null;
+      return {
+        _id: idStr,
+        label: entry[labelKey] || fallbackLabel
+      };
+    }
+
+    const idStr = String(entry).trim();
+    if (!idStr || idStr === 'null' || idStr === 'undefined') return null;
+    return {
+      _id: idStr,
+      label: fallbackLabel
+    };
   }
 
-  if (offer.offerType === 'category') {
-  return offer.categoryId?.categoryName || 'Selected Category';
-  }
+  function getOfferTargetItems(offer) {
+    if (offer.offerType === 'product' && Array.isArray(offer.productIds)) {
+      return offer.productIds
+        .map((prod) => extractValidTarget(prod, 'name', 'Selected Product'))
+        .filter(Boolean);
+    }
 
-  return 'Unknown Target';
+    if (offer.offerType === 'category' && Array.isArray(offer.categoryIds)) {
+      return offer.categoryIds
+        .map((cat) => extractValidTarget(cat, 'categoryName', 'Selected Category'))
+        .filter(Boolean);
+    }
+
+    return [];
   }
 
   function formatISTDate(date) {
-  return new Date(new Date(date).getTime() + 5.5 * 60 * 60 * 1000)
-  .toISOString()
-  .split('T')[0];
+    return new Date(new Date(date).getTime() + 5.5 * 60 * 60 * 1000)
+      .toISOString()
+      .split('T')[0];
   }
 
   const statsObj = cardData;
@@ -33,667 +65,1140 @@
   const limit = pagination.limit;
 
   const fromCount = totalCount === 0
-  ? 0
-  : (currentPageNum - 1) * limit + 1;
+    ? 0
+    : (currentPageNum - 1) * limit + 1;
 
   const toCount = Math.min(currentPageNum * limit, totalCount);
-  %>
-  <!DOCTYPE html>
-  <html lang="en">
+%>
+<!DOCTYPE html>
+<html lang="en">
 
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>
-      <%= typeof title !=='undefined' ? title : 'Offer Management · Voltiq Admin Portal' %>
-    </title>
-    <link rel="stylesheet" href="/css/admin/promotions.css">
-  </head>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>
+    <%= typeof title !== 'undefined' ? title : 'Offer Management · Voltiq Admin Portal' %>
+  </title>
+  <link rel="stylesheet" href="/css/admin/promotions.css">
+</head>
 
-  <body>
-    <div class="admin-layout">
-      <%- include('partials/promotions-sidebar', { activeSection: 'offers' }) %>
+<body>
+  <div class="admin-layout">
+    <%- include('partials/promotions-sidebar', { activeSection: 'offers' }) %>
 
-        <!-- ================= MAIN CONTENT ================= -->
-        <div class="admin-main">
-          <!-- TOP HEADER BAR -->
-          <header class="top-header-bar">
-            <form class="header-search-wrapper" onsubmit="event.preventDefault(); applyOfferFilters();">
-              <svg class="header-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <input type="text" id="offerSearchInput" class="header-search-input"
-                placeholder="Search offers, products, or categories..." value="<%= searchVal %>"
-                aria-label="Search offers">
-              <% if (searchVal) { %>
-                <button type="button" class="header-search-clear" onclick="clearOfferSearch()"
-                  aria-label="Clear search">✕</button>
-                <% } %>
-            </form>
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="admin-main">
+      <!-- TOP HEADER BAR -->
+      <header class="top-header-bar">
+        <form class="header-search-wrapper" onsubmit="event.preventDefault(); applyOfferFilters();">
+          <svg class="header-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="offerSearchInput" class="header-search-input"
+            placeholder="Search offers, products, or categories..." value="<%= searchVal %>"
+            aria-label="Search offers">
+          <% if (searchVal) { %>
+            <button type="button" class="header-search-clear" onclick="clearOfferSearch()"
+              aria-label="Clear search">✕</button>
+          <% } %>
+        </form>
 
-            <div class="header-right-actions">
-              <div class="user-profile-pill">
-                <div class="user-avatar-circle">A</div>
-                <span class="user-role-name">Admin</span>
-              </div>
-            </div>
-          </header>
+        <div class="header-right-actions">
+          <div class="user-profile-pill">
+            <div class="user-avatar-circle">A</div>
+            <span class="user-role-name">Admin</span>
+          </div>
+        </div>
+      </header>
 
-          <!-- PAGE BODY -->
-          <main class="page-content-wrapper">
-            <!-- Page Title & Primary CTA -->
-            <div class="promotions-page-header">
-              <div>
-                <h1 class="page-main-heading">Offer Management</h1>
-                <p class="page-subheading-text">Configure product and category promotional discounts across Voltiq.</p>
-              </div>
+      <!-- PAGE BODY -->
+      <main class="page-content-wrapper">
+        <!-- Page Title & Primary CTA -->
+        <div class="promotions-page-header">
+          <div>
+            <h1 class="page-main-heading">Offer Management</h1>
+            <p class="page-subheading-text">Configure product and category promotional percentage discounts across Voltiq.</p>
+          </div>
 
-              <button type="button" class="btn-create-promo" onclick="openCreateOfferModal()">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="8" x2="12" y2="16"></line>
-                  <line x1="8" y1="12" x2="16" y2="12"></line>
+          <button type="button" class="btn-create-promo" onclick="openCreateOfferModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+              stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span>Create New Offer</span>
+          </button>
+        </div>
+
+        <% if (errVal) { %>
+          <div class="alert alert-error">
+            <%= errVal %>
+          </div>
+        <% } %>
+
+        <!-- 4 METRIC CARDS -->
+        <div class="metric-cards-grid">
+          <div class="metric-card">
+            <div class="metric-top-row">
+              <div class="metric-icon-box icon-purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                  <line x1="7" y1="7" x2="7.01" y2="7"></line>
                 </svg>
-                <span>Create New Offer</span>
-              </button>
+              </div>
+              <span class="metric-tag-pill tag-purple">TOTAL</span>
+            </div>
+            <span class="metric-label-text">Total Offers</span>
+            <span class="metric-value-text">
+              <%= Number(statsObj.totalOffers || 0).toLocaleString('en-IN') %>
+            </span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-top-row">
+              <div class="metric-icon-box icon-teal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <span class="metric-tag-pill tag-neutral">LIVE</span>
+            </div>
+            <span class="metric-label-text">Active Offers</span>
+            <span class="metric-value-text">
+              <%= Number(statsObj.activeOffers || 0).toLocaleString('en-IN') %>
+            </span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-top-row">
+              <div class="metric-icon-box icon-amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+              </div>
+              <span class="metric-tag-pill tag-neutral">UPCOMING</span>
+            </div>
+            <span class="metric-label-text">Scheduled Offers</span>
+            <span class="metric-value-text">
+              <%= Number(statsObj.scheduledOffers || 0).toLocaleString('en-IN') %>
+            </span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-top-row">
+              <div class="metric-icon-box icon-rose">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </div>
+              <span class="metric-tag-pill tag-alert">CRITICAL</span>
+            </div>
+            <span class="metric-label-text">Ending Within 7 Days</span>
+            <span class="metric-value-text">
+              <%= Number(statsObj.endingSoon || 0).toLocaleString('en-IN') %>
+            </span>
+          </div>
+        </div>
+
+        <!-- OFFERS DATA TABLE CARD -->
+        <div class="promotions-table-card">
+          <div class="table-toolbar">
+            <div class="toolbar-left">
+              <select id="offerTypeFilter" class="filter-select" onchange="applyOfferFilters()"
+                aria-label="Filter by offer type">
+                <option value="all" <%= typeVal === 'all' ? 'selected' : '' %>>All Offer Scopes</option>
+                <option value="product" <%= typeVal === 'product' ? 'selected' : '' %>>Product Offer</option>
+                <option value="category" <%= typeVal === 'category' ? 'selected' : '' %>>Category Offer</option>
+              </select>
+
+              <select id="offerStatusFilter" class="filter-select" onchange="applyOfferFilters()"
+                aria-label="Filter by status">
+                <option value="all" <%= statusVal === 'all' ? 'selected' : '' %>>All Statuses</option>
+                <option value="Active" <%= statusVal === 'Active' ? 'selected' : '' %>>Active</option>
+                <option value="Scheduled" <%= statusVal === 'Scheduled' ? 'selected' : '' %>>Scheduled</option>
+                <option value="Inactive" <%= statusVal === 'Inactive' ? 'selected' : '' %>>Inactive</option>
+                <option value="Expired" <%= statusVal === 'Expired' ? 'selected' : '' %>>Expired</option>
+              </select>
+
+              <% if (searchVal || (statusVal && statusVal !== 'all') || (typeVal && typeVal !== 'all')) { %>
+                <a href="/admin/offers" class="btn-reset-filters">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                  </svg>
+                  <span>Reset</span>
+                </a>
+              <% } %>
             </div>
 
-            <% if (errVal) { %>
-              <div class="alert alert-error">
-                <%= errVal %>
-              </div>
-              <% } %>
+            <div class="toolbar-right">
+              <span class="toolbar-count-info">Displaying <%= fromCount %>-<%= toCount %> of <%= totalCount %></span>
+            </div>
+          </div>
 
-                <!-- 4 METRIC CARDS -->
-                <div class="metric-cards-grid">
-                  <div class="metric-card">
-                    <div class="metric-top-row">
-                      <div class="metric-icon-box icon-purple">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                          stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z">
-                          </path>
+          <div class="table-responsive-wrapper">
+            <table class="promotions-table">
+              <thead>
+                <tr>
+                  <th>Offer Name</th>
+                  <th>Target Scope</th>
+                  <th>Discount</th>
+                  <th>Validity Schedule</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (displayOffers.length === 0) { %>
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-table-state">
+                        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
                           <line x1="7" y1="7" x2="7.01" y2="7"></line>
                         </svg>
+                        <div class="empty-state-title">No offers found</div>
+                        <div class="empty-state-sub">No product or category offers match your filters. Create an offer to launch a promotion.</div>
                       </div>
-                      <span class="metric-tag-pill tag-purple">TOTAL</span>
-                    </div>
-                    <span class="metric-label-text">Total Offers</span>
-                    <span class="metric-value-text">
-                      <%= Number(statsObj.totalOffers || 0).toLocaleString('en-IN') %>
-                    </span>
-                  </div>
+                    </td>
+                  </tr>
+                <% } else { %>
+                  <% displayOffers.forEach(function(offer) {
+                    const lifecycle = getOfferLifecycleStatus(offer);
+                    const statusClass = 'status-' + lifecycle.toLowerCase();
+                    const targetItems = getOfferTargetItems(offer);
+                    const targetNamesTitle = targetItems.map(function(t) { return t.label; }).join(', ');
+                    const targetBadgeClass = offer.offerType === 'product'
+                      ? 'target-product'
+                      : (offer.offerType === 'category' ? 'target-category' : '');
 
-                  <div class="metric-card">
-                    <div class="metric-top-row">
-                      <div class="metric-icon-box icon-teal">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                          stroke-linecap="round" stroke-linejoin="round">
-                          <polyline points="20 6 9 17 4 12"></polyline>
-                        </svg>
-                      </div>
-                      <span class="metric-tag-pill tag-neutral">LIVE</span>
-                    </div>
-                    <span class="metric-label-text">Active Offers</span>
-                    <span class="metric-value-text">
-                      <%= Number(statsObj.activeOffers || 0).toLocaleString('en-IN') %>
-                    </span>
-                  </div>
+                    const dateOptions = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' };
+                    const startStr = new Date(offer.startDate).toLocaleDateString('en-IN', dateOptions);
+                    const endStr = new Date(new Date(offer.endDate).getTime() - 86400000).toLocaleDateString('en-IN', dateOptions);
 
-                  <div class="metric-card">
-                    <div class="metric-top-row">
-                      <div class="metric-icon-box icon-amber">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                          stroke-linecap="round" stroke-linejoin="round">
-                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                          <line x1="16" y1="2" x2="16" y2="6"></line>
-                          <line x1="8" y1="2" x2="8" y2="6"></line>
-                          <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                      </div>
-                      <span class="metric-tag-pill tag-neutral">UPCOMING</span>
-                    </div>
-                    <span class="metric-label-text">Scheduled Offers</span>
-                    <span class="metric-value-text">
-                      <%= Number(statsObj.scheduledOffers || 0).toLocaleString('en-IN') %>
-                    </span>
-                  </div>
+                    const serializedProductTargets = Array.isArray(offer.productIds)
+                      ? offer.productIds
+                          .map(function(p) {
+                            const valid = extractValidTarget(p, 'name', 'Selected Product');
+                            return valid ? { _id: valid._id, name: valid.label } : null;
+                          })
+                          .filter(Boolean)
+                      : [];
 
-                  <div class="metric-card">
-                    <div class="metric-top-row">
-                      <div class="metric-icon-box icon-rose">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                          stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="12" cy="12" r="10"></circle>
-                          <polyline points="12 6 12 12 16 14"></polyline>
-                        </svg>
-                      </div>
-                      <span class="metric-tag-pill tag-alert">CRITICAL</span>
-                    </div>
-                    <span class="metric-label-text">Ending Within 7 Days</span>
-                    <span class="metric-value-text">
-                      <%= Number(statsObj.endingSoon || 0).toLocaleString('en-IN') %>
-                    </span>
-                  </div>
-                </div>
+                    const serializedCategoryTargets = Array.isArray(offer.categoryIds)
+                      ? offer.categoryIds
+                          .map(function(c) {
+                            const valid = extractValidTarget(c, 'categoryName', 'Selected Category');
+                            return valid ? { _id: valid._id, categoryName: valid.label } : null;
+                          })
+                          .filter(Boolean)
+                      : [];
 
-                <!-- OFFERS DATA TABLE CARD -->
-                <div class="promotions-table-card">
-                  <div class="table-toolbar">
-                    <div class="toolbar-left">
-                      <select id="offerTypeFilter" class="filter-select" onchange="applyOfferFilters()"
-                        aria-label="Filter by offer type">
-                        <option value="all" <%=typeVal==='all' ? 'selected' : '' %>>All Offer Scopes</option>
-                        <option value="product" <%=typeVal==='product' ? 'selected' : '' %>>Product Offer</option>
-                        <option value="category" <%=typeVal==='category' ? 'selected' : '' %>>Category Offer</option>
-                      </select>
+                    const payload = encodeURIComponent(JSON.stringify({
+                      _id: offer._id,
+                      offerName: offer.offerName,
+                      description: offer.description || '',
+                      offerType: offer.offerType,
+                      productIds: serializedProductTargets,
+                      categoryIds: serializedCategoryTargets,
+                      discountValue: offer.discountValue,
+                      maximumDiscount: offer.maximumDiscount || '',
+                      startDate: formatISTDate(offer.startDate),
+                      endDate: formatISTDate(new Date(offer.endDate).getTime() - 86400000),
+                      isActive: Boolean(offer.isActive)
+                    }));
+                  %>
+                    <tr>
+                      <td>
+                        <div class="promo-title-cell">
+                          <div class="promo-icon-badge <%= lifecycle === 'Expired' || lifecycle === 'Inactive' ? 'muted' : '' %>">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                              stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                              <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                            </svg>
+                          </div>
+                          <div class="promo-name-stack">
+                            <span class="promo-primary-title"><%= offer.offerName %></span>
+                            <span class="promo-sub-desc" title="<%= offer.description || '' %>"><%= offer.description %></span>
+                          </div>
+                        </div>
+                      </td>
 
-                      <select id="offerStatusFilter" class="filter-select" onchange="applyOfferFilters()"
-                        aria-label="Filter by status">
-                        <option value="all" <%=statusVal==='all' ? 'selected' : '' %>>All Statuses</option>
-                        <option value="Active" <%=statusVal==='Active' ? 'selected' : '' %>>Active</option>
-                        <option value="Scheduled" <%=statusVal==='Scheduled' ? 'selected' : '' %>>Scheduled</option>
-                        <option value="Inactive" <%=statusVal==='Inactive' ? 'selected' : '' %>>Inactive</option>
-                        <option value="Expired" <%=statusVal==='Expired' ? 'selected' : '' %>>Expired</option>
-                      </select>
+                      <td>
+                        <div class="target-stack" title="<%= targetNamesTitle %>">
+                          <span class="target-kind-label"><%= offer.offerType %></span>
+                          <div class="target-pills-row">
+                            <% if (targetItems.length > 0) { %>
+                              <span class="target-pill <%= targetBadgeClass %> target-pill-truncate"><%= targetItems[0].label %></span>
+                              <% if (targetItems.length > 1) { %>
+                                <span class="target-more-pill" title="<%= targetNamesTitle %>">+<%= targetItems.length - 1 %> more</span>
+                              <% } %>
+                            <% } else { %>
+                              <span class="target-pill <%= targetBadgeClass %>">No targets</span>
+                            <% } %>
+                          </div>
+                        </div>
+                      </td>
 
-                      <% if (searchVal || (statusVal && statusVal !=='all' ) || (typeVal && typeVal !=='all' )) { %>
-                        <a href="/admin/offers" class="btn-reset-filters">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2">
-                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                            <path d="M3 3v5h5"></path>
-                          </svg>
-                          <span>Reset</span>
-                        </a>
-                        <% } %>
-                    </div>
-
-                    <div class="toolbar-right">
-                      <span class="toolbar-count-info">Displaying <%= fromCount %>-<%= toCount %> of <%= totalCount %>
-                      </span>
-                    </div>
-                  </div>
-
-                  <div class="table-responsive-wrapper">
-                    <table class="promotions-table">
-                      <thead>
-                        <tr>
-                          <th>Offer Name</th>
-                          <th>Target Scope</th>
-                          <th>Discount</th>
-                          <th>Validity Schedule</th>
-                          <th>Status</th>
-                          <th style="text-align: right;">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <% if (displayOffers.length===0) { %>
-                          <tr>
-                            <td colspan="6">
-                              <div class="empty-table-state">
-                                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                  stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                  <path
-                                    d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z">
-                                  </path>
-                                  <line x1="7" y1="7" x2="7.01" y2="7"></line>
-                                </svg>
-                                <div class="empty-state-title">No offers found</div>
-                                <div class="empty-state-sub">No product or category offers match your filters. Create an
-                                  offer to launch a promotion.</div>
-                              </div>
-                            </td>
-                          </tr>
+                      <td>
+                        <div class="discount-val-stack">
+                          <span class="discount-main-val"><%= offer.discountValue %>% Off</span>
+                          <% if (offer.maximumDiscount) { %>
+                            <span class="discount-sub-cap">Max cap: ₹<%= Number(offer.maximumDiscount).toLocaleString('en-IN') %></span>
                           <% } else { %>
-                            <% displayOffers.forEach(function(offer) { const lifecycle=getOfferLifecycleStatus(offer);
-                              const statusClass='status-' + lifecycle.toLowerCase(); const
-                              isPct=offer.discountType==='percentage' ; const targetLabel=getOfferTargetLabel(offer);
-                              const targetBadgeClass=offer.offerType==='product' ? 'target-product' :
-                              (offer.offerType==='category' ? 'target-category' : '' ); const dateOptions={
-                              day: 'numeric' , month: 'short' , year: 'numeric' , timeZone: 'Asia/Kolkata' }; const
-                              startStr=new Date(offer.startDate) .toLocaleDateString('en-IN', dateOptions); const
-                              endStr=new Date( new Date(offer.endDate).getTime() - 86400000
-                              ).toLocaleDateString('en-IN', dateOptions); const resolvedProductId=offer.productId &&
-                              typeof offer.productId==='object' ? offer.productId._id : (offer.productId || '' ); const
-                              resolvedCategoryId=offer.categoryId && typeof offer.categoryId==='object' ?
-                              offer.categoryId._id : (offer.categoryId || '' ); const
-                              payload=encodeURIComponent(JSON.stringify({ _id: offer._id, offerName: offer.offerName,
-                              description: offer.description || '' , offerType: offer.offerType, productId:
-                              resolvedProductId, categoryId: resolvedCategoryId, discountType: offer.discountType,
-                              discountValue: offer.discountValue, maximumDiscount: offer.maximumDiscount || '' ,
-                              startDate: formatISTDate(offer.startDate), endDate: formatISTDate( new
-                              Date(offer.endDate).getTime() - 86400000 ), isActive: Boolean(offer.isActive) })); %>
-                              <tr>
-                                <td>
-                                  <div class="promo-title-cell">
-                                    <div
-                                      class="promo-icon-badge <%= lifecycle === 'Expired' || lifecycle === 'Inactive' ? 'muted' : '' %>">
-                                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                        stroke-linecap="round" stroke-linejoin="round">
-                                        <path
-                                          d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z">
-                                        </path>
-                                        <line x1="7" y1="7" x2="7.01" y2="7"></line>
-                                      </svg>
-                                    </div>
-                                    <div class="promo-name-stack">
-                                      <span class="promo-primary-title">
-                                        <%= offer.offerName %>
-                                      </span>
-                                      <span class="promo-sub-desc" title="<%= offer.description || '' %>">
-                                        <%= offer.description %>
-                                      </span>
-                                    </div>
-                                  </div>
-                                </td>
-
-                                <td>
-                                  <div class="target-stack">
-                                    <span class="target-kind-label">
-                                      <%= offer.offerType %>
-                                    </span>
-                                    <span class="target-pill <%= targetBadgeClass %>">
-                                      <%= targetLabel %>
-                                    </span>
-                                  </div>
-                                </td>
-
-                                <td>
-                                  <div class="discount-val-stack">
-                                    <span class="discount-main-val">
-                                      <%= isPct ? (offer.discountValue + '% Off' ) : ('₹' + Number(offer.discountValue
-                                        || 0).toLocaleString('en-IN') + ' Flat Off' ) %>
-                                    </span>
-                                    <% if (isPct && offer.maximumDiscount) { %>
-                                      <span class="discount-sub-cap">Max cap: ₹<%=
-                                          Number(offer.maximumDiscount).toLocaleString('en-IN') %></span>
-                                      <% } else { %>
-                                        <span class="discount-sub-cap">
-                                          <%= isPct ? 'Percentage' : 'Flat Discount' %>
-                                        </span>
-                                        <% } %>
-                                  </div>
-                                </td>
-
-                                <td>
-                                  <div class="validity-stack">
-                                    <span class="validity-date-line">
-                                      <%= startStr %>
-                                    </span>
-                                    <span class="validity-sub-line">to <%= endStr %></span>
-                                  </div>
-                                </td>
-
-                                <td>
-                                  <span class="promo-status-badge <%= statusClass %>">
-                                    <span class="promo-status-dot"></span>
-                                    <span>
-                                      <%= lifecycle %>
-                                    </span>
-                                  </span>
-                                </td>
-
-                                <td>
-                                  <div class="actions-cell-group">
-                                    <label class="switch-toggle"
-                                      title="<%= offer.isActive ? 'Deactivate offer' : 'Activate offer' %>">
-                                      <input type="checkbox" <%=offer.isActive ? 'checked' : '' %>
-                                      onchange="toggleOfferStatus('<%= offer._id %>', this)">
-                                        <span class="switch-slider"></span>
-                                    </label>
-
-                                    <button type="button" class="icon-action-btn" title="Edit Offer"
-                                      data-offer="<%= payload %>" onclick="openEditOfferModal(this)"
-                                      aria-label="Edit offer">
-                                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                        stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                      </svg>
-                                    </button>
-
-                                    <button type="button" class="icon-action-btn delete-btn" title="Delete Offer"
-                                      data-id="<%= offer._id %>" data-name="<%= offer.offerName %>"
-                                      onclick="openDeleteOfferModal(this.dataset.id, this.dataset.name)"
-                                      aria-label="Delete offer">
-                                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                        stroke-linecap="round" stroke-linejoin="round">
-                                        <polyline points="3 6 5 6 21 6"></polyline>
-                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-                                        <path d="M10 11v6"></path>
-                                        <path d="M14 11v6"></path>
-                                      </svg>
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                              <% }); %>
-                                <% } %>
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <!-- PAGINATION FOOTER -->
-                  <div class="table-pagination-footer">
-                    <span class="pagination-info-text">
-                      Showing <%= fromCount %>-<%= toCount %> of <%= totalCount.toLocaleString('en-IN') %> offers
-                    </span>
-
-                    <div class="pagination-controls-row">
-                      <% if (currentPageNum> 1) { %>
-                        <button type="button" class="pagination-btn" onclick="goToOfferPage(<%= currentPageNum - 1 %>)"
-                          aria-label="Previous page">‹</button>
-                        <% } else { %>
-                          <button type="button" class="pagination-btn disabled" disabled
-                            aria-label="Previous page">‹</button>
+                            <span class="discount-sub-cap">Percentage discount</span>
                           <% } %>
+                        </div>
+                      </td>
 
-                            <% let startP=Math.max(1, currentPageNum - 2); let endP=Math.min(totalPagesCount,
-                              currentPageNum + 2); if (currentPageNum <=3) endP=Math.min(totalPagesCount, 5); if
-                              (currentPageNum>= totalPagesCount - 2) startP = Math.max(1, totalPagesCount - 4);
-                              %>
+                      <td>
+                        <div class="validity-stack">
+                          <span class="validity-date-line"><%= startStr %></span>
+                          <span class="validity-sub-line">to <%= endStr %></span>
+                        </div>
+                      </td>
 
-                              <% for (let p=startP; p <=endP; p++) { %>
-                                <button type="button" class="pagination-btn <%= p === currentPageNum ? 'active' : '' %>"
-                                  onclick="goToOfferPage(<%= p %>)">
-                                  <%= p %>
-                                </button>
-                                <% } %>
+                      <td>
+                        <span class="promo-status-badge <%= statusClass %>">
+                          <span class="promo-status-dot"></span>
+                          <span><%= lifecycle %></span>
+                        </span>
+                      </td>
 
-                                  <% if (currentPageNum < totalPagesCount) { %>
-                                    <button type="button" class="pagination-btn"
-                                      onclick="goToOfferPage(<%= currentPageNum + 1 %>)"
-                                      aria-label="Next page">›</button>
-                                    <% } else { %>
-                                      <button type="button" class="pagination-btn disabled" disabled
-                                        aria-label="Next page">›</button>
-                                      <% } %>
-                    </div>
-                  </div>
-                </div>
-          </main>
+                      <td>
+                        <div class="actions-cell-group">
+                          <label class="switch-toggle" title="<%= offer.isActive ? 'Deactivate offer' : 'Activate offer' %>">
+                            <input type="checkbox" <%= offer.isActive ? 'checked' : '' %>
+                              onchange="toggleOfferStatus('<%= offer._id %>', this)">
+                            <span class="switch-slider"></span>
+                          </label>
+
+                          <button type="button" class="icon-action-btn" title="Edit Offer"
+                            data-offer="<%= payload %>" onclick="openEditOfferModal(this)" aria-label="Edit offer">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                              stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                          </button>
+
+                          <button type="button" class="icon-action-btn delete-btn" title="Delete Offer"
+                            data-id="<%= offer._id %>" data-name="<%= offer.offerName %>"
+                            onclick="openDeleteOfferModal(this.dataset.id, this.dataset.name)"
+                            aria-label="Delete offer">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                              stroke-linecap="round" stroke-linejoin="round">
+                              <polyline points="3 6 5 6 21 6"></polyline>
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                              <path d="M10 11v6"></path>
+                              <path d="M14 11v6"></path>
+                            </svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }); %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- PAGINATION FOOTER -->
+          <div class="table-pagination-footer">
+            <span class="pagination-info-text">
+              Showing <%= fromCount %>-<%= toCount %> of <%= totalCount.toLocaleString('en-IN') %> offers
+            </span>
+
+            <div class="pagination-controls-row">
+              <% if (currentPageNum > 1) { %>
+                <button type="button" class="pagination-btn" onclick="goToOfferPage(<%= currentPageNum - 1 %>)"
+                  aria-label="Previous page">‹</button>
+              <% } else { %>
+                <button type="button" class="pagination-btn disabled" disabled
+                  aria-label="Previous page">‹</button>
+              <% } %>
+
+              <%
+                let startP = Math.max(1, currentPageNum - 2);
+                let endP = Math.min(totalPagesCount, currentPageNum + 2);
+                if (currentPageNum <= 3) endP = Math.min(totalPagesCount, 5);
+                if (currentPageNum >= totalPagesCount - 2) startP = Math.max(1, totalPagesCount - 4);
+              %>
+
+              <% for (let p = startP; p <= endP; p++) { %>
+                <button type="button" class="pagination-btn <%= p === currentPageNum ? 'active' : '' %>"
+                  onclick="goToOfferPage(<%= p %>)"><%= p %></button>
+              <% } %>
+
+              <% if (currentPageNum < totalPagesCount) { %>
+                <button type="button" class="pagination-btn" onclick="goToOfferPage(<%= currentPageNum + 1 %>)"
+                  aria-label="Next page">›</button>
+              <% } else { %>
+                <button type="button" class="pagination-btn disabled" disabled
+                  aria-label="Next page">›</button>
+              <% } %>
+            </div>
+          </div>
         </div>
+      </main>
     </div>
+  </div>
 
-    <%- include('partials/offer-modal', { allProducts, allCategories }) %>
+  <%- include('partials/offer-modal', { allCategories }) %>
 
-      <div id="adminToast" class="admin-toast" role="status"></div>
+  <div id="adminToast" class="admin-toast" role="status"></div>
 
-      <script>
-        function showAdminToast(message, type) {
-          const toast = document.getElementById('adminToast');
-          if (!toast) return;
-          toast.textContent = message;
-          toast.className = 'admin-toast show ' + (type || '');
-          setTimeout(() => {
-            toast.classList.remove('show');
-          }, 3600);
+  <script>
+    // ================= MULTI-SELECT STATE =================
+    const selectedProducts = new Map();   // id -> { _id, name }
+    const selectedCategories = new Map(); // id -> { _id, categoryName }
+
+    let loadedProducts = [];
+    const productSearchState = {
+      query: '',
+      page: 1,
+      totalPages: 1,
+      loading: false,
+      error: null,
+      hasInitialized: false,
+      requestSeq: 0,
+      abortController: null,
+      debounceTimer: null
+    };
+
+    let allCategoryOptions = [];
+    let categorySearchQuery = '';
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const catGroup = document.getElementById('offerCategoryGroup');
+      if (catGroup && catGroup.dataset.categories) {
+        try {
+          allCategoryOptions = JSON.parse(decodeURIComponent(catGroup.dataset.categories));
+        } catch (err) {
+          console.error('Failed to parse categories:', err);
+          allCategoryOptions = [];
+        }
+      }
+      renderCategoryList();
+      renderCategorySelectionUI();
+      renderProductSelectionUI();
+    });
+
+    function showAdminToast(message, type) {
+      const toast = document.getElementById('adminToast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.className = 'admin-toast show ' + (type || '');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3600);
+    }
+
+    function applyOfferFilters() {
+      const params = new URLSearchParams(window.location.search);
+      params.set('page', '1');
+
+      const search = document.getElementById('offerSearchInput')?.value.trim() || '';
+      const status = document.getElementById('offerStatusFilter')?.value || 'all';
+      const type = document.getElementById('offerTypeFilter')?.value || 'all';
+
+      if (search) params.set('search', search); else params.delete('search');
+      if (status !== 'all') params.set('status', status); else params.delete('status');
+      if (type !== 'all') params.set('type', type); else params.delete('type');
+
+      window.location.href = `/admin/offers?${params.toString()}`;
+    }
+
+    function clearOfferSearch() {
+      const input = document.getElementById('offerSearchInput');
+      if (input) input.value = '';
+      applyOfferFilters();
+    }
+
+    function goToOfferPage(pageNum) {
+      const params = new URLSearchParams(window.location.search);
+      params.set('page', pageNum);
+      window.location.href = `/admin/offers?${params.toString()}`;
+    }
+
+    function handleOfferTypeChange() {
+      const scope = document.getElementById('offerType').value;
+      const productGroup = document.getElementById('offerProductGroup');
+      const categoryGroup = document.getElementById('offerCategoryGroup');
+
+      productGroup.classList.toggle('hidden', scope !== 'product');
+      categoryGroup.classList.toggle('hidden', scope !== 'category');
+
+      if (scope === 'product' && !productSearchState.hasInitialized && !productSearchState.loading) {
+        fetchOfferProducts({ reset: true });
+      }
+    }
+
+    // ================= PRODUCT SERVER-SIDE MULTI-SELECT =================
+    function handleProductSearchInput() {
+      const input = document.getElementById('offerProductSearchInput');
+      const clearBtn = document.getElementById('offerProductSearchClear');
+      const val = input ? input.value : '';
+
+      if (clearBtn) clearBtn.classList.toggle('hidden', !val.trim());
+
+      if (productSearchState.debounceTimer) {
+        clearTimeout(productSearchState.debounceTimer);
+      }
+      productSearchState.debounceTimer = setTimeout(() => {
+        productSearchState.query = val.trim();
+        fetchOfferProducts({ reset: true });
+      }, 300);
+    }
+
+    function clearProductSearchInput() {
+      const input = document.getElementById('offerProductSearchInput');
+      const clearBtn = document.getElementById('offerProductSearchClear');
+      if (input) input.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      if (productSearchState.debounceTimer) clearTimeout(productSearchState.debounceTimer);
+      productSearchState.query = '';
+      fetchOfferProducts({ reset: true });
+    }
+
+    function loadMoreOfferProducts() {
+      if (productSearchState.loading || productSearchState.page >= productSearchState.totalPages) return;
+      fetchOfferProducts({ reset: false, page: productSearchState.page + 1 });
+    }
+
+    async function fetchOfferProducts({ reset = true, page = 1 } = {}) {
+      if (productSearchState.abortController) {
+        productSearchState.abortController.abort();
+      }
+
+      const controller = new AbortController();
+      productSearchState.abortController = controller;
+      const reqSeq = ++productSearchState.requestSeq;
+
+      productSearchState.loading = true;
+      productSearchState.error = null;
+      if (reset) {
+        loadedProducts = [];
+        productSearchState.page = 1;
+      }
+      renderProductList();
+
+      try {
+        const params = new URLSearchParams({
+          q: productSearchState.query,
+          page: String(page)
+        });
+        const res = await fetch(`/admin/offers/products/search?${params.toString()}`, {
+          signal: controller.signal
+        });
+        const data = await res.json().catch(() => null);
+
+        if (reqSeq !== productSearchState.requestSeq) return;
+        productSearchState.abortController = null;
+
+        if (!res.ok || !data?.success) {
+          throw new Error(data?.message || 'Unable to load products.');
         }
 
-        function applyOfferFilters() {
-          const params = new URLSearchParams(window.location.search);
-          params.set('page', '1');
-
-          const search = document.getElementById('offerSearchInput')?.value.trim() || '';
-          const status = document.getElementById('offerStatusFilter')?.value || 'all';
-          const type = document.getElementById('offerTypeFilter')?.value || 'all';
-
-          if (search) params.set('search', search); else params.delete('search');
-          if (status !== 'all') params.set('status', status); else params.delete('status');
-          if (type !== 'all') params.set('type', type); else params.delete('type');
-
-          window.location.href = `/admin/offers?${params.toString()}`;
-        }
-
-        function clearOfferSearch() {
-          const input = document.getElementById('offerSearchInput');
-          if (input) input.value = '';
-          applyOfferFilters();
-        }
-
-        function goToOfferPage(pageNum) {
-          const params = new URLSearchParams(window.location.search);
-          params.set('page', pageNum);
-          window.location.href = `/admin/offers?${params.toString()}`;
-        }
-
-        function handleOfferTypeChange() {
-          const scope = document.getElementById('offerType').value;
-          const productGroup = document.getElementById('offerProductGroup');
-          const categoryGroup = document.getElementById('offerCategoryGroup');
-
-          productGroup.classList.toggle('hidden', scope !== 'product');
-          categoryGroup.classList.toggle('hidden', scope !== 'category');
-        }
-
-        function handleOfferDiscountTypeChange() {
-          const type = document.getElementById('offerDiscountType').value;
-          const maxGroup = document.getElementById('offerMaxDiscountGroup');
-          const valLabel = document.getElementById('offerDiscountValueLabel');
-          const valInput = document.getElementById('offerDiscountValue');
-
-          if (type === 'percentage') {
-            maxGroup.classList.remove('hidden');
-            valLabel.innerHTML = 'Discount Value (%) <span class="required-star">*</span>';
-          } else {
-            maxGroup.classList.add('hidden');
-            document.getElementById('offerMaxDiscount').value = '';
-            valLabel.innerHTML = 'Discount Amount (₹) <span class="required-star">*</span>';
-            valInput.removeAttribute('max');
+        const incoming = Array.isArray(data.products) ? data.products : [];
+        const existingIds = new Set(loadedProducts.map(p => String(p._id)));
+        incoming.forEach(p => {
+          if (!p || !p._id) return;
+          const id = String(p._id).trim();
+          if (!id || id === 'null' || id === 'undefined') return;
+          if (!existingIds.has(id)) {
+            loadedProducts.push({ _id: id, name: p.name || 'Unnamed Product' });
+            existingIds.add(id);
           }
-        }
-
-        function openCreateOfferModal() {
-          document.getElementById('offerForm').reset();
-          document.getElementById('offerId').value = '';
-          document.getElementById('offerModalTitle').textContent = 'Create New Offer';
-          document.getElementById('offerModalSubtitle').textContent = 'Set promotional discounts for a product or category.';
-          document.getElementById('btnSaveOffer').textContent = 'Create Offer';
-          document.getElementById('offerIsActive').checked = true;
-          document.getElementById('offerFormError').classList.add('hidden');
-
-          const today = new Date(Date.now() + 5.5 * 60 * 60 * 1000)
-            .toISOString()
-            .split('T')[0];
-          document.getElementById('offerStartDate').value = today;
-
-          handleOfferTypeChange();
-          handleOfferDiscountTypeChange();
-          document.getElementById('offerModalBackdrop').classList.remove('hidden');
-          document.body.style.overflow = 'hidden';
-        }
-
-        function openEditOfferModal(btn) {
-          const data = JSON.parse(decodeURIComponent(btn.dataset.offer));
-          document.getElementById('offerId').value = data._id || '';
-          document.getElementById('offerName').value = data.offerName || '';
-          document.getElementById('offerDescription').value = data.description || '';
-          document.getElementById('offerType').value = data.offerType || 'product';
-          document.getElementById('offerProductId').value = data.productId || '';
-          document.getElementById('offerCategoryId').value = data.categoryId || '';
-          document.getElementById('offerDiscountType').value = data.discountType || 'percentage';
-          document.getElementById('offerDiscountValue').value = data.discountValue || '';
-          document.getElementById('offerMaxDiscount').value = data.maximumDiscount || '';
-          document.getElementById('offerStartDate').value = data.startDate || '';
-          document.getElementById('offerEndDate').value = data.endDate || '';
-          document.getElementById('offerIsActive').checked = Boolean(data.isActive);
-
-          document.getElementById('offerModalTitle').textContent = 'Edit Offer';
-          document.getElementById('offerModalSubtitle').textContent = `Update offer rules and schedule for "${data.offerName}".`;
-          document.getElementById('btnSaveOffer').textContent = 'Save Changes';
-          document.getElementById('offerFormError').classList.add('hidden');
-
-          handleOfferTypeChange();
-          handleOfferDiscountTypeChange();
-          document.getElementById('offerModalBackdrop').classList.remove('hidden');
-          document.body.style.overflow = 'hidden';
-        }
-
-        function closeOfferModal() {
-          document.getElementById('offerModalBackdrop').classList.add('hidden');
-          document.body.style.overflow = '';
-        }
-
-        function handleOfferModalBackdrop(e) {
-          if (e.target && e.target.id === 'offerModalBackdrop') closeOfferModal();
-        }
-
-        async function submitOfferForm(e) {
-          e.preventDefault();
-          const errBox = document.getElementById('offerFormError');
-          errBox.classList.add('hidden');
-
-          const id = document.getElementById('offerId').value.trim();
-          const offerName = document.getElementById('offerName').value.trim();
-          const description = document.getElementById('offerDescription').value.trim();
-          const offerType = document.getElementById('offerType').value;
-          const productId = offerType === 'product' ? document.getElementById('offerProductId').value : undefined;
-          const categoryId = offerType === 'category' ? document.getElementById('offerCategoryId').value : undefined;
-          const discountType = document.getElementById('offerDiscountType').value;
-          const discountValue = Number(document.getElementById('offerDiscountValue').value);
-          const maxDiscountRaw = document.getElementById('offerMaxDiscount').value;
-          const maximumDiscount = (discountType === 'percentage' && maxDiscountRaw) ? Number(maxDiscountRaw) : undefined;
-          const startDate = document.getElementById('offerStartDate').value;
-          const endDate = document.getElementById('offerEndDate').value;
-          const isActive = document.getElementById('offerIsActive').checked;
-
-          function showFormErr(msg) {
-            errBox.textContent = msg;
-            errBox.classList.remove('hidden');
-          }
-
-          // Client validation matching Offer schema
-          if (!offerName) return showFormErr('Offer name is required.');
-          if (!description) return showFormErr('Offer description is required.');
-          if (offerType === 'product' && !productId) return showFormErr('Please select a target product.');
-          if (offerType === 'category' && !categoryId) return showFormErr('Please select a target category.');
-          if (!(discountValue > 0)) return showFormErr('Discount value must be greater than 0.');
-          if (discountType === 'percentage' && discountValue > 100) return showFormErr('Percentage discount cannot exceed 100%.');
-          if (maximumDiscount !== undefined && !(maximumDiscount > 0)) return showFormErr('Maximum discount cap must be greater than 0.');
-          if (!startDate || !endDate || endDate < startDate) {
-            return showFormErr('End date cannot be earlier than the start date.');
-          }
-
-          const btn = document.getElementById('btnSaveOffer');
-          const originalText = btn.textContent;
-          btn.disabled = true;
-          btn.textContent = 'Saving...';
-
-          try {
-            const endpoint = id ? `/admin/offers/${id}` : '/admin/offers';
-            const method = id ? 'PATCH' : 'POST';
-            const res = await fetch(endpoint, {
-              method,
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                offerName,
-                description,
-                offerType,
-                productId,
-                categoryId,
-                discountType,
-                discountValue,
-                maximumDiscount,
-                startDate,
-                endDate,
-                isActive
-              })
-            });
-
-            const data = await res.json().catch(() => null);
-            if (!res.ok || !data?.success) {
-              showFormErr(data?.message || 'Unable to save offer.');
-              btn.disabled = false;
-              btn.textContent = originalText;
-              return;
-            }
-
-            closeOfferModal();
-            showAdminToast(data.message || 'Offer saved successfully!', 'success');
-            setTimeout(() => window.location.reload(), 600);
-          } catch (err) {
-            console.error(err);
-            showFormErr('Network error. Please try again.');
-            btn.disabled = false;
-            btn.textContent = originalText;
-          }
-        }
-
-        async function toggleOfferStatus(offerId, checkbox) {
-          const desiredState = checkbox.checked;
-          try {
-            const res = await fetch('/admin/offers/toggle-status', {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ offerId, isActive: desiredState })
-            });
-            const data = await res.json().catch(() => null);
-            if (!res.ok || !data?.success) {
-              checkbox.checked = !desiredState;
-              showAdminToast(data?.message || 'Unable to update offer status.', 'error');
-              return;
-            }
-            showAdminToast(data.message || `Offer ${desiredState ? 'activated' : 'deactivated'}.`, 'success');
-            setTimeout(() => window.location.reload(), 500);
-          } catch (err) {
-            checkbox.checked = !desiredState;
-            showAdminToast('Something went wrong.', 'error');
-          }
-        }
-
-        function openDeleteOfferModal(id, name) {
-          document.getElementById('deleteOfferId').value = id;
-          document.getElementById('deleteOfferText').textContent =
-            `Are you sure you want to delete "${name}"? Active product discounts from this offer will stop immediately.`;
-          document.getElementById('deleteOfferBackdrop').classList.remove('hidden');
-          document.body.style.overflow = 'hidden';
-        }
-
-        function closeDeleteOfferModal() {
-          document.getElementById('deleteOfferBackdrop').classList.add('hidden');
-          document.body.style.overflow = '';
-        }
-
-        function handleDeleteOfferBackdrop(e) {
-          if (e.target && e.target.id === 'deleteOfferBackdrop') closeDeleteOfferModal();
-        }
-
-        async function confirmDeleteOffer() {
-          const id = document.getElementById('deleteOfferId').value;
-          const btn = document.getElementById('btnConfirmDeleteOffer');
-          btn.disabled = true;
-          btn.textContent = 'Deleting...';
-
-          try {
-            const res = await fetch(`/admin/offers/${id}`, { method: 'DELETE' });
-            const data = await res.json().catch(() => null);
-            if (!res.ok || !data?.success) {
-              showAdminToast(data?.message || 'Unable to delete offer.', 'error');
-              btn.disabled = false;
-              btn.textContent = 'Delete Offer';
-              return;
-            }
-            closeDeleteOfferModal();
-            showAdminToast(data.message || 'Offer deleted.', 'success');
-            setTimeout(() => window.location.reload(), 500);
-          } catch (err) {
-            showAdminToast('Something went wrong.', 'error');
-            btn.disabled = false;
-            btn.textContent = 'Delete Offer';
-          }
-        }
-
-        document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape') {
-            closeOfferModal();
-            closeDeleteOfferModal();
+          // Keep selected label synced with live product name
+          if (selectedProducts.has(id) && p.name) {
+            selectedProducts.set(id, { _id: id, name: p.name });
           }
         });
-      </script>
-  </body>
 
-  </html>
+        productSearchState.page = Number(data.pagination?.currentPage) || page;
+        productSearchState.totalPages = Number(data.pagination?.totalPages) || 1;
+        productSearchState.hasInitialized = true;
+        productSearchState.loading = false;
+        productSearchState.error = null;
+        renderProductList();
+        renderProductSelectionUI();
+      } catch (err) {
+        if (err.name === 'AbortError' || reqSeq !== productSearchState.requestSeq) return;
+        productSearchState.abortController = null;
+        productSearchState.loading = false;
+        productSearchState.error = err.message || 'Failed to load products.';
+        renderProductList();
+      }
+    }
+
+    function renderProductList() {
+      const listEl = document.getElementById('offerProductList');
+      const loadMoreWrap = document.getElementById('offerProductLoadMoreWrap');
+      const loadMoreBtn = document.getElementById('offerProductLoadMoreBtn');
+      if (!listEl) return;
+
+      listEl.replaceChildren();
+
+      if (productSearchState.error && loadedProducts.length === 0) {
+        const errDiv = document.createElement('div');
+        errDiv.className = 'multi-select-state error';
+        const msg = document.createElement('span');
+        msg.textContent = productSearchState.error;
+        const retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'btn-retry-fetch';
+        retryBtn.textContent = 'Retry';
+        retryBtn.onclick = () => fetchOfferProducts({ reset: true });
+        errDiv.append(msg, retryBtn);
+        listEl.appendChild(errDiv);
+        if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
+        return;
+      }
+
+      if (productSearchState.loading && loadedProducts.length === 0) {
+        const loadingDiv = document.createElement('div');
+        loadingDiv.className = 'multi-select-state';
+        loadingDiv.textContent = 'Loading products...';
+        listEl.appendChild(loadingDiv);
+        if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
+        return;
+      }
+
+      if (loadedProducts.length === 0) {
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'multi-select-state';
+        emptyDiv.textContent = productSearchState.query
+          ? `No active products matching "${productSearchState.query}".`
+          : 'No active products found.';
+        listEl.appendChild(emptyDiv);
+        if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
+        return;
+      }
+
+      loadedProducts.forEach((prod) => {
+        const isChecked = selectedProducts.has(prod._id);
+        const label = document.createElement('label');
+        label.className = 'multi-select-option' + (isChecked ? ' selected' : '');
+        label.dataset.id = prod._id;
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'multi-select-checkbox';
+        checkbox.checked = isChecked;
+        checkbox.addEventListener('change', () => toggleProductSelection(prod._id, prod.name, checkbox.checked));
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'multi-select-option-label';
+        textSpan.textContent = prod.name;
+        textSpan.title = prod.name;
+
+        label.append(checkbox, textSpan);
+        listEl.appendChild(label);
+      });
+
+      const hasMore = productSearchState.page < productSearchState.totalPages;
+      if (loadMoreWrap && loadMoreBtn) {
+        loadMoreWrap.classList.toggle('hidden', !hasMore && !productSearchState.error);
+        if (productSearchState.error && loadedProducts.length > 0) {
+          loadMoreWrap.classList.remove('hidden');
+          loadMoreBtn.disabled = false;
+          loadMoreBtn.textContent = 'Failed to load more — Retry';
+          loadMoreBtn.onclick = () => fetchOfferProducts({ reset: false, page: productSearchState.page + 1 });
+        } else {
+          loadMoreBtn.disabled = productSearchState.loading;
+          loadMoreBtn.textContent = productSearchState.loading ? 'Loading...' : 'Load More Products';
+          loadMoreBtn.onclick = loadMoreOfferProducts;
+        }
+      }
+    }
+
+    function toggleProductSelection(id, name, isChecked) {
+      if (isChecked) {
+        selectedProducts.set(id, { _id: id, name });
+      } else {
+        selectedProducts.delete(id);
+      }
+      renderProductSelectionUI();
+      syncProductCheckboxes();
+    }
+
+    function removeProductChip(id) {
+      selectedProducts.delete(id);
+      renderProductSelectionUI();
+      syncProductCheckboxes();
+    }
+
+    function clearProductSelections() {
+      selectedProducts.clear();
+      renderProductSelectionUI();
+      syncProductCheckboxes();
+    }
+
+    function syncProductCheckboxes() {
+      const options = document.querySelectorAll('#offerProductList .multi-select-option');
+      options.forEach((opt) => {
+        const id = opt.dataset.id;
+        const checked = selectedProducts.has(id);
+        opt.classList.toggle('selected', checked);
+        const cb = opt.querySelector('input[type="checkbox"]');
+        if (cb) cb.checked = checked;
+      });
+    }
+
+    function renderProductSelectionUI() {
+      const countEl = document.getElementById('offerProductCount');
+      const clearBtn = document.getElementById('offerProductClearBtn');
+      const chipsWrap = document.getElementById('offerProductChips');
+
+      const count = selectedProducts.size;
+      if (countEl) countEl.textContent = `${count} selected`;
+      if (clearBtn) clearBtn.classList.toggle('hidden', count === 0);
+
+      if (!chipsWrap) return;
+      chipsWrap.replaceChildren();
+      chipsWrap.classList.toggle('hidden', count === 0);
+
+      selectedProducts.forEach((prod) => {
+        const chip = document.createElement('span');
+        chip.className = 'selected-chip';
+
+        const text = document.createElement('span');
+        text.className = 'selected-chip-text';
+        text.textContent = prod.name;
+        text.title = prod.name;
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'chip-remove-btn';
+        rmBtn.textContent = '×';
+        rmBtn.setAttribute('aria-label', `Remove ${prod.name}`);
+        rmBtn.onclick = () => removeProductChip(prod._id);
+
+        chip.append(text, rmBtn);
+        chipsWrap.appendChild(chip);
+      });
+    }
+
+    // ================= CATEGORY CLIENT-SIDE MULTI-SELECT =================
+    function handleCategorySearchInput() {
+      const input = document.getElementById('offerCategorySearchInput');
+      const clearBtn = document.getElementById('offerCategorySearchClear');
+      const val = input ? input.value : '';
+      categorySearchQuery = val.trim().toLowerCase();
+      if (clearBtn) clearBtn.classList.toggle('hidden', !val.trim());
+      renderCategoryList();
+    }
+
+    function clearCategorySearchInput() {
+      const input = document.getElementById('offerCategorySearchInput');
+      const clearBtn = document.getElementById('offerCategorySearchClear');
+      if (input) input.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      categorySearchQuery = '';
+      renderCategoryList();
+    }
+
+    function renderCategoryList() {
+      const listEl = document.getElementById('offerCategoryList');
+      if (!listEl) return;
+
+      listEl.replaceChildren();
+
+      const filtered = categorySearchQuery
+        ? allCategoryOptions.filter((cat) => (cat.categoryName || '').toLowerCase().includes(categorySearchQuery))
+        : allCategoryOptions;
+
+      if (filtered.length === 0) {
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'multi-select-state';
+        emptyDiv.textContent = categorySearchQuery
+          ? `No active categories matching "${categorySearchQuery}".`
+          : 'No active categories found.';
+        listEl.appendChild(emptyDiv);
+        return;
+      }
+
+      filtered.forEach((cat) => {
+        const isChecked = selectedCategories.has(cat._id);
+        const label = document.createElement('label');
+        label.className = 'multi-select-option' + (isChecked ? ' selected' : '');
+        label.dataset.id = cat._id;
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'multi-select-checkbox';
+        checkbox.checked = isChecked;
+        checkbox.addEventListener('change', () => toggleCategorySelection(cat._id, cat.categoryName, checkbox.checked));
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'multi-select-option-label';
+        textSpan.textContent = cat.categoryName;
+        textSpan.title = cat.categoryName;
+
+        label.append(checkbox, textSpan);
+        listEl.appendChild(label);
+      });
+    }
+
+    function toggleCategorySelection(id, categoryName, isChecked) {
+      if (isChecked) {
+        selectedCategories.set(id, { _id: id, categoryName });
+      } else {
+        selectedCategories.delete(id);
+      }
+      renderCategorySelectionUI();
+      syncCategoryCheckboxes();
+    }
+
+    function removeCategoryChip(id) {
+      selectedCategories.delete(id);
+      renderCategorySelectionUI();
+      syncCategoryCheckboxes();
+    }
+
+    function clearCategorySelections() {
+      selectedCategories.clear();
+      renderCategorySelectionUI();
+      syncCategoryCheckboxes();
+    }
+
+    function syncCategoryCheckboxes() {
+      const options = document.querySelectorAll('#offerCategoryList .multi-select-option');
+      options.forEach((opt) => {
+        const id = opt.dataset.id;
+        const checked = selectedCategories.has(id);
+        opt.classList.toggle('selected', checked);
+        const cb = opt.querySelector('input[type="checkbox"]');
+        if (cb) cb.checked = checked;
+      });
+    }
+
+    function renderCategorySelectionUI() {
+      const countEl = document.getElementById('offerCategoryCount');
+      const clearBtn = document.getElementById('offerCategoryClearBtn');
+      const chipsWrap = document.getElementById('offerCategoryChips');
+
+      const count = selectedCategories.size;
+      if (countEl) countEl.textContent = `${count} selected`;
+      if (clearBtn) clearBtn.classList.toggle('hidden', count === 0);
+
+      if (!chipsWrap) return;
+      chipsWrap.replaceChildren();
+      chipsWrap.classList.toggle('hidden', count === 0);
+
+      selectedCategories.forEach((cat) => {
+        const chip = document.createElement('span');
+        chip.className = 'selected-chip';
+
+        const text = document.createElement('span');
+        text.className = 'selected-chip-text';
+        text.textContent = cat.categoryName;
+        text.title = cat.categoryName;
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'chip-remove-btn';
+        rmBtn.textContent = '×';
+        rmBtn.setAttribute('aria-label', `Remove ${cat.categoryName}`);
+        rmBtn.onclick = () => removeCategoryChip(cat._id);
+
+        chip.append(text, rmBtn);
+        chipsWrap.appendChild(chip);
+      });
+    }
+
+    // ================= MODAL OPEN / CLOSE =================
+    function cancelPendingProductSearch() {
+      if (productSearchState.debounceTimer) {
+        clearTimeout(productSearchState.debounceTimer);
+        productSearchState.debounceTimer = null;
+      }
+      if (productSearchState.abortController) {
+        productSearchState.abortController.abort();
+        productSearchState.abortController = null;
+      }
+      productSearchState.requestSeq++;
+      productSearchState.loading = false;
+    }
+
+    function resetMultiSelectModalState() {
+      cancelPendingProductSearch();
+      selectedProducts.clear();
+      selectedCategories.clear();
+
+      const prodInput = document.getElementById('offerProductSearchInput');
+      const prodClear = document.getElementById('offerProductSearchClear');
+      if (prodInput) prodInput.value = '';
+      if (prodClear) prodClear.classList.add('hidden');
+      productSearchState.query = '';
+      productSearchState.page = 1;
+      productSearchState.totalPages = 1;
+      productSearchState.hasInitialized = false;
+      productSearchState.error = null;
+      loadedProducts = [];
+
+      const catInput = document.getElementById('offerCategorySearchInput');
+      const catClear = document.getElementById('offerCategorySearchClear');
+      if (catInput) catInput.value = '';
+      if (catClear) catClear.classList.add('hidden');
+      categorySearchQuery = '';
+    }
+
+    function openCreateOfferModal() {
+      document.getElementById('offerForm').reset();
+      document.getElementById('offerId').value = '';
+      document.getElementById('offerType').value = 'product';
+      document.getElementById('offerModalTitle').textContent = 'Create New Offer';
+      document.getElementById('offerModalSubtitle').textContent = 'Set promotional discounts for selected products or categories.';
+      document.getElementById('btnSaveOffer').textContent = 'Create Offer';
+      document.getElementById('offerIsActive').checked = true;
+      document.getElementById('offerFormError').classList.add('hidden');
+
+      resetMultiSelectModalState();
+
+      const today = new Date(Date.now() + 5.5 * 60 * 60 * 1000)
+        .toISOString()
+        .split('T')[0];
+      document.getElementById('offerStartDate').value = today;
+
+      renderProductSelectionUI();
+      renderCategoryList();
+      renderCategorySelectionUI();
+      handleOfferTypeChange();
+
+      document.getElementById('offerModalBackdrop').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function openEditOfferModal(btn) {
+      const data = JSON.parse(decodeURIComponent(btn.dataset.offer));
+      document.getElementById('offerForm').reset();
+      resetMultiSelectModalState();
+
+      document.getElementById('offerId').value = data._id || '';
+      document.getElementById('offerName').value = data.offerName || '';
+      document.getElementById('offerDescription').value = data.description || '';
+      document.getElementById('offerType').value = data.offerType || 'product';
+      document.getElementById('offerDiscountValue').value = data.discountValue || '';
+      document.getElementById('offerMaxDiscount').value = data.maximumDiscount || '';
+      document.getElementById('offerStartDate').value = data.startDate || '';
+      document.getElementById('offerEndDate').value = data.endDate || '';
+      document.getElementById('offerIsActive').checked = Boolean(data.isActive);
+
+      if (Array.isArray(data.productIds)) {
+        data.productIds.forEach((p) => {
+          const idStr = p && p._id ? String(p._id).trim() : '';
+          if (idStr && idStr !== 'null' && idStr !== 'undefined') {
+            selectedProducts.set(idStr, { _id: idStr, name: p.name || 'Selected Product' });
+          }
+        });
+      }
+
+      if (Array.isArray(data.categoryIds)) {
+        data.categoryIds.forEach((c) => {
+          const idStr = c && c._id ? String(c._id).trim() : '';
+          if (idStr && idStr !== 'null' && idStr !== 'undefined') {
+            selectedCategories.set(idStr, { _id: idStr, categoryName: c.categoryName || 'Selected Category' });
+          }
+        });
+      }
+
+      document.getElementById('offerModalTitle').textContent = 'Edit Offer';
+      document.getElementById('offerModalSubtitle').textContent = `Update offer rules and schedule for "${data.offerName}".`;
+      document.getElementById('btnSaveOffer').textContent = 'Save Changes';
+      document.getElementById('offerFormError').classList.add('hidden');
+
+      renderProductSelectionUI();
+      renderCategoryList();
+      renderCategorySelectionUI();
+      handleOfferTypeChange();
+
+      document.getElementById('offerModalBackdrop').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeOfferModal() {
+      cancelPendingProductSearch();
+      document.getElementById('offerModalBackdrop').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function handleOfferModalBackdrop(e) {
+      if (e.target && e.target.id === 'offerModalBackdrop') closeOfferModal();
+    }
+
+    // ================= SUBMIT CREATE / EDIT =================
+    async function submitOfferForm(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('offerFormError');
+      errBox.classList.add('hidden');
+
+      const id = document.getElementById('offerId').value.trim();
+      const offerName = document.getElementById('offerName').value.trim();
+      const description = document.getElementById('offerDescription').value.trim();
+      const offerType = document.getElementById('offerType').value;
+
+      const productIds = offerType === 'product' ? Array.from(selectedProducts.keys()) : [];
+      const categoryIds = offerType === 'category' ? Array.from(selectedCategories.keys()) : [];
+
+      const discountValueRaw = document.getElementById('offerDiscountValue').value.trim();
+      const discountValue = discountValueRaw ? Number(discountValueRaw) : NaN;
+      const maxDiscountRaw = document.getElementById('offerMaxDiscount').value.trim();
+      const maximumDiscount = maxDiscountRaw ? Number(maxDiscountRaw) : null;
+      const startDate = document.getElementById('offerStartDate').value;
+      const endDate = document.getElementById('offerEndDate').value;
+      const isActive = document.getElementById('offerIsActive').checked;
+
+      function showFormErr(msg) {
+        errBox.textContent = msg;
+        errBox.classList.remove('hidden');
+        errBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      if (!offerName) return showFormErr('Offer name is required.');
+      if (!description) return showFormErr('Offer description is required.');
+      if (!['product', 'category'].includes(offerType)) return showFormErr('Please select a valid offer scope.');
+      if (offerType === 'product' && productIds.length === 0) return showFormErr('Please select at least one product.');
+      if (offerType === 'category' && categoryIds.length === 0) return showFormErr('Please select at least one category.');
+      if (!Number.isFinite(discountValue) || discountValue <= 0 || discountValue >= 100) {
+        return showFormErr('Discount percentage must be greater than 0 and less than 100.');
+      }
+      if (maximumDiscount !== null && (!Number.isFinite(maximumDiscount) || maximumDiscount <= 0)) {
+        return showFormErr('Maximum discount cap must be greater than 0.');
+      }
+      if (!startDate || !endDate || endDate < startDate) {
+        return showFormErr('End date cannot be earlier than the start date.');
+      }
+
+      const btn = document.getElementById('btnSaveOffer');
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        const endpoint = id ? `/admin/offers/${id}` : '/admin/offers';
+        const method = id ? 'PATCH' : 'POST';
+        const res = await fetch(endpoint, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            offerName,
+            description,
+            offerType,
+            productIds,
+            categoryIds,
+            discountValue,
+            maximumDiscount,
+            startDate,
+            endDate,
+            isActive
+          })
+        });
+
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          showFormErr(data?.message || 'Unable to save offer.');
+          btn.disabled = false;
+          btn.textContent = originalText;
+          return;
+        }
+
+        closeOfferModal();
+        showAdminToast(data.message || 'Offer saved successfully!', 'success');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        console.error(err);
+        showFormErr('Network error. Please try again.');
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+
+    async function toggleOfferStatus(offerId, checkbox) {
+      const desiredState = checkbox.checked;
+      try {
+        const res = await fetch('/admin/offers/toggle-status', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ offerId, isActive: desiredState })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          checkbox.checked = !desiredState;
+          showAdminToast(data?.message || 'Unable to update offer status.', 'error');
+          return;
+        }
+        showAdminToast(data.message || `Offer ${desiredState ? 'activated' : 'deactivated'}.`, 'success');
+        setTimeout(() => window.location.reload(), 500);
+      } catch (err) {
+        checkbox.checked = !desiredState;
+        showAdminToast('Something went wrong.', 'error');
+      }
+    }
+
+    function openDeleteOfferModal(id, name) {
+      document.getElementById('deleteOfferId').value = id;
+      document.getElementById('deleteOfferText').textContent =
+        `Are you sure you want to delete "${name}"? Active product discounts from this offer will stop immediately.`;
+      document.getElementById('deleteOfferBackdrop').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeDeleteOfferModal() {
+      document.getElementById('deleteOfferBackdrop').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function handleDeleteOfferBackdrop(e) {
+      if (e.target && e.target.id === 'deleteOfferBackdrop') closeDeleteOfferModal();
+    }
+
+    async function confirmDeleteOffer() {
+      const id = document.getElementById('deleteOfferId').value;
+      const btn = document.getElementById('btnConfirmDeleteOffer');
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+
+      try {
+        const res = await fetch(`/admin/offers/${id}`, { method: 'DELETE' });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          showAdminToast(data?.message || 'Unable to delete offer.', 'error');
+          btn.disabled = false;
+          btn.textContent = 'Delete Offer';
+          return;
+        }
+        closeDeleteOfferModal();
+        showAdminToast(data.message || 'Offer deleted.', 'success');
+        setTimeout(() => window.location.reload(), 500);
+      } catch (err) {
+        showAdminToast('Something went wrong.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Delete Offer';
+      }
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeOfferModal();
+        closeDeleteOfferModal();
+      }
+    });
+  </script>
+</body>
+
+</html>

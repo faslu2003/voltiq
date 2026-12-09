@@ -1270,9 +1270,6 @@ exports.getOffers = async ({ search, type, status, page }) => {
         .skip(skip)
         .limit(limit);
 
-    const products = await Product.find({ isActive: true })
-        .select("name");
-
     const categories = await Category.find({ isActive: true })
         .select("categoryName");
 
@@ -1305,7 +1302,6 @@ exports.getOffers = async ({ search, type, status, page }) => {
 
     return {
         offers,
-        products,
         categories,
         pagination: {
             currentPage,

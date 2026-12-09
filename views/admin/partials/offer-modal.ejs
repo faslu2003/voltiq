@@ -1,10 +1,23 @@
 <!-- ================= ADD / EDIT OFFER MODAL ================= -->
+<%
+  const serializedCategories = encodeURIComponent(
+    JSON.stringify(
+      (allCategories || [])
+        .filter((cat) => cat && cat._id)
+        .map((cat) => ({
+          _id: String(cat._id).trim(),
+          categoryName: cat.categoryName || ''
+        }))
+        .filter((cat) => cat._id && cat._id !== 'null' && cat._id !== 'undefined')
+    )
+  );
+%>
 <div class="promo-modal-backdrop offer-modal-theme hidden" id="offerModalBackdrop" onclick="handleOfferModalBackdrop(event)">
   <div class="promo-modal-dialog" role="dialog" aria-labelledby="offerModalTitle" aria-modal="true">
     <div class="promo-modal-header">
       <div>
         <h2 class="promo-modal-title" id="offerModalTitle">Create New Offer</h2>
-        <p class="promo-modal-subtitle" id="offerModalSubtitle">Set promotional discounts for a product or category.</p>
+        <p class="promo-modal-subtitle" id="offerModalSubtitle">Set promotional discounts for selected products or categories.</p>
       </div>
       <button type="button" class="promo-modal-close" onclick="closeOfferModal()" aria-label="Close modal">✕</button>
     </div>
@@ -14,91 +27,127 @@
         <div class="modal-form-error hidden" id="offerFormError"></div>
         <input type="hidden" id="offerId" value="">
 
-      <div class="form-grid-2">
-        <div class="form-field-group">
-          <label for="offerName" class="field-label">Offer Name <span class="required-star">*</span></label>
-          <input type="text" id="offerName" name="offerName" class="field-input" placeholder="e.g. Diwali Tech Spark" required autocomplete="off">
+        <div class="form-grid-2">
+          <div class="form-field-group">
+            <label for="offerName" class="field-label">Offer Name <span class="required-star">*</span></label>
+            <input type="text" id="offerName" name="offerName" class="field-input" placeholder="e.g. Diwali Tech Spark" required autocomplete="off">
+          </div>
+
+          <div class="form-field-group">
+            <label for="offerType" class="field-label">Offer Scope <span class="required-star">*</span></label>
+            <select id="offerType" name="offerType" class="field-select" onchange="handleOfferTypeChange()">
+              <option value="product">Product Offer</option>
+              <option value="category">Category Offer</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Product Searchable Multi-Select -->
+        <div class="form-field-group" id="offerProductGroup">
+          <div class="multi-select-header-row">
+            <label for="offerProductSearchInput" class="field-label">Target Products <span class="required-star">*</span></label>
+            <div class="multi-select-meta-actions">
+              <span class="multi-select-count" id="offerProductCount">0 selected</span>
+              <button type="button" class="btn-clear-selection hidden" id="offerProductClearBtn" onclick="clearProductSelections()">Clear All</button>
+            </div>
+          </div>
+
+          <div class="multi-select-chips hidden" id="offerProductChips" aria-label="Selected products"></div>
+
+          <div class="multi-select-box">
+            <div class="multi-select-search-wrap">
+              <svg class="multi-select-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="offerProductSearchInput" class="multi-select-search-input"
+                placeholder="Search products by name..." autocomplete="off" oninput="handleProductSearchInput()">
+              <button type="button" class="multi-select-search-clear hidden" id="offerProductSearchClear"
+                onclick="clearProductSearchInput()" aria-label="Clear product search">✕</button>
+            </div>
+
+            <div class="multi-select-list" id="offerProductList" role="listbox" aria-multiselectable="true"></div>
+
+            <div class="multi-select-load-more-wrap hidden" id="offerProductLoadMoreWrap">
+              <button type="button" class="btn-load-more" id="offerProductLoadMoreBtn" onclick="loadMoreOfferProducts()">
+                Load More Products
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Searchable Multi-Select -->
+        <div class="form-field-group hidden" id="offerCategoryGroup" data-categories="<%= serializedCategories %>">
+          <div class="multi-select-header-row">
+            <label for="offerCategorySearchInput" class="field-label">Target Categories <span class="required-star">*</span></label>
+            <div class="multi-select-meta-actions">
+              <span class="multi-select-count" id="offerCategoryCount">0 selected</span>
+              <button type="button" class="btn-clear-selection hidden" id="offerCategoryClearBtn" onclick="clearCategorySelections()">Clear All</button>
+            </div>
+          </div>
+
+          <div class="multi-select-chips hidden" id="offerCategoryChips" aria-label="Selected categories"></div>
+
+          <div class="multi-select-box">
+            <div class="multi-select-search-wrap">
+              <svg class="multi-select-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="offerCategorySearchInput" class="multi-select-search-input"
+                placeholder="Search categories by name..." autocomplete="off" oninput="handleCategorySearchInput()">
+              <button type="button" class="multi-select-search-clear hidden" id="offerCategorySearchClear"
+                onclick="clearCategorySearchInput()" aria-label="Clear category search">✕</button>
+            </div>
+
+            <div class="multi-select-list" id="offerCategoryList" role="listbox" aria-multiselectable="true"></div>
+          </div>
         </div>
 
         <div class="form-field-group">
-          <label for="offerType" class="field-label">Offer Scope <span class="required-star">*</span></label>
-          <select id="offerType" name="offerType" class="field-select" onchange="handleOfferTypeChange()">
-            <option value="product">Product Offer</option>
-            <option value="category">Category Offer</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Conditional Target Selector -->
-      <div class="form-field-group" id="offerProductGroup">
-        <label for="offerProductId" class="field-label">Target Product <span class="required-star">*</span></label>
-        <select id="offerProductId" name="productId" class="field-select">
-          <option value="">Select a product...</option>
-          <% allProducts.forEach(function(prod) { %>
-            <option value="<%= prod._id %>"><%= prod.name %></option>
-          <% }); %>
-        </select>
-      </div>
-
-      <div class="form-field-group hidden" id="offerCategoryGroup">
-        <label for="offerCategoryId" class="field-label">Target Category <span class="required-star">*</span></label>
-        <select id="offerCategoryId" name="categoryId" class="field-select">
-          <option value="">Select a category...</option>
-          <% allCategories.forEach(function(cat) { %>
-            <option value="<%= cat._id %>"><%= cat.categoryName %></option>
-          <% }); %>
-        </select>
-      </div>
-
-      <div class="form-field-group">
-        <label for="offerDescription" class="field-label">Description <span class="required-star">*</span></label>
-        <textarea id="offerDescription" name="description" class="field-textarea"
-          placeholder="Describe the offer campaign details and terms..." required></textarea>
-      </div>
-
-      <div class="form-grid-2">
-        <div class="form-field-group">
-          <label for="offerDiscountType" class="field-label">Discount Type <span class="required-star">*</span></label>
-          <select id="offerDiscountType" name="discountType" class="field-select" onchange="handleOfferDiscountTypeChange()">
-            <option value="percentage">Percentage (%)</option>
-            <option value="flat">Flat Amount (₹)</option>
-          </select>
+          <label for="offerDescription" class="field-label">Description <span class="required-star">*</span></label>
+          <textarea id="offerDescription" name="description" class="field-textarea"
+            placeholder="Describe the offer campaign details and terms..." required></textarea>
         </div>
 
-        <div class="form-field-group">
-          <label for="offerDiscountValue" class="field-label" id="offerDiscountValueLabel">Discount Value (%) <span class="required-star">*</span></label>
-          <input type="number" id="offerDiscountValue" name="discountValue" class="field-input" min="1" step="any" placeholder="e.g. 15" required>
-        </div>
-      </div>
+        <div class="form-grid-2">
+          <div class="form-field-group">
+            <label for="offerDiscountValue" class="field-label">Discount Percentage (%) <span class="required-star">*</span></label>
+            <input type="number" id="offerDiscountValue" name="discountValue" class="field-input" min="0" max="100" step="any" placeholder="e.g. 15" required>
+            <span class="field-hint">Must be strictly greater than 0 and less than 100.</span>
+          </div>
 
-      <div class="form-field-group" id="offerMaxDiscountGroup">
-        <label for="offerMaxDiscount" class="field-label">Maximum Discount Cap (₹)</label>
-        <input type="number" id="offerMaxDiscount" name="maximumDiscount" class="field-input" min="1" step="any" placeholder="e.g. 5000">
-        <span class="field-hint">Optional upper cap when using percentage discount.</span>
-      </div>
-
-      <div class="form-grid-2">
-        <div class="form-field-group">
-          <label for="offerStartDate" class="field-label">Start Date <span class="required-star">*</span></label>
-          <input type="date" id="offerStartDate" name="startDate" class="field-input" required>
+          <div class="form-field-group">
+            <label for="offerMaxDiscount" class="field-label">Maximum Discount Cap (₹)</label>
+            <input type="number" id="offerMaxDiscount" name="maximumDiscount" class="field-input" min="0" step="any" placeholder="e.g. 5000">
+            <span class="field-hint">Optional upper cap applied per product variant.</span>
+          </div>
         </div>
 
-        <div class="form-field-group">
-          <label for="offerEndDate" class="field-label">End Date <span class="required-star">*</span></label>
-          <input type="date" id="offerEndDate" name="endDate" class="field-input" required>
-        </div>
-      </div>
+        <div class="form-grid-2">
+          <div class="form-field-group">
+            <label for="offerStartDate" class="field-label">Start Date <span class="required-star">*</span></label>
+            <input type="date" id="offerStartDate" name="startDate" class="field-input" required>
+          </div>
 
-      <div class="visibility-toggle-card">
-        <div>
-          <span class="visibility-title">Active Status</span>
-          <span class="visibility-subtitle">Enable this promotional offer during its scheduled date range</span>
+          <div class="form-field-group">
+            <label for="offerEndDate" class="field-label">End Date <span class="required-star">*</span></label>
+            <input type="date" id="offerEndDate" name="endDate" class="field-input" required>
+          </div>
         </div>
-        <label class="switch-toggle">
-          <input type="checkbox" id="offerIsActive" name="isActive" checked>
-          <span class="switch-slider"></span>
-        </label>
-      </div>
+
+        <div class="visibility-toggle-card">
+          <div>
+            <span class="visibility-title">Active Status</span>
+            <span class="visibility-subtitle">Enable this promotional offer during its scheduled date range</span>
+          </div>
+          <label class="switch-toggle">
+            <input type="checkbox" id="offerIsActive" name="isActive" checked>
+            <span class="switch-slider"></span>
+          </label>
+        </div>
       </div>
 
       <div class="promo-modal-actions">

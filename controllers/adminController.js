@@ -541,11 +541,10 @@ exports.getOffers = async (req, res) => {
             page
         });
 
-        const { offers, products, categories, pagination, cardData } = result;
+        const { offers, categories, pagination, cardData } = result;
 
         return res.render('admin/offers', {
             offers,
-            products,
             categories,
             pagination,
             cardData,
