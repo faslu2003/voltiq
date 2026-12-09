@@ -212,38 +212,18 @@
 
               <!-- 4 Payment Pills Grid (UPI, Net Banking, COD, Wallet) -->
               <div class="payment-methods-grid">
-                <div class="payment-method-pill" data-method="upi" onclick="selectPaymentPill(this)">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="3" width="7" height="7"></rect>
-                    <rect x="14" y="3" width="7" height="7"></rect>
-                    <rect x="14" y="14" width="7" height="7"></rect>
-                    <rect x="3" y="14" width="7" height="7"></rect>
-                  </svg>
-                  <span>UPI</span>
-                </div>
-
-                <div class="payment-method-pill" data-method="netbanking" onclick="selectPaymentPill(this)">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="3 8 12 3 21 8"></polygon>
-                    <line x1="5" y1="8" x2="5" y2="19"></line>
-                    <line x1="10" y1="8" x2="10" y2="19"></line>
-                    <line x1="14" y1="8" x2="14" y2="19"></line>
-                    <line x1="19" y1="8" x2="19" y2="19"></line>
-                    <line x1="2" y1="19" x2="22" y2="19"></line>
-                  </svg>
-                  <span>Net Banking</span>
-                </div>
-
-                <div class="payment-method-pill" data-method="cod" onclick="selectPaymentPill(this)">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-                    <circle cx="12" cy="12" r="2"></circle>
-                    <path d="M6 12h.01M18 12h.01"></path>
-                  </svg>
-                  <span>Cash on Delivery (COD)</span>
+                <div class="payment-method-pill" data-method="razorpay" onclick="selectPaymentPill(this)">
+                  <div class="payment-title">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="14" width="7" height="7"></rect>
+                      <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                    <span>Online Payment</span>
+                  </div>
+                  <span id="desc">UPI, Debit/Credit Cards, Net Banking</span>
                 </div>
 
                 <div class="payment-method-pill" data-method="wallet" onclick="selectPaymentPill(this)">
@@ -255,56 +235,18 @@
                   </svg>
                   <span>Wallet</span>
                 </div>
-              </div>
 
-              <!-- Divider: OR PAY VIA CARD -->
-              <div class="payment-divider">
-                <span class="payment-divider-text">OR PAY VIA CARD</span>
-              </div>
-
-              <!-- Card Form Inputs -->
-              <div class="card-details-group" id="cardDetailsGroup">
-                <!-- Card Number -->
-                <div class="form-group-item">
-                  <label for="cardNumber" class="form-field-label">Card Number</label>
-                  <div class="input-with-icon">
-                    <span class="input-icon-left">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-                        <line x1="2" y1="10" x2="22" y2="10"></line>
-                      </svg>
-                    </span>
-                    <input type="text" id="cardNumber" class="checkout-input has-icon" placeholder="0000 0000 0000 0000"
-                      maxlength="19" oninput="formatCardNumber(this)">
-                  </div>
-                </div>
-
-                <!-- Expiry & CVV 2-Column Row -->
-                <div class="card-split-row">
-                  <div class="form-group-item">
-                    <label for="cardExpiry" class="form-field-label">Expiry Date</label>
-                    <input type="text" id="cardExpiry" class="checkout-input" placeholder="MM / YY" maxlength="7"
-                      oninput="formatExpiry(this)">
-                  </div>
-                  <div class="form-group-item">
-                    <label for="cardCvv" class="form-field-label">CVV</label>
-                    <input type="password" id="cardCvv" class="checkout-input" placeholder="123" maxlength="4">
-                  </div>
+                <div class="payment-method-pill" data-method="cod" onclick="selectPaymentPill(this)">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                    <circle cx="12" cy="12" r="2"></circle>
+                    <path d="M6 12h.01M18 12h.01"></path>
+                  </svg>
+                  <span>Cash on Delivery (COD)</span>
                 </div>
               </div>
 
-              <!-- Notice when non-card payment pill is active -->
-              <div class="alt-payment-notice hidden" id="altPaymentNotice">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="16" x2="12" y2="12"></line>
-                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                </svg>
-                <span id="altPaymentNoticeText">You will be securely redirected to complete your payment upon
-                  checkout.</span>
-              </div>
             </section>
 
       </div>
@@ -614,6 +556,8 @@
   <!-- TOAST FEEDBACK NOTIFICATION -->
   <div class="checkout-toast" id="checkoutToast"></div>
 
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
   <!-- INTERACTIVE CLIENT-SIDE CONTROLLER SCRIPT -->
   <script>
 
@@ -718,39 +662,19 @@
 
       document.querySelectorAll('.payment-method-pill').forEach(p => p.classList.remove('active'));
 
-      const cardGroup = document.getElementById('cardDetailsGroup');
-      const altNotice = document.getElementById('altPaymentNotice');
-      const altNoticeText = document.getElementById('altPaymentNoticeText');
-
       if (!isAlreadyActive) {
         pillElem.classList.add('active');
         checkoutState.selectedPaymentMethod = method;
-        cardGroup.style.opacity = '0.4';
-        altNotice.classList.remove('hidden');
 
-        if (method === "cod") {
-          checkoutState.codCharge = 50;
-        }
-        else {
-          checkoutState.codCharge = 0;
-        }
-
-        if (method === 'upi') {
-          altNoticeText.textContent = 'You will be prompted to enter your UPI ID or scan QR at the next step.';
-        } else if (method === 'netbanking') {
-          altNoticeText.textContent = 'Select your preferred bank on the secure payment gateway next.';
-        } else if (method === 'cod') {
-          altNoticeText.textContent = 'Cash on Delivery selected. Please keep exact change ready upon delivery.';
-        } else if (method === 'wallet') {
-          altNoticeText.textContent = 'Pay using your Voltiq Wallet balance.';
-        }
-      } else {
-        // Deselect, return to Card payment
-        checkoutState.codCharge = 0;
-        checkoutState.selectedPaymentMethod = null;
-        cardGroup.style.opacity = '1';
-        altNotice.classList.add('hidden');
+        checkoutState.codCharge =
+          checkoutState.selectedPaymentMethod === "cod" ? 50 : 0;
       }
+      else {
+        checkoutState.selectedPaymentMethod = null;
+      }
+
+      checkoutState.codCharge =
+        checkoutState.selectedPaymentMethod === "cod" ? 50 : 0;
 
       recalculateSummary();
     }
@@ -950,6 +874,71 @@
       }
     }
 
+
+    function openRazorpayCheckout(result) {
+
+      let paymentSubmitted = false;
+
+      const options = {
+        key: result.keyId,
+        amount: result.amount,
+        currency: result.currency,
+        name: "VOLTIQ",
+        description: "Order Payment",
+        order_id: result.razorpayOrderId,
+        theme: {
+          color: "#653BB6"
+        },
+        handler: async function (response) {
+
+          paymentSubmitted = true;
+
+          try {
+            const verificationResponse = await fetch('/checkout/verify-payment', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_signature: response.razorpay_signature
+              })
+            });
+
+            const verificationResult = await verificationResponse.json();
+
+            if (!verificationResponse.ok || !verificationResult.success) {
+              showToast("Unable to confirm your payment. Please do not pay again.", "error");
+              return;
+            }
+
+            window.location.href = verificationResult.redirectUrl;
+          }
+          catch (err) {
+            console.log(err);
+            showToast("Unable to confirm your payment. Please do not pay again.", "error");
+          }
+        },
+        modal: {
+          ondismiss: function () {
+            if (!paymentSubmitted) {
+              window.location.href = `/order-failure/${result.orderId}`;
+            }
+          }
+        }
+      };
+
+      const razorpay = new Razorpay(options);
+
+      razorpay.on('payment.failed', function (response) {
+        console.log("Payment failed:", response.error.description);
+      });
+
+      razorpay.open();
+    }
+
+
     // Complete Purchase Action
     async function handleCompletePurchase() {
       const selectedAddr = document.querySelector('.address-option-card.selected');
@@ -969,7 +958,7 @@
         return;
       }
 
-      if (!["cod", "wallet", "netbanking", "upi", "card"].includes(checkoutState.selectedPaymentMethod)) {
+      if (!["cod", "wallet", "razorpay"].includes(checkoutState.selectedPaymentMethod)) {
         showToast('Incorrect payment method.', 'error');
         return;
       }
@@ -1003,6 +992,11 @@
 
         if (!response.ok || !result.success) {
           showToast(result.message || "Unable to place your order.", 'error');
+          return;
+        }
+
+        if (result.paymentMethod === "Razorpay") {
+          openRazorpayCheckout(result);
           return;
         }
 

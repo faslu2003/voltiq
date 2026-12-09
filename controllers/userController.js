@@ -12,6 +12,7 @@ const userService = require('../services/userService');
 const STATUS_CODES = require('../constants/statusCode');
 const CouponUsage = require('../src/models/CouponUsage');
 const Wishlist = require('../src/models/Wishlist');
+const { json } = require('express');
 
 
 
@@ -1079,7 +1080,7 @@ exports.postCheckout = async (req, res) => {
             });
         }
 
-        if (paymentMethod !== "COD" && paymentMethod !== "Wallet") {
+        if (!["COD", "Wallet", "Razorpay"].includes(paymentMethod)) {
             return res.status(STATUS_CODES.BAD_REQUEST).json({
                 success: false,
                 message: "Incorrect payment method."
@@ -1152,6 +1153,20 @@ exports.postCheckout = async (req, res) => {
             couponId
         }
 
+        if (paymentMethod === "Razorpay") {
+            const { order, razorpayOrder } = await userService.createPendingOrder(orderData);
+
+            return res.status(STATUS_CODES.CREATED).json({
+                success: true,
+                paymentMethod,
+                orderId: order.orderId,
+                razorpayOrderId: razorpayOrder.id,
+                amount: razorpayOrder.amount,
+                currency: razorpayOrder.currency,
+                keyId: process.env.RAZORPAY_KEY_ID
+            });
+        }
+
         const order = await userService.placeOrder(orderData);
 
         req.session.appliedCouponId = null;
@@ -1185,6 +1200,30 @@ exports.getOrderSuccess = async (req, res) => {
         }
 
         return res.render('user/order-success', { order });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).send("Something went wrong.");
+    }
+}
+
+
+exports.getOrderFailure = async (req, res) => {
+
+    try {
+        const userId = req.session.user.id;
+        const { orderId } = req.params;
+
+        const order = await Order.findOne({ orderId, userId });
+
+        if (!order) {
+            return res.redirect('/orders');
+        }
+
+        return res.render('user/order-failure', {
+            order,
+            keyId: process.env.RAZORPAY_KEY_ID
+        });
     }
     catch (err) {
         console.log(err);
@@ -1415,6 +1454,52 @@ exports.getWallet = async (req, res) => {
 }
 
 
+exports.verifyPayment = async (req, res) => {
+
+    try {
+        const userId = req.session.user.id;
+
+        const {
+            razorpay_payment_id,
+            razorpay_order_id,
+            razorpay_signature
+        } = req.body;
+
+        if (!razorpay_payment_id || !razorpay_order_id || !razorpay_signature) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: "Missing payment verification details."
+            });
+        }
+
+        const result = await userService.verifyPayment({ userId, razorpay_payment_id, razorpay_order_id, razorpay_signature });
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        req.session.appliedCouponId = null;
+
+
+        return res.status(STATUS_CODES.OK).json({
+            success: true,
+            redirectUrl: `/order-success/${result.orderId}`
+        });
+    }
+    catch (err) {
+        console.log(err);
+
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Payment verification failed."
+        });
+    }
+}
+
+
 
 
 
@@ -1425,4 +1510,75 @@ exports.logout = (req, res) => {
     req.session.destroy(() => {
         res.redirect('/signin');
     })
+}
+
+
+
+exports.getOrderFailure = async (req, res) => {
+
+    try {
+        const userId = req.session.user.id;
+        const { orderId } = req.params;
+
+        const result = await userService.validatePendingOrder(userId, orderId);
+
+        if (result.alreadyPaid) {
+            return res.redirect(`/order-success/${orderId}`);
+        }
+
+        if (!result.success) {
+            return res.redirect('/orders');
+        }
+
+        return res.render('user/order-failure', { order: result.order });
+    }
+    catch (err) {
+        console.log(err);
+        return res.redirect('/orders');
+    }
+}
+
+
+exports.retryPayment = async (req, res) => {
+
+    try {
+        const userId = req.session.user.id;
+        const { orderId } = req.params;
+
+        const result = await userService.retryPayment(userId, orderId);
+
+        if (result.alreadyPaid || (result.success && result.paymentRecovered)) {
+            return res.status(STATUS_CODES.OK).json({
+                success: true,
+                paymentRecovered: true,
+                redirectUrl: `/order-success/${orderId}`
+            });
+        }
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        const { razorpayOrderId, amount, currency } = result;
+
+        return res.status(STATUS_CODES.OK).json({
+            success: true,
+            paymentRecovered: false,
+            orderId: result.orderId,
+            razorpayOrderId,
+            amount,
+            currency,
+            keyId: process.env.RAZORPAY_KEY_ID
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to retry payment."
+        });
+    }
 }

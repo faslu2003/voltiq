@@ -13,12 +13,14 @@ const mongoose = require('mongoose');
 const Wallet = require('../src/models/Wallet');
 const WalletTransaction = require('../src/models/WalletTransaction');
 
+const razorpay = require('../config/razorpay');
+
 const addressService = require('./addressService');
 
 const bcrypt = require('bcrypt');
 const mailer = require('../utils/mailer');
 
-const crypto = require('crypto');
+const crypto = require('node:crypto');
 
 
 
@@ -1677,7 +1679,7 @@ exports.placeOrder = async (orderData) => {
 
 createOrder = async (orderData, session) => {
 
-    const { userId, orderItems, subtotal, shippingAddress, shippingCharge, codCharge, discountAmount, totalPrice, paymentMethod, couponId } = orderData;
+    const { userId, orderItems, subtotal, shippingAddress, shippingCharge, codCharge, discountAmount, totalPrice, paymentMethod, couponId, razorpayOrderId } = orderData;
 
     const [order] = await Order.create(
         [{
@@ -1687,12 +1689,14 @@ createOrder = async (orderData, session) => {
             subtotal,
             shippingCharge,
             codCharge,
+            couponId,
             discountAmount,
             totalPrice,
             shippingAddress,
             payment: {
                 paymentMethod,
-                paymentStatus: paymentMethod === "Wallet" ? "Paid" : "Pending"
+                paymentStatus: paymentMethod === "Wallet" ? "Paid" : "Pending",
+                razorpayOrderId
             }
         }],
         { session }
@@ -1726,8 +1730,8 @@ updateStock = async (orderItems, session) => {
         );
 
         if (result.modifiedCount === 0) {
-        throw new Error("Insufficient stock.");
-    }
+            throw new Error("Insufficient stock.");
+        }
     }
 }
 
@@ -1773,4 +1777,424 @@ processWalletPayment = async (userId, totalPrice, orderId, session) => {
         ],
         { session }
     );
+}
+
+
+exports.createRazorpayOrder = async (totalPrice) => {
+
+    if (!Number.isFinite(totalPrice) || totalPrice <= 0) {
+        throw new Error("Invalid payment amount.");
+    }
+
+    const totalAmount = Math.round(totalPrice * 100);
+
+    const options = {
+        amount: totalAmount,
+        currency: "INR"
+    };
+
+    const razorpayOrder = await razorpay.orders.create(options);
+
+    return razorpayOrder;
+}
+
+
+exports.createPendingOrder = async (orderData) => {
+
+    const { totalPrice } = orderData;
+
+    const razorpayOrder = await this.createRazorpayOrder(totalPrice);
+
+    const { id } = razorpayOrder;
+
+    orderData.razorpayOrderId = id;
+
+    const order = await createOrder(orderData);
+
+    return { order, razorpayOrder };
+}
+
+
+exports.verifyPayment = async (paymentData) => {
+
+    const { userId, razorpay_payment_id, razorpay_order_id, razorpay_signature } = paymentData;
+
+    const order = await Order.findOne({
+        userId,
+        "payment.razorpayOrderId": razorpay_order_id,
+        "payment.paymentMethod": "Razorpay"
+    });
+
+    if (!order) {
+        return {
+            success: false,
+            message: "Order not found."
+        }
+    }
+
+    const expectedSignature = crypto
+    .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+    .update(`${order.payment.razorpayOrderId}|${razorpay_payment_id}`)
+    .digest('hex');
+
+    if (typeof razorpay_signature !== "string"
+        || !/^[a-fA-F0-9]{64}$/.test(razorpay_signature)
+    ) {
+        return {
+            success: false,
+            message: "Invalid payment signature."
+        }
+    }
+
+    const isValidSignature = crypto.timingSafeEqual(
+        Buffer.from(expectedSignature, 'hex'),
+        Buffer.from(razorpay_signature, 'hex')
+    );
+
+    if (!isValidSignature) {
+        return {
+            success: false,
+            message: "Payment verification failed."
+        }
+    }
+
+    const razorpayPayment = await razorpay.payments.fetch(razorpay_payment_id);
+
+    const validationResult = validateRazorpayPayment(order, razorpayPayment);
+
+    if (!validationResult.success) {
+        return validationResult;
+    }
+
+    if (order.payment.paymentStatus === "Paid") {
+        if (order.payment.transactionId !== razorpay_payment_id) {
+            return {
+                success: false,
+                message: "Payment ID mismatch."
+            }
+        }
+
+        return {
+            success: true,
+            orderId: order.orderId
+        }
+    }
+
+    return await finalizeRazorpayOrder(order, razorpay_payment_id);
+}
+
+
+const finalizeRazorpayOrder = async (order, paymentId) => {
+
+    const session = await mongoose.startSession();
+
+    try {
+        const result = await session.withTransaction(async () => {
+
+            const updateResult = await Order.updateOne(
+                {
+                    _id: order._id,
+                    orderStatus: "Pending",
+                    "payment.paymentStatus": "Pending"
+                },
+                {
+                    $set: {
+                        orderStatus: "Confirmed",
+                        "payment.paymentStatus": "Paid",
+                        "payment.transactionId": paymentId
+                    }
+                },
+                { session }
+            );
+
+            if (updateResult.modifiedCount === 0) {
+
+                const existingOrder = await Order.findById(order._id).session(session);
+
+                if (
+                    existingOrder?.payment.paymentStatus === "Paid" &&
+                    existingOrder?.payment.transactionId === paymentId
+                ) {
+                    return {
+                        success: true,
+                        orderId: existingOrder.orderId
+                    }
+                }
+
+                throw new Error("Unable to finalize the order.");
+            }
+
+            await updateStock(order.orderItems, session);
+
+            if (order.couponId && order.discountAmount > 0) {
+                await CouponUsage.create(
+                    [{
+                        couponId: order.couponId,
+                        userId: order.userId,
+                        orderId: order._id
+                    }],
+                    { session }
+                );
+            }
+
+            await removePurchasedCartItems(order.userId, order.orderItems, session);
+
+            return {
+                success: true,
+                orderId: order.orderId
+            };
+        });
+
+        return result;
+    }
+    finally {
+        await session.endSession();
+    }
+}
+
+
+const removePurchasedCartItems = async (userId, orderItems, session) => {
+
+    const cart = await Cart.findOne({ userId }).session(session);
+
+    if (!cart) {
+        return;
+    }
+
+    orderItems.forEach((orderItem) => {
+        const cartItem = cart.items.find((cartItem) => {
+            return orderItem.variantId.toString() === cartItem.variantId.toString();
+        });
+
+        if (!cartItem) {
+            return;
+        }
+
+        cartItem.quantity -= orderItem.quantity;
+    });
+
+    cart.items = cart.items.filter((cartItem) => {
+        return cartItem.quantity > 0;
+    });
+
+    await cart.save({ session });
+}
+
+
+exports.validatePendingOrder = async (userId, orderId) => {
+
+    const order = await Order.findOne({
+        userId,
+        orderId,
+        "payment.paymentMethod": "Razorpay"
+    });
+
+    if (!order) {
+        return {
+            success: false,
+            message: "Order not found."
+        }
+    }
+
+    if (order.payment.paymentStatus === "Paid") {
+        return {
+            success: false,
+            alreadyPaid: true,
+            message: "Payment is already completed."
+        }
+    }
+
+    if (order.orderStatus !== "Pending" || order.payment.paymentStatus !== "Pending") {
+        return {
+            success: false,
+            message: "This order is not eligible for payment retry."
+        }
+    }
+
+    return {
+        success: true,
+        order
+    };
+}
+
+
+exports.retryPayment = async (userId, orderId) => {
+
+    const result = await this.validatePendingOrder(userId, orderId);
+
+    if (!result.success) {
+        return result;
+    }
+
+    const { order } = result;
+    const razorpayOrderId = order.payment.razorpayOrderId;
+
+    const razorpayOrder = await razorpay.orders.fetch(razorpayOrderId);
+    const razorpayPayments = await razorpay.orders.fetchPayments(razorpayOrderId);
+
+    const hasRefundedPayment = razorpayPayments.items.some((item) => {
+        return item.status === "refunded" || item.amount_refunded > 0;
+    });
+
+    if (hasRefundedPayment) {
+        return {
+            success: false,
+            message: "A previous payment has been refunded. Please contact support."
+        }
+    }
+
+    const capturedPayment = razorpayPayments.items.find((item) => {
+        return item.status === "captured";
+    });
+
+    if (capturedPayment) {
+        const validationResult = validateRazorpayPayment(order, capturedPayment);
+
+        if (!validationResult.success) {
+            return validationResult;
+        }
+
+        const finalizationResult = await finalizeRazorpayOrder(order, capturedPayment.id);
+
+        return {
+            ...finalizationResult,
+            paymentRecovered: finalizationResult.success === true
+        }
+    }
+
+    const hasPendingPayment = razorpayPayments.items.some((item) => {
+        return item.status === "authorized" || item.status === "created";
+    });
+
+    if (hasPendingPayment) {
+        return {
+            success: false,
+            message: "A previous payment is still being processed. Please try again later."
+        }
+    }
+
+    const expectedAmount = Math.round(order.totalPrice * 100);
+
+    if (razorpayOrder.id !== razorpayOrderId) {
+        return {
+            success: false,
+            message: "Razorpay order mismatch."
+        }
+    }
+
+    if (razorpayOrder.amount !== expectedAmount) {
+        return {
+            success: false,
+            message: "Order amount mismatch."
+        }
+    }
+
+    if (razorpayOrder.currency !== "INR") {
+        return {
+            success: false,
+            message: "Invalid order currency."
+        }
+    }
+
+    if (razorpayOrder.status !== "created" && razorpayOrder.status !== "attempted") {
+        return {
+            success: false,
+            message: "This payment is not eligible for retry."
+        }
+    }
+
+    if (razorpayOrder.amount_paid !== 0) {
+        return {
+            success: false,
+            message: "A payment has already been made for this order."
+        }
+    }
+
+    if (razorpayOrder.amount_due !== expectedAmount) {
+        return {
+            success: false,
+            message: "Outstanding payment amount mismatch."
+        }
+    }
+
+    const stockResult = await validateOrderStock(order.orderItems);
+
+    if (!stockResult.success) {
+        return stockResult;
+    }
+
+    return {
+        success: true,
+        paymentRecovered: false,
+        orderId: order.orderId,
+        razorpayOrderId: razorpayOrder.id,
+        amount: razorpayOrder.amount,
+        currency: razorpayOrder.currency
+    };
+}
+
+
+const validateRazorpayPayment = (order, razorpayPayment) => {
+
+    if (razorpayPayment.order_id !== order.payment.razorpayOrderId) {
+        return {
+            success: false,
+            message: "Payment order mismatch."
+        }
+    }
+
+    if (razorpayPayment.amount !== Math.round(order.totalPrice * 100)) {
+        return {
+            success: false,
+            message: "Payment amount mismatch."
+        }
+    }
+
+    if (razorpayPayment.currency !== "INR") {
+        return {
+            success: false,
+            message: "Invalid payment currency."
+        }
+    }
+
+    if (razorpayPayment.status !== "captured") {
+        return {
+            success: false,
+            message: "Payment has not been captured."
+        }
+    }
+
+    if (razorpayPayment.amount_refunded > 0) {
+        return {
+            success: false,
+            message: "Payment has already been partially or fully refunded."
+        }
+    }
+
+    return { success: true };
+}
+
+
+const validateOrderStock = async (orderItems) => {
+
+    for (let item of orderItems) {
+        const product = await Product.findOne({
+            _id: item.productId,
+            variants: {
+                $elemMatch: {
+                    _id: item.variantId,
+                    stock: { $gte: item.quantity }
+                }
+            }
+        });
+
+        if (!product) {
+            return {
+                success: false,
+                message: `Insufficient stock for ${item.productName}.`
+            }
+        }
+    }
+
+    return { success: true };
 }

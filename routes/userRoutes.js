@@ -32,7 +32,7 @@ router.post('/resend-otp', userController.resendOtp);
 
 
 
-router.use(['/home', '/profile', '/email', '/change-password', '/address', '/products', '/wishlist', '/cart', '/checkout', '/order-success', '/coupon', '/orders', '/wallet', '/logout'], authMiddleware.authenticateUser, authMiddleware.checkBlocked);
+router.use(['/home', '/profile', '/email', '/change-password', '/address', '/products', '/wishlist', '/cart', '/checkout', '/order-success', '/order-failure', '/payment-failure', '/coupon', '/orders', '/wallet', '/logout'], authMiddleware.authenticateUser, authMiddleware.checkBlocked);
 
 
 
@@ -90,11 +90,14 @@ router.delete('/cart/remove', userController.removeCartItem);
 
 router.get('/checkout', userController.getCheckout);
 router.post('/checkout/place-order', userController.postCheckout);
+router.post('/checkout/verify-payment', userController.verifyPayment);
+router.post('/checkout/retry-payment/:orderId', userController.retryPayment);
 
 router.patch('/coupon/apply', userController.applyCoupon);
 router.patch('/coupon/remove', userController.removeCoupon);
 
 router.get('/order-success/:orderId', userController.getOrderSuccess);
+router.get('/order-failure/:orderId', userController.getOrderFailure);
 
 router.get('/orders', userController.getOrders);
 router.get('/orders/details/:orderId', userController.getOrderDetails);

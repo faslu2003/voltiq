@@ -1,1 +1,313 @@
-<%- include('payment-failure') %>
+<%
+    const orderId = order.orderId;
+    const formattedAmount = order.totalPrice.toLocaleString('en-IN');
+%>
+  <!DOCTYPE html>
+  <html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+      <%= typeof title !=='undefined' ? title : 'Payment Incomplete · Voltiq' %>
+    </title>
+    <link rel="stylesheet" href="/css/user/order-failure.css">
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  </head>
+
+  <body>
+
+    <!-- ================= SITE HEADER ================= -->
+    <header class="site-header">
+      <a href="/home" class="brand-logo">voltiq</a>
+
+      <nav class="main-nav">
+        <a href="/home" class="nav-link">Home</a>
+        <a href="/products" class="nav-link">Products</a>
+        <a href="/products" class="nav-link">Collections</a>
+        <a href="/support" class="nav-link">Sustainability</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="/profile" class="icon-btn" aria-label="User Account">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </a>
+
+        <a href="/wishlist" class="icon-btn" aria-label="Wishlist">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.78-8.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z">
+            </path>
+          </svg>
+        </a>
+
+        <a href="/cart" class="icon-btn" aria-label="Shopping Cart">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+        </a>
+      </div>
+    </header>
+
+    <!-- ================= MAIN PAYMENT FAILURE CONTENT ================= -->
+    <main class="failure-page-main" role="main">
+
+      <!-- Central Floating Card -->
+      <section class="order-failure-card" aria-label="Payment Status Notification">
+
+        <!-- Red Alert Circle Icon -->
+        <div class="failure-icon-circle" aria-hidden="true">
+          <svg class="failure-alert-svg" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+
+        <!-- Main Heading & Subtitle -->
+        <h1 class="failure-title">Payment Incomplete</h1>
+        <p class="failure-subtitle">Your payment could not be completed. You can retry your payment now or return to
+          your orders.</p>
+
+        <!-- Order Summary Box -->
+        <div class="order-summary-box">
+          <div class="summary-row-top">
+            <span class="summary-caption">ORDER SUMMARY</span>
+            <span class="summary-status-badge">Pending Payment</span>
+          </div>
+          <div class="summary-row-mid">
+            <span class="summary-label">Order ID</span>
+            <span class="summary-order-id">
+              <%= orderId %>
+            </span>
+          </div>
+          <div class="summary-row-bottom">
+            <span class="summary-amount-label">Amount payable</span>
+            <span class="summary-amount-val">₹<%= formattedAmount %></span>
+          </div>
+        </div>
+
+        <!-- Action Buttons Row -->
+        <div class="failure-actions-row">
+          <button type="button" class="btn-action-primary" id="btnRetryPayment" onclick="handleRetryPayment()">
+            <span>Retry Payment</span>
+          </button>
+          <a href="/orders" class="btn-action-secondary" id="btnBackToOrders">
+            <span>Back to Orders</span>
+          </a>
+        </div>
+
+        <!-- Helper Notice Note -->
+        <p class="failure-notice-note">If money has already been deducted, check your payment status before retrying.
+        </p>
+
+        <!-- Thin Card Divider -->
+        <hr class="failure-card-divider">
+
+        <!-- Need Assistance & Contact Support -->
+        <div class="failure-support-group">
+          <p class="support-prompt-text">Need assistance with your order?</p>
+          <button type="button" class="support-contact-link" onclick="toggleSupportInfo()">
+            <svg class="support-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+              <path
+                d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z">
+              </path>
+            </svg>
+            <span>Contact Support</span>
+          </button>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- ================= SITE FOOTER ================= -->
+    <footer class="site-footer">
+      <div class="footer-left">
+        <a href="/home" class="footer-logo">voltiq</a>
+        <p class="footer-copyright">© 2024 voltiq. All rights reserved.</p>
+      </div>
+
+      <nav class="footer-nav">
+        <a href="/support" class="footer-link">Support</a>
+        <a href="/privacy" class="footer-link">Privacy Policy</a>
+        <a href="/terms" class="footer-link">Terms of Service</a>
+        <a href="/shipping" class="footer-link">Shipping</a>
+        <a href="/returns" class="footer-link">Returns</a>
+      </nav>
+
+      <div class="footer-right">
+        <button type="button" class="footer-icon-btn" title="Region & Language" aria-label="Region & Language">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+        </button>
+
+        <button type="button" class="footer-icon-btn" title="Currency" aria-label="Currency">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="21" x2="21" y2="21"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <polyline points="5 6 12 3 19 6"></polyline>
+            <line x1="4" y1="10" x2="4" y2="21"></line>
+            <line x1="20" y1="10" x2="20" y2="21"></line>
+            <line x1="8" y1="14" x2="8" y2="17"></line>
+            <line x1="12" y1="14" x2="12" y2="17"></line>
+            <line x1="16" y1="14" x2="16" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </footer>
+
+    <!-- Support Helpline Toast -->
+    <div id="supportToast" class="support-toast" role="status">
+      Voltiq Concierge: 24/7 Helpline 1800-VOLTIQ · support@voltiq.com
+    </div>
+
+    <div class="checkout-toast" id="checkoutToast"></div>
+
+    <script>
+      const orderData = {
+        orderId: '<%= orderId %>'
+      };
+
+
+      function showToast(message, type = 'success') {
+        const toast = document.getElementById('checkoutToast');
+        toast.textContent = message;
+        toast.className = `checkout-toast show ${type}`;
+        setTimeout(() => {
+          toast.className = 'checkout-toast';
+        }, 3500);
+      }
+
+
+      function openRazorpayCheckout(result) {
+        let paymentSubmitted = false;
+
+        const options = {
+          key: result.keyId,
+          amount: result.amount,
+          currency: result.currency,
+          name: "VOLTIQ",
+          description: "Order Payment",
+          order_id: result.razorpayOrderId,
+          theme: {
+            color: "#653BB6"
+          },
+          handler: async function (response) {
+
+            paymentSubmitted = true;
+
+            try {
+              const verificationResponse = await fetch('/checkout/verify-payment', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_signature: response.razorpay_signature
+                })
+              });
+
+              const verificationResult = await verificationResponse.json();
+
+              if (!verificationResponse.ok || !verificationResult.success) {
+                showToast("Unable to confirm your payment. Please do not pay again.", "error");
+                return;
+              }
+
+              window.location.href = verificationResult.redirectUrl;
+            }
+            catch (err) {
+              console.log(err);
+              showToast("Unable to confirm your payment. Please do not pay again.", "error");
+            }
+          },
+          modal: {
+            ondismiss: function () {
+              if (!paymentSubmitted) {
+                document.getElementById('btnRetryPayment').disabled = false;
+              }
+            }
+          }
+        };
+
+        const razorpay = new Razorpay(options);
+
+        razorpay.on('payment.failed', function (response) {
+          console.log("Payment failed:", response.error.description);
+        });
+
+        razorpay.open();
+      }
+
+
+      async function handleRetryPayment() {
+        const btn = document.getElementById('btnRetryPayment');
+
+        if (btn.disabled) {
+          return;
+        }
+
+        btn.disabled = true;
+
+        try {
+          const response = await fetch(
+            `/checkout/retry-payment/${encodeURIComponent(orderData.orderId)}`,
+            {
+              method: "POST"
+            }
+          );
+
+          const result = await response.json();
+
+          if (!response.ok || !result.success) {
+            showToast(result.message || "Unable to retry payment.", "error");
+            btn.disabled = false;
+            return;
+          }
+
+          if (result.paymentRecovered) {
+            window.location.href = result.redirectUrl;
+            return;
+          }
+
+          openRazorpayCheckout(result);
+        }
+        catch (err) {
+          console.error(err);
+          showToast("Unable to retry payment. Please try again later.", "error");
+          btn.disabled = false;
+        }
+      }
+
+      function toggleSupportInfo() {
+        const toast = document.getElementById('supportToast');
+        if (!toast) return;
+        toast.classList.add('show');
+        setTimeout(() => {
+          toast.classList.remove('show');
+        }, 4500);
+      }
+    </script>
+
+  </body>
+
+  </html>

@@ -410,10 +410,11 @@ button{font-family:inherit;cursor:pointer;}
   padding:5px 12px;
   border-radius:999px;
 }
-.status-pill.in-transit{background:var(--blue-soft);color:var(--blue);}
+
 .status-pill.delivered{background:var(--green-soft);color:var(--green);}
 .status-pill.processing{background:var(--gray-soft);color:#6a6570;}
 /* Remaining values of the orderStatus enum in src/models/Order.js */
+.status-pill.pending {background:var(--red-soft);color:var(--red);}
 .status-pill.confirmed{background:var(--violet-soft);color:var(--violet);}
 .status-pill.shipped{background:var(--blue-soft);color:var(--blue);}
 .status-pill.out-for-delivery{background:#fdf3e4;color:#9a6a1c;}

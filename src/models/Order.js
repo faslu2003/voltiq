@@ -154,6 +154,12 @@ const paymentSchema = new mongoose.Schema({
                 && this.paymentStatus === "Paid";
         }
     },
+    razorpayOrderId: {
+        type: String,
+        required: function () {
+            return this.paymentMethod === "Razorpay";
+        }
+    },
     paymentStatus: {
         type: String,
         enum: ["Pending", "Paid", "Failed"],
@@ -189,6 +195,10 @@ const orderSchema = new mongoose.Schema({
     codCharge: {
         type: Number
     },
+    couponId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Coupon'
+    },
     discountAmount: {
         type: Number,
         min: 0
@@ -208,8 +218,15 @@ const orderSchema = new mongoose.Schema({
     },
     orderStatus: {
         type: String,
-        enum: ["Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered"],
-        default: "Confirmed",
+        enum: ["Pending", "Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered"],
+        default: function () {
+            if (this.payment?.paymentMethod === "Razorpay") {
+                return "Pending";
+            }
+            else {
+                return "Confirmed"
+            }
+        },
         required: true
     },
     deliveredAt: {
@@ -228,7 +245,8 @@ const orderSchema = new mongoose.Schema({
 },
     {
         timestamps: true
-    });
+    }
+);
 
 
 

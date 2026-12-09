@@ -444,6 +444,24 @@ body {
   gap: 14px;
 }
 
+.payment-method-pill[data-method="razorpay"] {
+    grid-column: 1 / -1;
+    flex-direction: column;
+    height: auto;
+    min-height: 70px;
+    padding: 14px;
+    gap: 6px;
+}
+
+.payment-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
 .payment-method-pill {
   height: 48px;
   border-radius: 12px;
