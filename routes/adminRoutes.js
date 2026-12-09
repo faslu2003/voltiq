@@ -47,6 +47,13 @@ router.patch('/returns/update-status', adminController.updateReturnStatus);
 
 router.patch('/refund/update-status', adminController.updateRefundStatus);
 
+router.get('/offers', adminController.getOffers);
+router.get('/offers/products/search', adminController.searchOfferProducts);
+router.post('/offers', adminController.createOffer);
+router.patch('/offers/toggle-status', adminController.toggleOfferStatus);
+router.patch('/offers/:offerId', adminController.editOffer);
+router.delete('/offers/:offerId', adminController.deleteOffer);
+
 
 
 router.post('/logout', adminController.logout);

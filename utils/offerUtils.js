@@ -1,0 +1,4 @@
+function calculateDiscount(price, offer) {
+
+    
+}

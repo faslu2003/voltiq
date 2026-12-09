@@ -1,0 +1,691 @@
+<%
+  const allCoupons = (typeof coupons !== 'undefined' && Array.isArray(coupons)) ? coupons : [];
+  const searchVal = (typeof search !== 'undefined' && search) ? String(search).trim() : '';
+  const statusVal = (typeof status !== 'undefined' && status) ? String(status).trim() : 'all';
+  const typeVal = (typeof type !== 'undefined' && type) ? String(type).trim() : 'all';
+  const errVal = (typeof error !== 'undefined' && error) ? error : null;
+
+  const now = new Date();
+  const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+  function getCouponLifecycleStatus(c) {
+    const start = c.startDate ? new Date(c.startDate) : null;
+    const expiry = c.expiryDate ? new Date(c.expiryDate) : null;
+    if (expiry && !isNaN(expiry.getTime()) && now > expiry) return 'Expired';
+    if (!c.isActive) return 'Inactive';
+    if (start && !isNaN(start.getTime()) && now < start) return 'Scheduled';
+    return 'Active';
+  }
+
+  // Metrics (prefer server cardData if provided, else compute from coupons)
+  const computedTotalCoupons = allCoupons.length;
+  const computedActiveCoupons = allCoupons.filter(c => getCouponLifecycleStatus(c) === 'Active').length;
+  const computedRedemptions = allCoupons.reduce((acc, c) => acc + (Number(c.usedCount) || 0), 0);
+  const computedExpiringSoon = allCoupons.filter(c => {
+    if (getCouponLifecycleStatus(c) !== 'Active') return false;
+    const exp = new Date(c.expiryDate);
+    return !isNaN(exp.getTime()) && exp >= now && exp <= sevenDaysFromNow;
+  }).length;
+
+  const statsObj = (typeof cardData !== 'undefined' && cardData) ? cardData : {
+    totalCoupons: computedTotalCoupons,
+    activeCoupons: computedActiveCoupons,
+    totalRedemptions: computedRedemptions,
+    expiringSoon: computedExpiringSoon
+  };
+
+  // Pagination & filtering
+  const serverPaginated = typeof pagination !== 'undefined' && pagination && typeof pagination.currentPage !== 'undefined';
+  let currentPageNum = 1;
+  let totalPagesCount = 1;
+  let totalCount = allCoupons.length;
+  let fromCount = 0;
+  let toCount = 0;
+  let displayCoupons = allCoupons;
+
+  if (serverPaginated) {
+    currentPageNum = Number(pagination.currentPage) || 1;
+    totalCount = Number(pagination.total) || allCoupons.length;
+    const limit = Number(pagination.limit) || 10;
+    totalPagesCount = Number(pagination.lastPage || pagination.totalPages) || Math.max(1, Math.ceil(totalCount / limit));
+    fromCount = typeof pagination.from !== 'undefined' ? Number(pagination.from) : (totalCount === 0 ? 0 : (currentPageNum - 1) * limit + 1);
+    toCount = typeof pagination.to !== 'undefined' ? Number(pagination.to) : Math.min(currentPageNum * limit, totalCount);
+  } else {
+    let filtered = allCoupons;
+    if (searchVal) {
+      const q = searchVal.toLowerCase();
+      filtered = filtered.filter(c =>
+        (c.couponCode && c.couponCode.toLowerCase().includes(q)) ||
+        (c.description && c.description.toLowerCase().includes(q))
+      );
+    }
+    if (statusVal && statusVal !== 'all') {
+      filtered = filtered.filter(c => getCouponLifecycleStatus(c).toLowerCase() === statusVal.toLowerCase());
+    }
+    if (typeVal && typeVal !== 'all') {
+      filtered = filtered.filter(c => (c.discountType || '').toLowerCase() === typeVal.toLowerCase());
+    }
+
+    const pageSize = 10;
+    totalCount = filtered.length;
+    totalPagesCount = Math.max(1, Math.ceil(totalCount / pageSize));
+    const reqPage = (typeof page !== 'undefined' && Number(page) > 0) ? Number(page) : 1;
+    currentPageNum = Math.min(reqPage, totalPagesCount);
+    fromCount = totalCount === 0 ? 0 : (currentPageNum - 1) * pageSize + 1;
+    toCount = Math.min(currentPageNum * pageSize, totalCount);
+    displayCoupons = filtered.slice(fromCount > 0 ? fromCount - 1 : 0, toCount);
+  }
+%>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Coupon Management · Voltiq Admin Portal' %></title>
+  <link rel="stylesheet" href="/css/admin/promotions.css">
+</head>
+
+<body>
+  <div class="admin-layout">
+    <%- include('partials/promotions-sidebar', { activeSection: 'coupons' }) %>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="admin-main">
+      <!-- TOP HEADER BAR -->
+      <header class="top-header-bar">
+        <form class="header-search-wrapper" onsubmit="event.preventDefault(); applyCouponFilters();">
+          <svg class="header-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="couponSearchInput" class="header-search-input"
+            placeholder="Search coupons by code or description..." value="<%= searchVal %>" aria-label="Search coupons">
+          <% if (searchVal) { %>
+            <button type="button" class="header-search-clear" onclick="clearCouponSearch()" aria-label="Clear search">✕</button>
+          <% } %>
+        </form>
+
+        <div class="header-right-actions">
+          <div class="user-profile-pill">
+            <div class="user-avatar-circle">A</div>
+            <span class="user-role-name">Admin</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- PAGE BODY -->
+      <main class="page-content-wrapper">
+        <!-- Page Title & Primary CTA -->
+        <div class="promotions-page-header">
+          <div>
+            <h1 class="page-main-heading">Coupon Management</h1>
+            <p class="page-subheading-text">Create, schedule, and manage promo codes, redemption limits, and eligibility rules.</p>
+          </div>
+
+          <button type="button" class="btn-create-promo" onclick="openCreateCouponModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span>Create New Coupon</span>
+          </button>
+        </div>
+
+        <% if (errVal) { %>
+          <div class="alert alert-error"><%= errVal %></div>
+        <% } %>
+
+        <!-- 4 METRIC CARDS -->
+        <div class="metric-cards-grid">
+          <div class="metric-card">
+            <div class="metric-top-row">
+              <div class="metric-icon-box icon-purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+                  <path d="M13 5v2"></path>
+                  <path d="M13 17v2"></path>
+                  <path d="M13 11v2"></path>
+                </svg>
+              </div>
+              <span class="metric-tag-pill tag-purple">TOTAL</span>
+            </div>
+            <span class="metric-label-text">Total Coupons</span>
+            <span class="metric-value-text"><%= Number(statsObj.totalCoupons || 0).toLocaleString('en-IN') %></span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-top-row">
+              <div class="metric-icon-box icon-teal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+              <span class="metric-tag-pill tag-neutral">LIVE</span>
+            </div>
+            <span class="metric-label-text">Active Coupons</span>
+            <span class="metric-value-text"><%= Number(statsObj.activeCoupons || 0).toLocaleString('en-IN') %></span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-top-row">
+              <div class="metric-icon-box icon-amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <polyline points="16 11 18 13 22 9"></polyline>
+                </svg>
+              </div>
+              <span class="metric-tag-pill tag-neutral">USAGE</span>
+            </div>
+            <span class="metric-label-text">Total Redemptions</span>
+            <span class="metric-value-text"><%= Number(statsObj.totalRedemptions || 0).toLocaleString('en-IN') %></span>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-top-row">
+              <div class="metric-icon-box icon-rose">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </div>
+              <span class="metric-tag-pill tag-alert">ALERT</span>
+            </div>
+            <span class="metric-label-text">Expiring Within 7 Days</span>
+            <span class="metric-value-text"><%= Number(statsObj.expiringSoon || 0).toLocaleString('en-IN') %></span>
+          </div>
+        </div>
+
+        <!-- COUPONS DATA TABLE CARD -->
+        <div class="promotions-table-card">
+          <div class="table-toolbar">
+            <div class="toolbar-left">
+              <select id="couponStatusFilter" class="filter-select" onchange="applyCouponFilters()" aria-label="Filter by status">
+                <option value="all" <%= statusVal === 'all' ? 'selected' : '' %>>All Statuses</option>
+                <option value="Active" <%= statusVal === 'Active' ? 'selected' : '' %>>Active</option>
+                <option value="Scheduled" <%= statusVal === 'Scheduled' ? 'selected' : '' %>>Scheduled</option>
+                <option value="Inactive" <%= statusVal === 'Inactive' ? 'selected' : '' %>>Inactive</option>
+                <option value="Expired" <%= statusVal === 'Expired' ? 'selected' : '' %>>Expired</option>
+              </select>
+
+              <select id="couponTypeFilter" class="filter-select" onchange="applyCouponFilters()" aria-label="Filter by discount type">
+                <option value="all" <%= typeVal === 'all' ? 'selected' : '' %>>All Types</option>
+                <option value="percentage" <%= typeVal === 'percentage' ? 'selected' : '' %>>Percentage</option>
+                <option value="flat" <%= typeVal === 'flat' ? 'selected' : '' %>>Flat Discount</option>
+              </select>
+
+              <% if (searchVal || (statusVal && statusVal !== 'all') || (typeVal && typeVal !== 'all')) { %>
+                <a href="/admin/coupons" class="btn-reset-filters">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                  </svg>
+                  <span>Reset</span>
+                </a>
+              <% } %>
+            </div>
+
+            <div class="toolbar-right">
+              <span class="toolbar-count-info">Displaying <%= fromCount %>-<%= toCount %> of <%= totalCount %></span>
+            </div>
+          </div>
+
+          <div class="table-responsive-wrapper">
+            <table class="promotions-table">
+              <thead>
+                <tr>
+                  <th>Coupon Code</th>
+                  <th>Discount</th>
+                  <th>Min Purchase</th>
+                  <th>Validity Window</th>
+                  <th>Redemptions</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (displayCoupons.length === 0) { %>
+                  <tr>
+                    <td colspan="7">
+                      <div class="empty-table-state">
+                        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                          stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+                        </svg>
+                        <div class="empty-state-title">No coupons found</div>
+                        <div class="empty-state-sub">No promo codes match your current filter selection. Create a new coupon to get started.</div>
+                      </div>
+                    </td>
+                  </tr>
+                <% } else { %>
+                  <% displayCoupons.forEach(function(coupon) {
+                    const lifecycle = getCouponLifecycleStatus(coupon);
+                    const statusClass = 'status-' + lifecycle.toLowerCase();
+                    const isPct = coupon.discountType === 'percentage';
+                    const used = Number(coupon.usedCount || 0);
+                    const limit = Number(coupon.usageLimit || 1);
+                    const usagePercent = Math.min(100, Math.round((used / limit) * 100));
+                    const startStr = coupon.startDate ? new Date(coupon.startDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+                    const expiryStr = coupon.expiryDate ? new Date(coupon.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+                    const payload = encodeURIComponent(JSON.stringify({
+                      _id: coupon._id,
+                      couponCode: coupon.couponCode,
+                      description: coupon.description || '',
+                      discountType: coupon.discountType,
+                      discountValue: coupon.discountValue,
+                      minimumPurchase: coupon.minimumPurchase,
+                      maximumDiscount: coupon.maximumDiscount || '',
+                      usageLimit: coupon.usageLimit,
+                      perUserLimit: coupon.perUserLimit,
+                      startDate: coupon.startDate ? new Date(coupon.startDate).toISOString().split('T')[0] : '',
+                      expiryDate: coupon.expiryDate ? new Date(coupon.expiryDate).toISOString().split('T')[0] : '',
+                      isActive: Boolean(coupon.isActive)
+                    }));
+                  %>
+                    <tr>
+                      <td>
+                        <div class="promo-title-cell">
+                          <div class="promo-icon-badge <%= lifecycle === 'Expired' || lifecycle === 'Inactive' ? 'muted' : '' %>">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+                            </svg>
+                          </div>
+                          <div class="promo-name-stack">
+                            <div><span class="coupon-code-pill"><%= coupon.couponCode %></span></div>
+                            <span class="promo-sub-desc" title="<%= coupon.description || '' %>">
+                              <%= coupon.description || 'Store promo discount code' %>
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div class="discount-val-stack">
+                          <span class="discount-main-val">
+                            <%= isPct ? (coupon.discountValue + '% OFF') : ('₹' + Number(coupon.discountValue || 0).toLocaleString('en-IN') + ' OFF') %>
+                          </span>
+                          <% if (isPct && coupon.maximumDiscount) { %>
+                            <span class="discount-sub-cap">Max cap: ₹<%= Number(coupon.maximumDiscount).toLocaleString('en-IN') %></span>
+                          <% } else { %>
+                            <span class="discount-sub-cap"><%= isPct ? 'Percentage' : 'Flat Discount' %></span>
+                          <% } %>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div class="validity-stack">
+                          <span class="validity-date-line">
+                            <%= Number(coupon.minimumPurchase || 0) > 0 ? ('₹' + Number(coupon.minimumPurchase).toLocaleString('en-IN') + '+') : 'No Minimum' %>
+                          </span>
+                          <span class="validity-sub-line">Order subtotal</span>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div class="validity-stack">
+                          <span class="validity-date-line"><%= startStr %></span>
+                          <span class="validity-sub-line">to <%= expiryStr %></span>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div class="usage-stack">
+                          <span class="usage-top-text">
+                            <%= used.toLocaleString('en-IN') %>
+                            <span class="usage-limit-muted">/ <%= limit.toLocaleString('en-IN') %></span>
+                          </span>
+                          <div class="usage-progress-track">
+                            <div class="usage-progress-fill <%= usagePercent >= 100 ? 'full' : '' %>" style="width: <%= usagePercent %>%"></div>
+                          </div>
+                          <span class="usage-per-user">Limit: <%= coupon.perUserLimit || 1 %> / user</span>
+                        </div>
+                      </td>
+
+                      <td>
+                        <span class="promo-status-badge <%= statusClass %>">
+                          <span class="promo-status-dot"></span>
+                          <span><%= lifecycle %></span>
+                        </span>
+                      </td>
+
+                      <td>
+                        <div class="actions-cell-group">
+                          <label class="switch-toggle" title="<%= coupon.isActive ? 'Deactivate coupon' : 'Activate coupon' %>">
+                            <input type="checkbox" <%= coupon.isActive ? 'checked' : '' %>
+                              onchange="toggleCouponStatus('<%= coupon._id %>', this)">
+                            <span class="switch-slider"></span>
+                          </label>
+
+                          <button type="button" class="icon-action-btn" title="Edit Coupon"
+                            data-coupon="<%= payload %>" onclick="openEditCouponModal(this)" aria-label="Edit coupon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                          </button>
+
+                          <button type="button" class="icon-action-btn delete-btn" title="Delete Coupon"
+                            onclick="openDeleteCouponModal('<%= coupon._id %>', '<%= coupon.couponCode %>')" aria-label="Delete coupon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <polyline points="3 6 5 6 21 6"></polyline>
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                              <path d="M10 11v6"></path>
+                              <path d="M14 11v6"></path>
+                            </svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }); %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- PAGINATION FOOTER -->
+          <div class="table-pagination-footer">
+            <span class="pagination-info-text">
+              Showing <%= fromCount %>-<%= toCount %> of <%= totalCount.toLocaleString('en-IN') %> coupons
+            </span>
+
+            <div class="pagination-controls-row">
+              <% if (currentPageNum > 1) { %>
+                <button type="button" class="pagination-btn" onclick="goToCouponPage(<%= currentPageNum - 1 %>)" aria-label="Previous page">‹</button>
+              <% } else { %>
+                <button type="button" class="pagination-btn disabled" disabled aria-label="Previous page">‹</button>
+              <% } %>
+
+              <%
+                let startP = Math.max(1, currentPageNum - 2);
+                let endP = Math.min(totalPagesCount, currentPageNum + 2);
+                if (currentPageNum <= 3) endP = Math.min(totalPagesCount, 5);
+                if (currentPageNum >= totalPagesCount - 2) startP = Math.max(1, totalPagesCount - 4);
+              %>
+
+              <% for (let p = startP; p <= endP; p++) { %>
+                <button type="button" class="pagination-btn <%= p === currentPageNum ? 'active' : '' %>"
+                  onclick="goToCouponPage(<%= p %>)"><%= p %></button>
+              <% } %>
+
+              <% if (currentPageNum < totalPagesCount) { %>
+                <button type="button" class="pagination-btn" onclick="goToCouponPage(<%= currentPageNum + 1 %>)" aria-label="Next page">›</button>
+              <% } else { %>
+                <button type="button" class="pagination-btn disabled" disabled aria-label="Next page">›</button>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <%- include('partials/coupon-modal') %>
+
+  <div id="adminToast" class="admin-toast" role="status"></div>
+
+  <script>
+    function showAdminToast(message, type) {
+      const toast = document.getElementById('adminToast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.className = 'admin-toast show ' + (type || '');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3600);
+    }
+
+    function applyCouponFilters() {
+      const params = new URLSearchParams(window.location.search);
+      params.set('page', '1');
+
+      const search = document.getElementById('couponSearchInput')?.value.trim() || '';
+      const status = document.getElementById('couponStatusFilter')?.value || 'all';
+      const type = document.getElementById('couponTypeFilter')?.value || 'all';
+
+      if (search) params.set('search', search); else params.delete('search');
+      if (status !== 'all') params.set('status', status); else params.delete('status');
+      if (type !== 'all') params.set('type', type); else params.delete('type');
+
+      window.location.href = `/admin/coupons?${params.toString()}`;
+    }
+
+    function clearCouponSearch() {
+      const input = document.getElementById('couponSearchInput');
+      if (input) input.value = '';
+      applyCouponFilters();
+    }
+
+    function goToCouponPage(pageNum) {
+      const params = new URLSearchParams(window.location.search);
+      params.set('page', pageNum);
+      window.location.href = `/admin/coupons?${params.toString()}`;
+    }
+
+    function handleCouponDiscountTypeChange() {
+      const type = document.getElementById('couponDiscountType').value;
+      const maxGroup = document.getElementById('couponMaxDiscountGroup');
+      const valLabel = document.getElementById('couponDiscountValueLabel');
+      const valInput = document.getElementById('couponDiscountValue');
+
+      if (type === 'percentage') {
+        maxGroup.classList.remove('hidden');
+        valLabel.innerHTML = 'Discount Value (%) <span class="required-star">*</span>';
+        valInput.max = '100';
+      } else {
+        maxGroup.classList.add('hidden');
+        document.getElementById('couponMaxDiscount').value = '';
+        valLabel.innerHTML = 'Discount Amount (₹) <span class="required-star">*</span>';
+        valInput.removeAttribute('max');
+      }
+    }
+
+    function openCreateCouponModal() {
+      document.getElementById('couponForm').reset();
+      document.getElementById('couponId').value = '';
+      document.getElementById('couponModalTitle').textContent = 'Create New Coupon';
+      document.getElementById('couponModalSubtitle').textContent = 'Define promo code rules, discount limits, and validity window.';
+      document.getElementById('btnSaveCoupon').textContent = 'Create Coupon';
+      document.getElementById('couponIsActive').checked = true;
+      document.getElementById('couponFormError').classList.add('hidden');
+
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('couponStartDate').value = today;
+
+      handleCouponDiscountTypeChange();
+      document.getElementById('couponModalBackdrop').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function openEditCouponModal(btn) {
+      const data = JSON.parse(decodeURIComponent(btn.dataset.coupon));
+      document.getElementById('couponId').value = data._id || '';
+      document.getElementById('couponCode').value = data.couponCode || '';
+      document.getElementById('couponDescription').value = data.description || '';
+      document.getElementById('couponDiscountType').value = data.discountType || 'percentage';
+      document.getElementById('couponDiscountValue').value = data.discountValue || '';
+      document.getElementById('couponMaxDiscount').value = data.maximumDiscount || '';
+      document.getElementById('couponMinPurchase').value = data.minimumPurchase ?? 0;
+      document.getElementById('couponUsageLimit').value = data.usageLimit || '';
+      document.getElementById('couponPerUserLimit').value = data.perUserLimit || 1;
+      document.getElementById('couponStartDate').value = data.startDate || '';
+      document.getElementById('couponExpiryDate').value = data.expiryDate || '';
+      document.getElementById('couponIsActive').checked = Boolean(data.isActive);
+
+      document.getElementById('couponModalTitle').textContent = 'Edit Coupon';
+      document.getElementById('couponModalSubtitle').textContent = `Update rules and schedule for ${data.couponCode}.`;
+      document.getElementById('btnSaveCoupon').textContent = 'Save Changes';
+      document.getElementById('couponFormError').classList.add('hidden');
+
+      handleCouponDiscountTypeChange();
+      document.getElementById('couponModalBackdrop').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeCouponModal() {
+      document.getElementById('couponModalBackdrop').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function handleCouponModalBackdrop(e) {
+      if (e.target && e.target.id === 'couponModalBackdrop') closeCouponModal();
+    }
+
+    async function submitCouponForm(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('couponFormError');
+      errBox.classList.add('hidden');
+
+      const id = document.getElementById('couponId').value.trim();
+      const couponCode = document.getElementById('couponCode').value.trim().toUpperCase();
+      const description = document.getElementById('couponDescription').value.trim();
+      const discountType = document.getElementById('couponDiscountType').value;
+      const discountValue = Number(document.getElementById('couponDiscountValue').value);
+      const maxDiscountRaw = document.getElementById('couponMaxDiscount').value;
+      const maximumDiscount = (discountType === 'percentage' && maxDiscountRaw) ? Number(maxDiscountRaw) : undefined;
+      const minimumPurchase = Number(document.getElementById('couponMinPurchase').value);
+      const usageLimit = Number(document.getElementById('couponUsageLimit').value);
+      const perUserLimit = Number(document.getElementById('couponPerUserLimit').value);
+      const startDate = document.getElementById('couponStartDate').value;
+      const expiryDate = document.getElementById('couponExpiryDate').value;
+      const isActive = document.getElementById('couponIsActive').checked;
+
+      // Client validation matching Coupon schema
+      if (!couponCode) return showFormErr('Coupon code is required.');
+      if (!(discountValue > 0)) return showFormErr('Discount value must be greater than 0.');
+      if (discountType === 'percentage' && discountValue > 100) return showFormErr('Percentage discount cannot exceed 100%.');
+      if (maximumDiscount !== undefined && !(maximumDiscount > 0)) return showFormErr('Maximum discount cap must be greater than 0.');
+      if (minimumPurchase < 0) return showFormErr('Minimum purchase cannot be negative.');
+      if (!(usageLimit > 0)) return showFormErr('Total usage limit must be at least 1.');
+      if (!(perUserLimit >= 1)) return showFormErr('Per-user limit must be at least 1.');
+      if (perUserLimit > usageLimit) return showFormErr('Per-user limit cannot exceed total usage limit.');
+      if (!startDate || !expiryDate || new Date(expiryDate) <= new Date(startDate)) {
+        return showFormErr('Expiry date must be later than the start date.');
+      }
+
+      function showFormErr(msg) {
+        errBox.textContent = msg;
+        errBox.classList.remove('hidden');
+      }
+
+      const btn = document.getElementById('btnSaveCoupon');
+      const originalText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        const endpoint = id ? `/admin/coupons/${id}` : '/admin/coupons';
+        const method = id ? 'PATCH' : 'POST';
+        const res = await fetch(endpoint, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            couponCode,
+            description,
+            discountType,
+            discountValue,
+            minimumPurchase,
+            maximumDiscount,
+            usageLimit,
+            perUserLimit,
+            startDate,
+            expiryDate,
+            isActive
+          })
+        });
+
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          showFormErr(data?.message || 'Unable to save coupon.');
+          btn.disabled = false;
+          btn.textContent = originalText;
+          return;
+        }
+
+        closeCouponModal();
+        showAdminToast(data.message || 'Coupon saved successfully!', 'success');
+        setTimeout(() => window.location.reload(), 600);
+      } catch (err) {
+        console.error(err);
+        showFormErr('Network error. Please try again.');
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+
+    async function toggleCouponStatus(couponId, checkbox) {
+      const desiredState = checkbox.checked;
+      try {
+        const res = await fetch('/admin/coupons/toggle-status', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ couponId, isActive: desiredState })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          checkbox.checked = !desiredState;
+          showAdminToast(data?.message || 'Unable to update coupon status.', 'error');
+          return;
+        }
+        showAdminToast(data.message || `Coupon ${desiredState ? 'activated' : 'deactivated'}.`, 'success');
+        setTimeout(() => window.location.reload(), 500);
+      } catch (err) {
+        checkbox.checked = !desiredState;
+        showAdminToast('Something went wrong.', 'error');
+      }
+    }
+
+    function openDeleteCouponModal(id, code) {
+      document.getElementById('deleteCouponId').value = id;
+      document.getElementById('deleteCouponText').textContent =
+        `Are you sure you want to delete coupon "${code}"? Customers will no longer be able to redeem it.`;
+      document.getElementById('deleteCouponBackdrop').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeDeleteCouponModal() {
+      document.getElementById('deleteCouponBackdrop').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function handleDeleteCouponBackdrop(e) {
+      if (e.target && e.target.id === 'deleteCouponBackdrop') closeDeleteCouponModal();
+    }
+
+    async function confirmDeleteCoupon() {
+      const id = document.getElementById('deleteCouponId').value;
+      const btn = document.getElementById('btnConfirmDeleteCoupon');
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+
+      try {
+        const res = await fetch(`/admin/coupons/${id}`, { method: 'DELETE' });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          showAdminToast(data?.message || 'Unable to delete coupon.', 'error');
+          btn.disabled = false;
+          btn.textContent = 'Delete Coupon';
+          return;
+        }
+        closeDeleteCouponModal();
+        showAdminToast(data.message || 'Coupon deleted.', 'success');
+        setTimeout(() => window.location.reload(), 500);
+      } catch (err) {
+        showAdminToast('Something went wrong.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Delete Coupon';
+      }
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeCouponModal();
+        closeDeleteCouponModal();
+      }
+    });
+  </script>
+</body>
+
+</html>

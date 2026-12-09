@@ -4,6 +4,7 @@ const Product = require('../src/models/Product');
 const Order = require('../src/models/Order');
 const Wallet = require('../src/models/Wallet');
 const WalletTransaction = require('../src/models/WalletTransaction');
+const Offer = require('../src/models/Offer');
 
 const bcrypt = require('bcrypt');
 
@@ -392,7 +393,7 @@ exports.AddProducts = async (body, files) => {
     }
 
     if (!highlights || highlights.length < 3) {
-        errors.highlights = "Please enter atleast 3 product highlights.";
+        errors.highlights = "Please enter at least 3 product highlights.";
     }
 
     if (!categoryId) {
@@ -560,7 +561,7 @@ exports.editProduct = async (body, files) => {
     if (!highlights || highlights.length < 3) {
         return {
             success: false,
-            message: "Please enter atleast 3 product highlights."
+            message: "Please enter at least 3 product highlights."
         };
     }
 
@@ -1197,4 +1198,684 @@ exports.updateRefundStatus = async (orderItemId, newStatus) => {
     finally {
         await session.endSession();
     }
+}
+
+
+exports.getOffers = async ({ search, type, status, page }) => {
+
+    const filter = {};
+
+    if (["product", "category"].includes(type)) {
+        filter.offerType = type;
+    }
+
+    const now = new Date();
+
+    if (status === "Active") {
+        filter.isActive = true;
+        filter.startDate = { $lte: now };
+        filter.endDate = { $gt: now };
+    }
+    if (status === "Scheduled") {
+        filter.isActive = true;
+        filter.startDate = { $gt: now };
+    }
+    if (status === "Inactive") {
+        filter.isActive = false;
+    }
+    if (status === "Expired") {
+        filter.isActive = true;
+        filter.endDate = { $lte: now };
+    }
+
+    if (typeof search === "string" && search.trim()) {
+
+        const searchTerm = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+        const matchingProducts = await Product.find({
+            name: { $regex: searchTerm, $options: "i" }
+        }).select("_id");
+
+        const matchingProductIds = matchingProducts.map(product => product._id);
+
+        const matchingCategories = await Category.find({
+            categoryName: { $regex: searchTerm, $options: "i" }
+        }).select("_id");
+
+        const matchingCategoryIds = matchingCategories.map(category => category._id);
+
+        filter.$or = [
+            { offerName: { $regex: searchTerm, $options: "i" } },
+            { description: { $regex: searchTerm, $options: "i" } },
+            { productIds: { $in: matchingProductIds } },
+            { categoryIds: { $in: matchingCategoryIds } }
+        ];
+    }
+
+    const requestedPage = Number(page);
+    const validPage = Number.isInteger(requestedPage) && requestedPage > 0
+        ? requestedPage
+        : 1;
+
+    const limit = 10;
+    const totalOffers = await Offer.countDocuments(filter);
+    const totalPages = Math.max(Math.ceil(totalOffers / limit), 1);
+    const currentPage = Math.min(validPage, totalPages);
+    const skip = (currentPage - 1) * limit;
+
+    const offers = await Offer.find(filter)
+        .populate("productIds", "name")
+        .populate("categoryIds", "categoryName")
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit);
+
+    const products = await Product.find({ isActive: true })
+        .select("name");
+
+    const categories = await Category.find({ isActive: true })
+        .select("categoryName");
+
+
+    const sevenDaysFromNow = new Date(
+        now.getTime() + 7 * 24 * 60 * 60 * 1000
+    );
+
+    const allOffers = await Offer.countDocuments();
+
+    const activeOffers = await Offer.countDocuments({
+        isActive: true,
+        startDate: { $lte: now },
+        endDate: { $gt: now }
+    });
+
+    const scheduledOffers = await Offer.countDocuments({
+        isActive: true,
+        startDate: { $gt: now }
+    });
+
+    const endingSoon = await Offer.countDocuments({
+        isActive: true,
+        startDate: { $lte: now },
+        endDate: {
+            $gt: now,
+            $lte: sevenDaysFromNow
+        }
+    });
+
+    return {
+        offers,
+        products,
+        categories,
+        pagination: {
+            currentPage,
+            totalPages,
+            total: totalOffers,
+            limit
+        },
+        cardData: {
+            totalOffers: allOffers,
+            activeOffers,
+            scheduledOffers,
+            endingSoon
+        }
+    };
+}
+
+
+async function validateOfferOverlap({
+    offerType, productIds, categoryIds, start, end, offerId = null
+}) {
+
+    const overlapFilter = {
+        isActive: true,
+        offerType,
+        startDate: { $lt: end },
+        endDate: { $gt: start }
+    };
+
+    if (offerType === "product") {
+        overlapFilter.productIds = { $in: productIds };
+    }
+
+    if (offerType === "category") {
+        overlapFilter.categoryIds = { $in: categoryIds };
+    }
+
+    if (offerId) {
+        overlapFilter._id = { $ne: offerId };
+    }
+
+    const existingOffer = await Offer.exists(overlapFilter);
+
+    if (existingOffer) {
+        return {
+            success: false,
+            message: "An overlapping offer already exists."
+        }
+    }
+
+    return { success: true };
+}
+
+
+exports.createOffer = async ({
+    offerName, description, offerType, productIds, categoryIds, discountValue, maximumDiscount, startDate, endDate, isActive
+}) => {
+
+    const validationResult = await validateOffer({
+        offerName,
+        description,
+        offerType,
+        productIds,
+        categoryIds,
+        discountValue,
+        maximumDiscount,
+        startDate,
+        endDate,
+        isActive
+    });
+
+    if (!validationResult.success) {
+        return {
+            success: false,
+            message: validationResult.message
+        };
+    }
+
+    const { start, end } = validationResult;
+
+    await Offer.create({
+        offerName: offerName.trim(),
+        description: description.trim(),
+        offerType,
+        productIds,
+        categoryIds,
+        discountValue,
+        maximumDiscount,
+        startDate: start,
+        endDate: end,
+        isActive
+    });
+
+    return {
+        success: true
+    };
+}
+
+
+function isValidCalendarDate(value) {
+    if (typeof value !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+    }
+
+    const date = new Date(`${value}T00:00:00Z`);
+
+    return Number.isFinite(date.getTime()) &&
+        date.toISOString().slice(0, 10) === value;
+}
+
+
+async function validateOffer({
+    offerName, description, offerType, productIds, categoryIds, discountValue, maximumDiscount, startDate, endDate, isActive
+}, offerId = null) {
+
+    if (!offerName || !description || !offerType || !discountValue || !startDate || !endDate) {
+        return {
+            success: false,
+            message: "Please fill in all required fields."
+        }
+    }
+
+    if (typeof isActive !== "boolean") {
+        return {
+            success: false,
+            message: "Invalid offer activation status."
+        }
+    }
+
+    if (typeof offerName !== "string" || !offerName.trim()) {
+        return {
+            success: false,
+            message: "Offer name is required."
+        }
+    }
+
+    if (typeof description !== "string" || !description.trim()) {
+        return {
+            success: false,
+            message: "Description is required."
+        }
+    }
+
+    if (!["product", "category"].includes(offerType)) {
+        return {
+            success: false,
+            message: "Incorrect offer type."
+        }
+    }
+
+    if (!Array.isArray(productIds) || !Array.isArray(categoryIds)) {
+        return {
+            success: false,
+            message: "Product and category IDs must be arrays."
+        }
+    }
+
+    if (offerType === "product") {
+
+        if (productIds.length === 0) {
+            return {
+                success: false,
+                message: "Please select at least one product."
+            }
+        }
+
+        if (categoryIds.length !== 0) {
+            return {
+                success: false,
+                message: "Category IDs are not allowed for product offers."
+            }
+        }
+
+        const hasValidIds = productIds.every((id) => {
+            return mongoose.isObjectIdOrHexString(id);
+        });
+
+        if (!hasValidIds) {
+            return {
+                success: false,
+                message: "Contains invalid product IDs."
+            };
+        }
+
+        const stringIds = productIds.map(id => id.toString().toLowerCase());
+
+        const uniqueIds = new Set(stringIds);
+
+        if (uniqueIds.size !== productIds.length) {
+            return {
+                success: false,
+                message: "Contains duplicate product IDs."
+            };
+        }
+
+        const activeProductCount = await Product.countDocuments({
+            _id: {
+                $in: productIds
+            },
+            isActive: true
+        });
+
+        if (activeProductCount !== productIds.length) {
+            return {
+                success: false,
+                message: "One or more selected products do not exist or are inactive."
+            };
+        }
+    }
+
+    if (offerType === "category") {
+
+        if (categoryIds.length === 0) {
+            return {
+                success: false,
+                message: "Please select at least one category."
+            };
+        }
+
+        if (productIds.length !== 0) {
+            return {
+                success: false,
+                message: "Product IDs are not allowed for category offers."
+            };
+        }
+
+        const hasValidIds = categoryIds.every((id) => {
+            return mongoose.isObjectIdOrHexString(id);
+        });
+
+        if (!hasValidIds) {
+            return {
+                success: false,
+                message: "Contains invalid id(s)."
+            };
+        }
+
+        const stringIds = categoryIds.map(id => id.toString().toLowerCase());
+
+        const uniqueIds = new Set(stringIds);
+
+        if (uniqueIds.size !== categoryIds.length) {
+            return {
+                success: false,
+                message: "Contains duplicate category IDs."
+            };
+        }
+
+        const activeCategoryCount = await Category.countDocuments({
+            _id: {
+                $in: categoryIds
+            },
+            isActive: true
+        });
+
+        if (activeCategoryCount !== categoryIds.length) {
+            return {
+                success: false,
+                message: "One or more selected categories do not exist or are inactive."
+            };
+        }
+    }
+
+    if (maximumDiscount != null) {
+
+        if (!Number.isFinite(maximumDiscount) || maximumDiscount <= 0) {
+            return {
+                success: false,
+                message: "Invalid maximum discount amount."
+            };
+        }
+    }
+
+    if (!Number.isFinite(discountValue)
+        || discountValue <= 0
+        || discountValue >= 100) {
+        return {
+            success: false,
+            message: "invalid discount value."
+        };
+    }
+
+    if (!isValidCalendarDate(startDate) ||
+        !isValidCalendarDate(endDate)) {
+        return {
+            success: false,
+            message: "Invalid offer dates."
+        };
+    }
+
+    const now = new Date();
+    const start = new Date(`${startDate}T00:00:00+05:30`);
+    const end = new Date(`${endDate}T00:00:00+05:30`);
+
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+        return {
+            success: false,
+            message: "Invalid offer dates."
+        };
+    }
+
+    end.setTime(end.getTime() + 24 * 60 * 60 * 1000);
+
+    if (end <= now) {
+        return {
+            success: false,
+            message: "Offer end date must be in the future."
+        }
+    }
+
+    if (end <= start) {
+        return {
+            success: false,
+            message: "End date cannot be earlier than the start date."
+        };
+    }
+
+    if (isActive) {
+
+        const overlapValidation = await validateOfferOverlap({
+            offerType, productIds, categoryIds, start, end, offerId
+        });
+
+        if (!overlapValidation.success) {
+            return {
+                success: false,
+                message: overlapValidation.message
+            };
+        }
+    }
+
+    return {
+        success: true,
+        start,
+        end
+    };
+}
+
+
+exports.editOffer = async ({
+    offerName, description, offerType, productIds, categoryIds, discountValue, maximumDiscount, startDate, endDate, isActive
+}, offerId) => {
+
+    if (!mongoose.isObjectIdOrHexString(offerId)) {
+        return {
+            success: false,
+            message: "Invalid offer ID."
+        };
+    }
+
+    const offer = await Offer.findById(offerId);
+
+    if (!offer) {
+        return {
+            success: false,
+            message: "Offer not found."
+        };
+    }
+
+    const validationResult = await validateOffer({
+        offerName,
+        description,
+        offerType,
+        productIds,
+        categoryIds,
+        discountValue,
+        maximumDiscount,
+        startDate,
+        endDate,
+        isActive
+    }, offerId);
+
+    if (!validationResult.success) {
+        return {
+            success: false,
+            message: validationResult.message
+        };
+    }
+
+    const { start, end } = validationResult;
+
+    offer.offerName = offerName.trim();
+    offer.description = description.trim();
+    offer.offerType = offerType;
+    offer.productIds = productIds;
+    offer.categoryIds = categoryIds;
+    offer.discountValue = discountValue;
+    offer.maximumDiscount = maximumDiscount ?? undefined;
+    offer.startDate = start;
+    offer.endDate = end;
+    offer.isActive = isActive;
+
+    await offer.save();
+
+    return { success: true };
+}
+
+
+
+exports.toggleOfferStatus = async (offerId, isActive) => {
+
+    if (!mongoose.isObjectIdOrHexString(offerId)) {
+        return {
+            success: false,
+            message: "Invalid offer ID."
+        };
+    }
+
+    if (typeof isActive !== "boolean") {
+        return {
+            success: false,
+            message: "Invalid offer activation status."
+        }
+    }
+
+    const offer = await Offer.findById(offerId);
+
+    if (!offer) {
+        return {
+            success: false,
+            message: "Offer not found."
+        };
+    }
+
+    const {
+        startDate: start,
+        endDate: end,
+        productIds,
+        categoryIds,
+        offerType
+    } = offer;
+
+    const now = new Date();
+
+
+    if (isActive) {
+
+        if (end <= now) {
+            return {
+                success: false,
+                message: "Offer end date must be in the future."
+            }
+        }
+
+        if (end <= start) {
+            return {
+                success: false,
+                message: "End date cannot be earlier than the start date."
+            };
+        }
+
+        if (offerType === "product") {
+            const activeProductCount = await Product.countDocuments({
+                _id: {
+                    $in: productIds
+                },
+                isActive: true
+            });
+
+            if (activeProductCount !== productIds.length) {
+                return {
+                    success: false,
+                    message: "One or more selected products do not exist or are inactive."
+                };
+            }
+        }
+
+        if (offerType === "category") {
+            const activeCategoryCount = await Category.countDocuments({
+                _id: {
+                    $in: categoryIds
+                },
+                isActive: true
+            });
+
+            if (activeCategoryCount !== categoryIds.length) {
+                return {
+                    success: false,
+                    message: "One or more selected categories do not exist or are inactive."
+                };
+            }
+        }
+
+        const overlapValidation = await validateOfferOverlap({
+            offerType, productIds, categoryIds, start, end, offerId
+        });
+
+        if (!overlapValidation.success) {
+            return {
+                success: false,
+                message: overlapValidation.message
+            };
+        }
+    }
+
+    offer.isActive = isActive;
+
+    await offer.save();
+
+    return { success: true };
+}
+
+
+exports.deleteOffer = async (offerId) => {
+
+    if (!mongoose.isObjectIdOrHexString(offerId)) {
+        return {
+            success: false,
+            message: "Invalid offer ID."
+        };
+    }
+
+    const deletedOffer = await Offer.findByIdAndDelete(offerId);
+
+    if (!deletedOffer) {
+        return {
+            success: false,
+            message: "Offer not found."
+        };
+    }
+
+    return { success: true };
+}
+
+
+
+exports.searchOfferProducts = async (q, page) => {
+
+    const filter = { isActive: true };
+
+    if (typeof q !== "string") {
+        return {
+            success: false,
+            message: "Search query must be a string."
+        };
+    }
+
+    if (q.trim()) {
+
+        const searchTerm = q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+        filter.name = {
+            $regex: searchTerm,
+            $options: "i"
+        };
+    }
+
+    const requestedPage = Number(page);
+    const validPage = Number.isInteger(requestedPage) && requestedPage > 0
+        ? requestedPage : 1;
+
+    const limit = 10;
+    const totalProducts = await Product.countDocuments(filter);
+    const totalPages = Math.max(Math.ceil(totalProducts / limit), 1);
+    const currentPage = Math.min(validPage, totalPages);
+    const skip = (currentPage - 1) * limit;
+
+    const matchingProducts = await Product.find(filter).select("name")
+        .sort({ name: 1, _id: 1 })
+        .skip(skip).limit(limit);
+
+
+    return {
+        success: true,
+        products: matchingProducts,
+        pagination: {
+            currentPage,
+            totalPages,
+            total: totalProducts,
+            limit
+        }
+    };
 }

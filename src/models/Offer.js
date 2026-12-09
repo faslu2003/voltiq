@@ -4,58 +4,136 @@ const mongoose = require('mongoose');
 const offerSchema = new mongoose.Schema({
     offerName: {
         type: String,
+        trim: true,
         required: true
     },
     description: {
         type: String,
+        trim: true,
         required: true
     },
     offerType: {
         type: String,
         required: true,
-        enum: ["product", "category", "storewide"]
+        enum: ["product", "category"]
     },
-    productId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Product',
-        required: function() {
-            return this.offerType === "product";
+    productIds: {
+        type: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'Product'
+            }
+        ],
+        default: [],
+        validate: {
+            validator(value) {
+
+                if (!Array.isArray(value)) {
+                    return false;
+                }
+
+                if (this.offerType === "product" && value.length === 0) {
+                    return false;
+                }
+
+                if (this.offerType === "category" && value.length !== 0) {
+                    return false;
+                }
+
+                const hasValidIds = value.every((id) => {
+                    return mongoose.isObjectIdOrHexString(id);
+                });
+
+                if (!hasValidIds) {
+                    return false;
+                }
+
+                const ids = value.map(id => id.toString());
+
+                const uniqueIds = new Set(ids);
+
+                if (uniqueIds.size !== value.length) {
+                    return false;
+                }
+
+                return true;
+            },
+            message: "Product offers must contain unique, valid product IDs. Category offers must not contain product IDs."
         }
     },
-    categoryId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Category',
-        required: function() {
-            return this.offerType === "category";
+    categoryIds: {
+        type: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'Category',
+            }
+        ],
+        default: [],
+        validate: {
+            validator(value) {
+
+                if (!Array.isArray(value)) {
+                    return false;
+                }
+
+                if (this.offerType === "category" && value.length === 0) {
+                    return false;
+                }
+
+                if (this.offerType === "product" && value.length !== 0) {
+                    return false;
+                }
+
+                const hasValidIds = value.every((id) => {
+                    return mongoose.isObjectIdOrHexString(id);
+                });
+
+                if (!hasValidIds) {
+                    return false;
+                }
+
+                const ids = value.map(id => id.toString());
+
+                const uniqueIds = new Set(ids);
+
+                if (uniqueIds.size !== value.length) {
+                    return false;
+                }
+
+                return true;
+            },
+            message: "Category offers must contain unique, valid category IDs. Product offers must not contain category IDs."
         }
-    },
-    discountType: {
-        type: String,
-        required: true,
-        enum: ["flat", "percentage"]
     },
     discountValue: {
         type: Number,
+        required: true,
         validate: {
             validator(value) {
-                return value > 0
+                if (!Number.isFinite(value) || value <= 0) {
+                    return false;
+                }
+
+                return value < 100;
             },
-            message: "Minimum discount value should be greater than 0."
-        },
-        max: function() {
-            if (this.discountType === "percentage") {
-                return 100;
-            }
-        },
-        required: true
+            message: "Discount percentage must be greater than 0 and less than 100."
+        }
     },
     maximumDiscount: {
         type: Number,
         validate: {
             validator(value) {
-                return value > 0;
+                if (value == null) {
+                    return true;
+                }
+
+                if (!Number.isFinite(value) || value <= 0) {
+                    return false;
+                }
+
+                return true;
             },
-            message: "Maximum discount should be greater than 0."
+            message: "Maximum discount must be a positive number."
         }
     },
     startDate: {
@@ -74,12 +152,13 @@ const offerSchema = new mongoose.Schema({
     },
     isActive: {
         type: Boolean,
+        default: true,
         required: true
     }
 },
-{
-    timestamps: true
-}
+    {
+        timestamps: true
+    }
 );
 
 

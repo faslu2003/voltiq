@@ -1,0 +1,136 @@
+<!-- ================= ADD / EDIT OFFER MODAL ================= -->
+<div class="promo-modal-backdrop offer-modal-theme hidden" id="offerModalBackdrop" onclick="handleOfferModalBackdrop(event)">
+  <div class="promo-modal-dialog" role="dialog" aria-labelledby="offerModalTitle" aria-modal="true">
+    <div class="promo-modal-header">
+      <div>
+        <h2 class="promo-modal-title" id="offerModalTitle">Create New Offer</h2>
+        <p class="promo-modal-subtitle" id="offerModalSubtitle">Set promotional discounts for a product or category.</p>
+      </div>
+      <button type="button" class="promo-modal-close" onclick="closeOfferModal()" aria-label="Close modal">✕</button>
+    </div>
+
+    <form class="promo-modal-form" id="offerForm" onsubmit="submitOfferForm(event)">
+      <div class="promo-modal-body">
+        <div class="modal-form-error hidden" id="offerFormError"></div>
+        <input type="hidden" id="offerId" value="">
+
+      <div class="form-grid-2">
+        <div class="form-field-group">
+          <label for="offerName" class="field-label">Offer Name <span class="required-star">*</span></label>
+          <input type="text" id="offerName" name="offerName" class="field-input" placeholder="e.g. Diwali Tech Spark" required autocomplete="off">
+        </div>
+
+        <div class="form-field-group">
+          <label for="offerType" class="field-label">Offer Scope <span class="required-star">*</span></label>
+          <select id="offerType" name="offerType" class="field-select" onchange="handleOfferTypeChange()">
+            <option value="product">Product Offer</option>
+            <option value="category">Category Offer</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Conditional Target Selector -->
+      <div class="form-field-group" id="offerProductGroup">
+        <label for="offerProductId" class="field-label">Target Product <span class="required-star">*</span></label>
+        <select id="offerProductId" name="productId" class="field-select">
+          <option value="">Select a product...</option>
+          <% allProducts.forEach(function(prod) { %>
+            <option value="<%= prod._id %>"><%= prod.name %></option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="form-field-group hidden" id="offerCategoryGroup">
+        <label for="offerCategoryId" class="field-label">Target Category <span class="required-star">*</span></label>
+        <select id="offerCategoryId" name="categoryId" class="field-select">
+          <option value="">Select a category...</option>
+          <% allCategories.forEach(function(cat) { %>
+            <option value="<%= cat._id %>"><%= cat.categoryName %></option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="form-field-group">
+        <label for="offerDescription" class="field-label">Description <span class="required-star">*</span></label>
+        <textarea id="offerDescription" name="description" class="field-textarea"
+          placeholder="Describe the offer campaign details and terms..." required></textarea>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-field-group">
+          <label for="offerDiscountType" class="field-label">Discount Type <span class="required-star">*</span></label>
+          <select id="offerDiscountType" name="discountType" class="field-select" onchange="handleOfferDiscountTypeChange()">
+            <option value="percentage">Percentage (%)</option>
+            <option value="flat">Flat Amount (₹)</option>
+          </select>
+        </div>
+
+        <div class="form-field-group">
+          <label for="offerDiscountValue" class="field-label" id="offerDiscountValueLabel">Discount Value (%) <span class="required-star">*</span></label>
+          <input type="number" id="offerDiscountValue" name="discountValue" class="field-input" min="1" step="any" placeholder="e.g. 15" required>
+        </div>
+      </div>
+
+      <div class="form-field-group" id="offerMaxDiscountGroup">
+        <label for="offerMaxDiscount" class="field-label">Maximum Discount Cap (₹)</label>
+        <input type="number" id="offerMaxDiscount" name="maximumDiscount" class="field-input" min="1" step="any" placeholder="e.g. 5000">
+        <span class="field-hint">Optional upper cap when using percentage discount.</span>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-field-group">
+          <label for="offerStartDate" class="field-label">Start Date <span class="required-star">*</span></label>
+          <input type="date" id="offerStartDate" name="startDate" class="field-input" required>
+        </div>
+
+        <div class="form-field-group">
+          <label for="offerEndDate" class="field-label">End Date <span class="required-star">*</span></label>
+          <input type="date" id="offerEndDate" name="endDate" class="field-input" required>
+        </div>
+      </div>
+
+      <div class="visibility-toggle-card">
+        <div>
+          <span class="visibility-title">Active Status</span>
+          <span class="visibility-subtitle">Enable this promotional offer during its scheduled date range</span>
+        </div>
+        <label class="switch-toggle">
+          <input type="checkbox" id="offerIsActive" name="isActive" checked>
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+      </div>
+
+      <div class="promo-modal-actions">
+        <button type="button" class="btn-modal-cancel" onclick="closeOfferModal()">Cancel</button>
+        <button type="submit" class="btn-modal-save" id="btnSaveOffer">Create Offer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= DELETE OFFER MODAL ================= -->
+<div class="promo-modal-backdrop hidden" id="deleteOfferBackdrop" onclick="handleDeleteOfferBackdrop(event)">
+  <div class="promo-modal-dialog confirm-dialog" role="dialog" aria-labelledby="deleteOfferTitle" aria-modal="true">
+    <div class="confirm-danger-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+        <path d="M10 11v6"></path>
+        <path d="M14 11v6"></path>
+        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+      </svg>
+    </div>
+    <h2 class="promo-modal-title" id="deleteOfferTitle">Delete Offer?</h2>
+    <p class="promo-modal-subtitle" id="deleteOfferText" style="margin-top: 8px; line-height: 1.5;">
+      Are you sure you want to delete this promotional offer? Product prices will revert immediately.
+    </p>
+    <input type="hidden" id="deleteOfferId" value="">
+
+    <div class="promo-modal-actions">
+      <button type="button" class="btn-modal-cancel" onclick="closeDeleteOfferModal()">Cancel</button>
+      <button type="button" class="btn-modal-danger" id="btnConfirmDeleteOffer" onclick="confirmDeleteOffer()">Delete Offer</button>
+    </div>
+  </div>
+</div>

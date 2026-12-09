@@ -524,6 +524,242 @@ exports.updateRefundStatus = async (req, res) => {
 
 
 
+exports.getOffers = async (req, res) => {
+
+    try {
+        const {
+            search = "",
+            type = "all",
+            status = "all",
+            page = 1
+        } = req.query;
+
+        const result = await adminService.getOffers({
+            search,
+            type,
+            status,
+            page
+        });
+
+        const { offers, products, categories, pagination, cardData } = result;
+
+        return res.render('admin/offers', {
+            offers,
+            products,
+            categories,
+            pagination,
+            cardData,
+            search,
+            type,
+            status
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR)
+            .send("Unable to load offers.");
+    }
+}
+
+
+exports.createOffer = async (req, res) => {
+
+    try {
+        const {
+            offerName,
+            description,
+            offerType,
+            productIds,
+            categoryIds,
+            discountValue,
+            maximumDiscount,
+            startDate,
+            endDate,
+            isActive
+        } = req.body;
+
+        const result = await adminService.createOffer({
+            offerName,
+            description,
+            offerType,
+            productIds,
+            categoryIds,
+            discountValue,
+            maximumDiscount,
+            startDate,
+            endDate,
+            isActive
+        });
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.CREATED).json({
+            success: true,
+            message: "Offer created successfully."
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to create offer."
+        });
+    }
+}
+
+
+exports.editOffer = async (req, res) => {
+
+    try {
+        const { offerId } = req.params;
+
+        const {
+            offerName,
+            description,
+            offerType,
+            productIds,
+            categoryIds,
+            discountValue,
+            maximumDiscount,
+            startDate,
+            endDate,
+            isActive
+        } = req.body;
+
+        const result = await adminService.editOffer({
+            offerName,
+            description,
+            offerType,
+            productIds,
+            categoryIds,
+            discountValue,
+            maximumDiscount,
+            startDate,
+            endDate,
+            isActive
+        },
+            offerId
+        );
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.OK).json({
+            success: true,
+            message: "Offer updated successfully."
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to update offer."
+        });
+    }
+}
+
+
+exports.toggleOfferStatus = async (req, res) => {
+
+    try {
+        const { offerId, isActive } = req.body;
+
+        const result = await adminService.toggleOfferStatus(offerId, isActive);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.OK).json({
+            success: true,
+            message: "Updated offer status successfully."
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to update offer status."
+        });
+    }
+}
+
+
+exports.deleteOffer = async (req, res) => {
+
+    try {
+        const { offerId } = req.params;
+
+        const result = await adminService.deleteOffer(offerId);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.OK).json({
+            success: true,
+            message: "Offer deleted successfully."
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to delete offer."
+        });
+    }
+}
+
+
+
+exports.searchOfferProducts = async (req, res) => {
+
+    try {
+        const { q = "", page = 1 } = req.query;
+
+        const result = await adminService.searchOfferProducts(q, page);
+
+        const { products, pagination } = result;
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.OK).json({
+            success: true,
+            products,
+            pagination
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to retrieve products."
+        });
+    }
+}
+
+
+
 
 
 exports.logout = (req, res) => {
