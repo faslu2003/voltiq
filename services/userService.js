@@ -15,6 +15,8 @@ const WalletTransaction = require('../src/models/WalletTransaction');
 
 const razorpay = require('../config/razorpay');
 
+const { getBulkApplicableOffers, getBestOffer } = require('../utils/offerUtils');
+
 const addressService = require('./addressService');
 
 const bcrypt = require('bcrypt');
@@ -543,25 +545,9 @@ exports.getProducts = async (categoryId, search, sort, maxPrice, selectedBrands,
         };
     }
 
-    if (maxPrice) {
-        query.variants = {
-            $elemMatch: {
-                price: { $lte: maxPrice }
-            }
-        };
-    }
-
     let sortOption = {};
 
     switch (sort) {
-        case 'price-low': {
-            sortOption = { 'variants.0.price': 1 };
-            break;
-        }
-        case 'price-high': {
-            sortOption = { 'variants.0.price': -1 };
-            break;
-        }
         case 'a-z': {
             sortOption = { name: 1 };
             break;
@@ -579,29 +565,68 @@ exports.getProducts = async (categoryId, search, sort, maxPrice, selectedBrands,
         .populate({
             path: 'categoryId',
             match: { isActive: true }
-        });
+        }).lean();
 
     const activeProducts = products.filter(product => product.categoryId);
 
-    const totalProducts = activeProducts.length;
+    const productIds = activeProducts.map(product => product._id);
+
+    const categoryIds = activeProducts.map(product => product.categoryId._id.toString());
+    const uniqueCategoryIds = [...new Set(categoryIds)];
+
+    const { productOfferMap, categoryOfferMap } = await getBulkApplicableOffers(
+        productIds, uniqueCategoryIds
+    );
+
+    for (const product of activeProducts) {
+
+        const productOffer = productOfferMap.get(product._id.toString());
+        const categoryOffer = categoryOfferMap.get(product.categoryId._id.toString());
+
+        for (const variant of product.variants) {
+
+            const { bestOffer, discountAmount, finalPrice } = getBestOffer(variant.price, productOffer, categoryOffer);
+
+            variant.bestOffer = bestOffer;
+            variant.discountAmount = discountAmount;
+            variant.finalPrice = finalPrice;
+        }
+
+        const cheapestVariant = product.variants.reduce((cheapest, current) => {
+
+            return current.finalPrice < cheapest.finalPrice ? current : cheapest;
+
+        }, product.variants[0]);
+
+        product.displayVariant = cheapestVariant;
+    }
+
+    let filteredProducts = activeProducts;
+
+    if (maxPrice) {
+        filteredProducts = activeProducts.filter((product) => {
+
+            return product.displayVariant.finalPrice <= maxPrice;
+        });
+    }
+
+    if (sort === "price-low") {
+        filteredProducts.sort((a, b) => {
+            return a.displayVariant.finalPrice - b.displayVariant.finalPrice;
+        });
+    }
+    else if (sort === "price-high") {
+        filteredProducts.sort((a, b) => {
+            return b.displayVariant.finalPrice - a.displayVariant.finalPrice;
+        });
+    }
+
+    const totalProducts = filteredProducts.length;
     const totalPages = Math.ceil(totalProducts / limit);
     const currentPage = Math.min(page, Math.max(totalPages, 1));
     const skip = (currentPage - 1) * limit;
 
-    const paginatedProducts = activeProducts.slice(skip, skip + limit);
-
-    paginatedProducts.forEach(product => {
-        if (maxPrice !== null) {
-            const matchingVariant = product.variants.find(
-                variant => variant.price <= maxPrice
-            );
-
-            product.displayVariant = matchingVariant;
-        }
-        else {
-            product.displayVariant = product.variants[0];
-        }
-    });
+    const paginatedProducts = filteredProducts.slice(skip, skip + limit);
 
     const wishlist = await Wishlist.findOne({ userId });
 

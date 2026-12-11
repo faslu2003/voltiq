@@ -514,21 +514,52 @@ body {
 
 .product-footer {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  margin-top: 2px;
+  gap: 12px;
+}
+
+.price-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    min-width: 0;
 }
 
 .product-price {
   font-size: 18px;
   font-weight: 800;
   color: var(--primary-purple);
+  white-space: nowrap;
+}
+
+.original-price {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-decoration: line-through;
+    white-space: nowrap;
+}
+
+.offer-badge {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background-color: #ecfdf3;
+    color: #15803d;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .color-swatches {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .swatch-dot {

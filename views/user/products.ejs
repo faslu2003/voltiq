@@ -53,7 +53,9 @@
             d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l8.78-8.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z">
           </path>
         </svg>
-        <span class="count-badge"><%= wishlistLength %></span>
+        <span class="count-badge">
+          <%= wishlistLength %>
+        </span>
       </a>
       <a href="/cart" class="icon-btn" aria-label="Shopping Cart">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -62,7 +64,9 @@
           <circle cx="20" cy="21" r="1"></circle>
           <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
         </svg>
-        <span class="count-badge"><%= cartLength > 0 ? cartLength : 0 %></span>
+        <span class="count-badge">
+          <%= cartLength> 0 ? cartLength : 0 %>
+        </span>
       </a>
     </div>
   </header>
@@ -171,8 +175,12 @@
 
         <!-- Category Heading Group -->
         <div class="category-heading-group">
-          <h1><%= selectedCategory.categoryName %></h1>
-          <p><%= selectedCategory.description %></p>
+          <h1>
+            <%= selectedCategory.categoryName %>
+          </h1>
+          <p>
+            <%= selectedCategory.description %>
+          </p>
         </div>
 
         <% const colorMap={ black: '#1F2937' , obsidian: '#474545' , white: '#FFFFFF' , purple: '#A78BFA' ,
@@ -212,7 +220,31 @@
                         <%= product.name %>
                       </h3>
                       <div class="product-footer">
-                        <span class="product-price">₹<%= displayVariant.price.toLocaleString('en-IN') %></span>
+
+                        <div class="price-group">
+
+                          <span class="product-price">
+                            ₹<%= displayVariant.finalPrice.toLocaleString('en-IN') %>
+                          </span>
+
+                          <% if (displayVariant.discountAmount> 0) { %>
+
+                            <% const discountPercentage = Math.floor((displayVariant.discountAmount / displayVariant.price) * 100); %>
+
+                              <span class="original-price">
+                                ₹<%= displayVariant.price.toLocaleString('en-IN') %>
+                              </span>
+
+                              <span class="offer-badge">
+                                <%= discountPercentage > 0
+                                  ? `${discountPercentage}% OFF`
+                                  : `₹${displayVariant.discountAmount} OFF` %>
+                              </span>
+
+                          <% } %>
+
+                        </div>
+
                         <div class="color-swatches">
 
                           <% const displayedColors=new Set(); product.variants.forEach((variant)=> {
@@ -238,15 +270,25 @@
           </div>
 
 
-          <% const paginationParams=new URLSearchParams(); if (search) { paginationParams.set('search', search); } if
+          <% const paginationParams = new URLSearchParams(); if (search) { paginationParams.set('search', search); } if
             (sort) { paginationParams.set('sort', sort); } if (maxPrice) { paginationParams.set('maxPrice', maxPrice); }
             selectedBrands.forEach(brandId=> {
             paginationParams.append('brands', brandId);
             });
-            %>
+          %>
+
+          <% function getPageUrl(pageNumber) {
+
+            const params = new URLSearchParams(paginationParams);
+
+            params.set('page', pageNumber);
+
+            return `?${params.toString()}`;
+          } %>
+
             <div class="pagination-wrapper">
               <% if (currentPage> 1) { %>
-                <a href="?page=<%= currentPage - 1 %>" class="page-btn">
+                <a href="<%= getPageUrl(currentPage - 1) %>" class="page-btn">
                   &lt;
                 </a>
                 <% } else { %>
@@ -255,13 +297,13 @@
                   </span>
                   <% } %>
                     <% for (let i=1; i <=totalPages; i++) { %>
-                      <a href="?page=<%= i %>" class="page-btn <%= currentPage === i ? 'active' : '' %>">
+                      <a href="<%= getPageUrl(i) %>" class="page-btn <%= currentPage === i ? 'active' : '' %>">
                         <%= i %>
                       </a>
                       <% } %>
 
                         <% if (currentPage < totalPages) { %>
-                          <a href="?page=<%= currentPage + 1 %>" class="page-btn">
+                          <a href="<%= getPageUrl(currentPage + 1) %>" class="page-btn">
                             &gt;
                           </a>
                           <% } else { %>
@@ -315,6 +357,8 @@
           url.searchParams.delete('search');
         }
 
+        url.searchParams.set('page', '1');
+
         window.location.href = url.toString();
       }
     });
@@ -325,6 +369,8 @@
 
       const url = new URL(window.location.href);
       url.searchParams.delete('search');
+
+      url.searchParams.set('page', '1');
 
       window.location.href = url.toString();
     });
@@ -393,6 +439,8 @@
 
       url.searchParams.set('sort', sort);
 
+      url.searchParams.set('page', '1');
+
       window.location.href = url.toString();
     });
   </script>
@@ -414,6 +462,8 @@
       const url = new URL(window.location.href);
 
       url.searchParams.set('maxPrice', priceSlider.value);
+
+      url.searchParams.set('page', '1');
 
       window.location.href = url.toString();
     });
@@ -441,6 +491,8 @@
         selectedBrands.forEach(brandId => {
           url.searchParams.append('brands', brandId);
         });
+
+        url.searchParams.set('page', '1');
 
         window.location.href = url.toString();
       });

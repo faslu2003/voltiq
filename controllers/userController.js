@@ -739,6 +739,7 @@ exports.getProducts = async (req, res) => {
     }
 }
 
+
 exports.getProductDetails = async (req, res) => {
 
     try {
