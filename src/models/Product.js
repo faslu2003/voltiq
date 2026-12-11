@@ -12,6 +12,7 @@ const variantSchema = new mongoose.Schema({
     // },
     storage: {
         type: String,
+        uppercase: true,
         required: true
     },
     price: {

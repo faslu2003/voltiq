@@ -15,7 +15,7 @@ const WalletTransaction = require('../src/models/WalletTransaction');
 
 const razorpay = require('../config/razorpay');
 
-const { getBulkApplicableOffers, getBestOffer } = require('../utils/offerUtils');
+const { getBulkApplicableOffers, getBestOffer, getApplicableOffers } = require('../utils/offerUtils');
 
 const addressService = require('./addressService');
 
@@ -567,7 +567,12 @@ exports.getProducts = async (categoryId, search, sort, maxPrice, selectedBrands,
             match: { isActive: true }
         }).lean();
 
-    const activeProducts = products.filter(product => product.categoryId);
+    const activeProducts = products.filter((product) => {
+
+        const hasActiveVariant = product.variants.some(variant => variant.isActive);
+
+        return product.categoryId && hasActiveVariant;
+    });
 
     const productIds = activeProducts.map(product => product._id);
 
@@ -592,11 +597,13 @@ exports.getProducts = async (categoryId, search, sort, maxPrice, selectedBrands,
             variant.finalPrice = finalPrice;
         }
 
-        const cheapestVariant = product.variants.reduce((cheapest, current) => {
+        const activeVariants = product.variants.filter(variant => variant.isActive);
+
+        const cheapestVariant = activeVariants.reduce((cheapest, current) => {
 
             return current.finalPrice < cheapest.finalPrice ? current : cheapest;
 
-        }, product.variants[0]);
+        }, activeVariants[0]);
 
         product.displayVariant = cheapestVariant;
     }
@@ -642,9 +649,9 @@ exports.getProducts = async (categoryId, search, sort, maxPrice, selectedBrands,
 }
 
 
-exports.getProductDetails = async (productId) => {
+exports.getProductDetails = async (productId, variantId) => {
 
-    const product = await Product.findById(productId);
+    const product = await Product.findById(productId).lean();
 
     if (!product) {
         return {
@@ -653,9 +660,42 @@ exports.getProductDetails = async (productId) => {
         }
     }
 
+    const categoryId = product.categoryId;
+
+    const { productOffer, categoryOffer } = await getApplicableOffers(product._id, categoryId);
+
+    for (const variant of product.variants) {
+
+        const { bestOffer, discountAmount, finalPrice } = getBestOffer(variant.price, productOffer, categoryOffer);
+
+        variant.bestOffer = bestOffer;
+        variant.discountAmount = discountAmount;
+        variant.finalPrice = finalPrice;
+    }
+
+    const activeVariants = product.variants.filter(variant => variant.isActive);
+
+    let selectedVariant;
+
+    if (variantId) {
+        selectedVariant = activeVariants.find((variant) => {
+            return variantId.toString() === variant._id.toString();
+        });
+    }
+
+    if (!selectedVariant && activeVariants.length > 0) {
+
+        selectedVariant = activeVariants.reduce((cheapest, current) => {
+
+            return current.finalPrice < cheapest.finalPrice ? current : cheapest;
+
+        }, activeVariants[0]);
+    }
+
+    if (!selectedVariant) selectedVariant = product.variants[0];
+
     const brandId = product.brandId;
 
-    const categoryId = product.categoryId;
     const category = await Category.findOne({ _id: categoryId });
 
     let categoryName = '';
@@ -666,6 +706,7 @@ exports.getProductDetails = async (productId) => {
     return {
         success: true,
         product,
+        selectedVariant,
         ecosystemProducts,
         categoryId,
         categoryName
@@ -1858,9 +1899,9 @@ exports.verifyPayment = async (paymentData) => {
     }
 
     const expectedSignature = crypto
-    .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-    .update(`${order.payment.razorpayOrderId}|${razorpay_payment_id}`)
-    .digest('hex');
+        .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+        .update(`${order.payment.razorpayOrderId}|${razorpay_payment_id}`)
+        .digest('hex');
 
     if (typeof razorpay_signature !== "string"
         || !/^[a-fA-F0-9]{64}$/.test(razorpay_signature)

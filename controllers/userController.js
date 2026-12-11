@@ -743,26 +743,23 @@ exports.getProducts = async (req, res) => {
 exports.getProductDetails = async (req, res) => {
 
     try {
-        const productId = req.params.productId;
+        const { productId } = req.params;
+        const { variantId } = req.query;
 
-        const result = await userService.getProductDetails(productId);
+        const result = await userService.getProductDetails(productId, variantId);
 
         if (!result.success) {
             req.session.error = result.message;
             return res.redirect('/products');
         }
 
-        const product = result.product;
-        const ecosystemProducts = result.ecosystemProducts;
-
-        const categoryId = result.categoryId;
-        const categoryName = result.categoryName;
+        const { product, selectedVariant, ecosystemProducts, categoryId, categoryName } = result;
 
         const userId = req.session.user.id;
         const cartLength = await userService.cartLength(userId);
         const wishlistLength = await userService.wishlistLength(userId);
 
-        return res.render('user/product-details', { product, ecosystemProducts, categoryId, categoryName, cartLength, wishlistLength });
+        return res.render('user/product-details', { product, selectedVariant, ecosystemProducts, categoryId, categoryName, cartLength, wishlistLength });
     }
     catch (err) {
         console.log(err);

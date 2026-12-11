@@ -198,8 +198,7 @@
 
                 <% const displayVariant=product.displayVariant; %>
 
-                  <!-- Card 1: iPhone 17 Pro Max -->
-                  <a href="/products/details/<%= product._id %>" class="product-card">
+                  <a href="/products/details/<%= product._id %>?variantId=<%= displayVariant._id %>" class="product-card">
                     <div class="product-image-box">
                       <!-- <span class="product-badge bestseller">Best Seller</span> -->
                       <button type="button"
