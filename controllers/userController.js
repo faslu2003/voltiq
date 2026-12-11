@@ -897,7 +897,13 @@ exports.addToCart = async (req, res) => {
 
         return res.json(result);
     }
-    catch (err) { }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Something went wrong. Please try again."
+        });
+    }
 }
 
 
@@ -911,7 +917,13 @@ exports.updateCart = async (req, res) => {
 
         return res.json(result);
     }
-    catch (err) { }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Something went wrong. Please try again."
+        });
+    }
 }
 
 

@@ -87,9 +87,9 @@
 
             <% cartItems.forEach((item)=> { %>
 
-              <div class="cart-item-card <%= !item.variant.isActive ? 'unavailable' : '' %>"
-                data-price="<%= item.variant.price %>" data-variant-id="<%= item.variant._id %>"
-                data-active="<%= item.variant.isActive %>">
+              <div class="cart-item-card <%= !item.isActive ? 'unavailable' : '' %>"
+                data-price="<%= item.variant.finalPrice %>" data-discount="<%= item.variant.discountAmount %>" data-variant-id="<%= item.variant._id %>"
+                data-active="<%= item.isActive %>">
                 <div class="item-thumb-box">
                   <img src="<%= item.variant.imgUrls[0] %>" alt="<%= item.product.name %>">
                 </div>
@@ -105,8 +105,22 @@
                       </p>
                     </div>
 
-                <% if (item.variant.isActive) { %>
-                  <span class="item-price">₹<%= item.variant.price.toLocaleString('en-IN') %></span>
+                <% if (item.isActive) { %>
+                  <div class="item-price-group">
+                    <span class="item-price">₹<%= item.variant.finalPrice.toLocaleString('en-IN') %></span>
+                    <% if (item.variant.discountAmount > 0) { %>
+                      <% const discountPercentage = Math.floor(
+                        (item.variant.discountAmount / item.variant.price) * 100
+                      ); %>
+                      <div class="item-discount-row">
+                        <span class="item-original-price">₹<%= item.variant.price.toLocaleString('en-IN') %></span>
+                        <span class="item-discount-badge"><%= discountPercentage > 0
+                        ? `${discountPercentage}% OFF`
+                        : `₹${item.variant.discountAmount.toLocaleString('en-IN')} OFF` %>
+                        </span>
+                      </div>
+                    <% } %>
+                  </div>
                 <% } else { %>
                   <span class="item-unavailable">Unavailable</span>
                 <% } %>
@@ -114,11 +128,11 @@
 
               <div class="item-controls-row">
                 <div class="qty-pill">
-                  <button type="button" class="qty-btn" <%= !item.variant.isActive ? 'disabled' : '' %> onclick="updateQty(this, -1)">-</button>
+                  <button type="button" class="qty-btn" <%= !item.isActive ? 'disabled' : '' %> onclick="updateQty(this, -1)">-</button>
                   <span class="qty-val">
                     <%= item.quantity %>
                   </span>
-                  <button type="button" class="qty-btn" <%= !item.variant.isActive ? 'disabled' : '' %> onclick="updateQty(this, 1)">+</button>
+                  <button type="button" class="qty-btn" <%= !item.isActive ? 'disabled' : '' %> onclick="updateQty(this, 1)">+</button>
                 </div>
 
                     <button type="button" class="btn-remove-item" onclick="removeCartItem(this)">
@@ -140,7 +154,8 @@
           <!-- RIGHT COLUMN: ORDER SUMMARY + ASSISTANCE -->
           <div class="cart-summary-column">
 
-            <% let totalPrice=0; %>
+            <% let totalPrice = 0; %>
+            <% totalOfferSavings = 0; %>
 
               <!-- Order Summary Card -->
               <div class="summary-card">
@@ -159,7 +174,8 @@
                         <span class="amount">₹<%= (item.variant.price * item.quantity).toLocaleString('en-IN') %></span>
                       </div>
 
-                      <% totalPrice +=item.variant.price * item.quantity %>
+                      <% totalPrice += item.variant.finalPrice * item.quantity %>
+                      <% totalOfferSavings += item.variant.discountAmount * item.quantity %>
 
                         <% } %>
 
@@ -167,13 +183,16 @@
 
                 </div>
 
+                <div class="summary-offer-savings" id="offerSavingsRow" style="<%= totalOfferSavings === 0 ? 'display: none' : '' %>">
+                  <span>Offer Savings</span>
+                  <span id="totalOfferSavings">-₹<%= totalOfferSavings.toLocaleString('en-IN') %></span>
+                </div>
+
                 <div class="summary-divider"></div>
 
                 <div class="summary-total-row">
                   <span class="summary-total-label">Total</span>
-
-                  <span class="summary-total-amount" id="cartTotalAmount">₹<%= totalPrice.toLocaleString('en-IN') %>
-                      </span>
+                  <span class="summary-total-amount" id="cartTotalAmount">₹<%= totalPrice.toLocaleString('en-IN') %></span>
                 </div>
 
                 <a href="/checkout" class="btn-checkout" style="text-decoration: none;">
@@ -321,9 +340,9 @@
   <script>
     async function updateQty(btn, change) {
       const qtySpan = btn.parentElement.querySelector('.qty-val');
-      let currentVal = parseInt(qtySpan.textContent);
-      currentVal += change;
-      if (currentVal < 1) currentVal = 1;
+      const prevQuantity = parseInt(qtySpan.textContent);
+      const currentVal = prevQuantity + change;
+      if (currentVal < 1) return;
       qtySpan.textContent = currentVal;
 
       const itemCard = btn.closest('.cart-item-card');
@@ -343,7 +362,7 @@
       const data = await result.json();
 
       if (!data.success) {
-        qtySpan.textContent = currentVal - change;
+        qtySpan.textContent = prevQuantity;
 
         const toast = document.getElementById('toast');
         toast.textContent = data.message;
@@ -365,8 +384,12 @@
 
       summaryText.textContent = `${productName} (x${currentVal})`;
 
-      const price = parseInt(itemCard.dataset.price);
-      const totalPrice = price * currentVal;
+      const discountedPrice = Number(itemCard.dataset.price);
+      const discountAmount = Number(itemCard.dataset.discount);
+
+      const originalPrice = discountedPrice + discountAmount;
+
+      const totalPrice = originalPrice * currentVal;
 
       const summaryPrice = summaryItem.querySelector('.amount');
       summaryPrice.textContent = `₹${totalPrice.toLocaleString('en-IN')}`;
@@ -409,7 +432,7 @@
       itemToRemove.style.transform = 'translateY(-10px)';
 
       const removedItem = document.querySelector(`.summary-line-item[data-variant-id="${variantId}"]`);
-      removedItem.remove();
+      removedItem?.remove();
 
       setTimeout(() => {
         itemToRemove.remove();
@@ -422,12 +445,24 @@
     function recalculateCart() {
       const cards = document.querySelectorAll('.cart-item-card');
       let total = 0;
+      let totalOfferSavings = 0;
+
       cards.forEach(card => {
         if (card.dataset.active === "false") return;
+
         const price = parseInt(card.getAttribute('data-price'));
         const qty = parseInt(card.querySelector('.qty-val').textContent);
+
+        const discountAmount = Number(card.dataset.discount);
+
         total += (price * qty);
+        totalOfferSavings += (discountAmount * qty);
       });
+
+      document.getElementById("totalOfferSavings").textContent = `-₹${totalOfferSavings.toLocaleString('en-IN')}`;
+
+      const offerSavingsRow = document.getElementById("offerSavingsRow");
+      offerSavingsRow.style.display = totalOfferSavings === 0 ? "none" : "";
 
       document.getElementById('cartTotalAmount').textContent = '₹' + total.toLocaleString('en-IN');
     }
