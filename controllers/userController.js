@@ -1081,7 +1081,7 @@ exports.postCheckout = async (req, res) => {
             });
         }
 
-        const { orderItems, subtotal } = cartResult;
+        const { orderItems, subtotal, totalOfferSavings } = cartResult;
 
         if (!paymentMethod) {
             return res.status(STATUS_CODES.BAD_REQUEST).json({
@@ -1154,6 +1154,7 @@ exports.postCheckout = async (req, res) => {
             userId,
             orderItems,
             subtotal,
+            totalOfferSavings,
             shippingAddress,
             shippingCharge,
             codCharge,

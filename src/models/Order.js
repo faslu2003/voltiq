@@ -81,6 +81,15 @@ const orderItemsSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    originalPrice: {
+        type: Number,
+        min: 0
+    },
+    offerDiscount: {
+        type: Number,
+        min: 0,
+        default: 0
+    },
     orderedPrice: {
         type: Number,
         min: 0,
@@ -188,6 +197,11 @@ const orderSchema = new mongoose.Schema({
         type: Number,
         min: 0,
         required: true
+    },
+    totalOfferSavings: {
+        type: Number,
+        min: 0,
+        default: 0
     },
     shippingCharge: {
         type: Number

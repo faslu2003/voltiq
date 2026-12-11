@@ -306,8 +306,12 @@ body {
 }
 
 .product-price-container {
-  text-align: right;
-  flex-shrink: 0;
+    text-align: right;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
 }
 
 .product-price-text {
@@ -315,6 +319,12 @@ body {
   font-weight: 700;
   color: var(--primary-purple);
   white-space: nowrap;
+}
+
+.original-price {
+    font-size: 13px;
+    color: #9CA3AF;
+    text-decoration: line-through;
 }
 
 /* Action Buttons Row */

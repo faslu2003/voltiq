@@ -90,7 +90,7 @@
                   <%= order.estimatedDelivery %>
                 </span>
               </div>
-            <% } %>
+              <% } %>
 
           </div>
 
@@ -118,6 +118,9 @@
                 </div>
                 <div class="product-price-container">
                   <span class="product-price-text">₹<%= item.orderedPrice.toLocaleString('en-IN') %></span>
+                  <% if (item.offerDiscount> 0) { %>
+                    <span class="original-price">₹<%= item.originalPrice.toLocaleString('en-IN') %></span>
+                    <% } %>
                 </div>
               </div>
               <% }); %>
@@ -173,33 +176,44 @@
             <!-- Subtotal -->
             <div class="summary-calc-row">
               <span class="calc-label">Subtotal</span>
-              <span class="calc-value">₹<%= order.subtotal.toLocaleString('en-IN') %></span>
+              <span class="calc-value">₹<%= (order.subtotal + (order.totalOfferSavings ?? 0)).toLocaleString('en-IN') %>
+                  </span>
             </div>
 
-            <!-- Shipping -->
-            <div class="summary-calc-row">
-              <span class="calc-label">Shipping</span>
-              <span class="calc-value free-shipping">
-                <%= order.shippingCharge> 0 ? '₹' + order.shippingCharge.toLocaleString('en-IN') : 'FREE' %>
-              </span>
-            </div>
-
-            <!-- Other Charges -->
-            <% if (order.codCharge) { %>
+            <% if (order.totalOfferSavings> 0) { %>
               <div class="summary-calc-row">
-                <span class="calc-label">COD</span>
-                <span class="calc-value">₹<%= order.codCharge %>
-                    </span>
+                <span class="calc-label">Offer Savings</span>
+                <span class="calc-value discount-val">
+                  -₹<%= order.totalOfferSavings.toLocaleString('en-IN') %>
+                </span>
               </div>
-              <% } %>
+            <% } %>
 
-                <!-- Discount (if applicable) -->
-                <% if (order.discountAmount && order.discountAmount> 0) { %>
+                <!-- Shipping -->
+                <div class="summary-calc-row">
+                  <span class="calc-label">Shipping</span>
+                  <span class="calc-value free-shipping">
+                    <%= order.shippingCharge> 0 ? '₹' + order.shippingCharge.toLocaleString('en-IN') : 'FREE' %>
+                  </span>
+                </div>
+
+                <!-- Other Charges -->
+                <% if (order.codCharge) { %>
                   <div class="summary-calc-row">
-                    <span class="calc-label">Discount</span>
-                    <span class="calc-value discount-val">-₹<%= order.discountAmount.toLocaleString('en-IN') %></span>
+                    <span class="calc-label">COD</span>
+                    <span class="calc-value">₹<%= order.codCharge %>
+                    </span>
                   </div>
                   <% } %>
+
+                    <!-- Discount (if applicable) -->
+                    <% if (order.discountAmount && order.discountAmount> 0) { %>
+                      <div class="summary-calc-row">
+                        <span class="calc-label">Coupon Discount</span>
+                        <span class="calc-value discount-val">-₹<%= order.discountAmount.toLocaleString('en-IN') %>
+                            </span>
+                      </div>
+                      <% } %>
           </div>
 
           <hr class="summary-card-divider">

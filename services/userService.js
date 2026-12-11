@@ -888,8 +888,8 @@ exports.getCart = async (userId) => {
     const products = await Product.find({
         "variants._id": { $in: variantIds }
     })
-    .populate("categoryId")
-    .lean();
+        .populate("categoryId")
+        .lean();
 
     const variantMap = new Map();
 
@@ -897,14 +897,14 @@ exports.getCart = async (userId) => {
 
         for (const variant of product.variants) {
 
-            variantMap.set(variant._id.toString(), { product, variant});
+            variantMap.set(variant._id.toString(), { product, variant });
         }
     }
 
     const productIds = products.map(product => product._id);
 
     const categoryIds = products.map(product => product.categoryId?._id.toString())
-    .filter(id => id !== undefined);
+        .filter(id => id !== undefined);
     const uniqueCategoryIds = [...new Set(categoryIds)];
 
     const { productOfferMap, categoryOfferMap } = await getBulkApplicableOffers(productIds, uniqueCategoryIds);
@@ -1071,7 +1071,7 @@ exports.updateCart = async (userId, variantId, quantity) => {
     }
 
     const product = await Product.findOne({ "variants._id": variantId })
-    .populate("categoryId");
+        .populate("categoryId");
 
     if (!product) {
         return {
@@ -1155,64 +1155,32 @@ exports.getCheckout = async (userId) => {
 
     const addresses = await Address.find({ userId }).sort({ isDefault: -1 });
 
-    const cart = await Cart.findOne({ userId });
+    const result = await exports.getCart(userId);
+    const { cartItems } = result;
 
-    if (!cart) {
+    if (cartItems.length === 0) {
         return {
             success: false,
             message: "There are no items in your cart."
-        }
+        };
     }
 
-    const items = cart.items;
+    const hasInactiveItems = cartItems.some(item => !item.isActive);
 
-    let validCartItems = [];
-
-    for (let item of items) {
-        const product = await Product.findOne({ "variants._id": item.variantId });
-
-        if (!product) continue;
-
-        const variant = product.variants.find((variant) => {
-            return variant._id.toString() === item.variantId.toString();
-        });
-
-        if (!variant) continue;
-
-        if (!variant.isActive) {
-            return {
-                success: false,
-                message: "Please remove the unavailable product(s) to continue."
-            }
-        }
-
-        if (product.isActive && variant.stock >= item.quantity) {
-            validCartItems.push(item);
-        }
-    }
-
-    if (validCartItems.length === 0) {
+    if (hasInactiveItems) {
         return {
             success: false,
-            message: "The item(s) in your cart is currently unavailable."
-        }
+            message: "One or more products are unavailable. Please remove them to continue."
+        };
     }
 
-    const cartItems = [];
+    const hasInsufficientStock = cartItems.some(item => item.quantity > item.variant.stock);
 
-    for (let item of validCartItems) {
-        const product = await Product.findOne({ "variants._id": item.variantId });
-        if (!product) continue;
-
-        const variant = product.variants.find((variant) => {
-            return variant._id.toString() === item.variantId.toString();
-        });
-
-        cartItems.push({
-            product,
-            variant,
-            quantity: item.quantity
-        });
+    if (hasInsufficientStock) {
+        return {
+            success: false,
+            message: "One or more items exceed the available stock. Please update your cart."
+        };
     }
 
     const coupons = await Coupon.find({ isActive: true });
@@ -1290,29 +1258,36 @@ exports.applyCoupon = async (coupon, userId) => {
 
     let subtotal = 0;
 
-    const cart = await Cart.findOne({ userId });
+    const result = await exports.getCart(userId);
+    const { cartItems } = result;
 
-    if (!cart) {
+    if (cartItems.length === 0) {
         return {
             success: false,
-            message: "Cart not found."
-        }
+            message: "There are no items in your cart."
+        };
     }
 
-    const cartItems = cart.items;
+    const hasInactiveItems = cartItems.some(item => !item.isActive);
+
+    if (hasInactiveItems) {
+        return {
+            success: false,
+            message: "One or more products are unavailable. Please remove them to continue."
+        };
+    }
+
+    const hasInsufficientStock = cartItems.some(item => item.quantity > item.variant.stock);
+
+    if (hasInsufficientStock) {
+        return {
+            success: false,
+            message: "One or more items exceed the available stock. Please update your cart."
+        };
+    }
 
     for (let item of cartItems) {
-        const product = await Product.findOne({ "variants._id": item.variantId });
-
-        if (!product) continue;
-
-        const variant = product.variants.find((variant) => {
-            return variant._id.toString() === item.variantId.toString();
-        });
-
-        if (!variant) continue;
-
-        subtotal += item.quantity * variant.price;
+        subtotal += item.variant.finalPrice * item.quantity;
     }
 
     if (subtotal < coupon.minimumPurchase) {
@@ -1332,6 +1307,7 @@ exports.applyCoupon = async (coupon, userId) => {
         discountAmount = coupon.discountValue;
     }
 
+    discountAmount = Math.min(discountAmount, subtotal);
 
     return {
         success: true,
@@ -1370,32 +1346,50 @@ exports.validateAddress = async (addressId, userId) => {
 
 exports.validateCartItems = async (userId) => {
 
-    const cart = await Cart.findOne({ userId });
+    const result = await exports.getCart(userId);
+    const { cartItems } = result;
 
-    if (!cart) {
+    if (cartItems.length === 0) {
         return {
             success: false,
             message: "There are no items in your cart."
-        }
+        };
+    }
+
+    const hasInactiveItems = cartItems.some(item => !item.isActive);
+    if (hasInactiveItems) {
+        return {
+            success: false,
+            message: "One or more products are unavailable. Please remove them to continue."
+        };
+    }
+
+    const hasInsufficientStock = cartItems.some(item => item.quantity > item.variant.stock);
+    if (hasInsufficientStock) {
+        return {
+            success: false,
+            message: "One or more items exceed the available stock. Please update your cart."
+        };
+    }
+
+    const hasInvalidQty = cartItems.some((item) => {
+        return !Number.isInteger(item.quantity) || item.quantity <= 0;
+    });
+    if (hasInvalidQty) {
+        return {
+            success: false,
+            message: "Invalid quantity."
+        };
     }
 
     let orderItems = [];
+
     let subtotal = 0;
+    let totalOfferSavings = 0;
 
-    for (let item of cart.items) {
-        const product = await Product.findOne({ "variants._id": item.variantId });
+    for (let item of cartItems) {
 
-        if (!product) continue;
-
-        const variant = product.variants.find((variant) => {
-            return variant._id.toString() === item.variantId.toString();
-        });
-
-        if (!variant) continue;
-
-        if (!product.isActive || variant.stock < item.quantity) {
-            continue;
-        }
+        const { product, variant } = item;
 
         orderItems.push({
             productId: product._id,
@@ -1405,23 +1399,20 @@ exports.validateCartItems = async (userId) => {
             storage: variant.storage,
             quantity: item.quantity,
             imgUrl: variant.imgUrls[0],
-            orderedPrice: variant.price
+            originalPrice: variant.price,
+            offerDiscount: variant.discountAmount,
+            orderedPrice: variant.finalPrice,
         });
 
-        subtotal += variant.price * item.quantity;
-    }
-
-    if (orderItems.length === 0) {
-        return {
-            success: false,
-            message: "The items in your cart are currently unavailable."
-        }
+        subtotal += variant.finalPrice * item.quantity;
+        totalOfferSavings += variant.discountAmount * item.quantity;
     }
 
     return {
         success: true,
         orderItems,
-        subtotal
+        subtotal,
+        totalOfferSavings
     };
 }
 
@@ -1811,7 +1802,7 @@ exports.placeOrder = async (orderData) => {
 
 createOrder = async (orderData, session) => {
 
-    const { userId, orderItems, subtotal, shippingAddress, shippingCharge, codCharge, discountAmount, totalPrice, paymentMethod, couponId, razorpayOrderId } = orderData;
+    const { userId, orderItems, subtotal, totalOfferSavings, shippingAddress, shippingCharge, codCharge, discountAmount, totalPrice, paymentMethod, couponId, razorpayOrderId } = orderData;
 
     const [order] = await Order.create(
         [{
@@ -1819,6 +1810,7 @@ createOrder = async (orderData, session) => {
             userId,
             orderItems,
             subtotal,
+            totalOfferSavings,
             shippingCharge,
             codCharge,
             couponId,

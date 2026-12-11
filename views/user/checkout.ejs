@@ -264,6 +264,7 @@
             <% if (typeof cartItems !=='undefined' && cartItems.length> 0) { %>
               <% cartItems.forEach((item)=> { %>
                 <div class="summary-product-item" data-price="<%= item.variant.price %>"
+                  data-discount="<%= item.variant.discountAmount %>"
                   data-qty="<%= item.quantity %>">
                   <div class="product-thumb-box">
                     <img
@@ -327,6 +328,11 @@
               <span class="calc-val" id="summarySubtotalText">
                 ₹<%= typeof subtotal !=='undefined' ? subtotal.toLocaleString('en-IN') : '2,09,800' %>
               </span>
+            </div>
+
+            <div class="summary-calc-row discount-row hidden" id="summaryOfferSavingsRow">
+              <span>Offer Savings</span>
+              <span class="calc-val discount-val" id="summaryOfferSavingsText">-₹0</span>
             </div>
 
             <!-- Shipping -->
@@ -590,18 +596,41 @@
       return sub;
     }
 
+
+    function getOfferSavings() {
+      const items = document.querySelectorAll('.summary-product-item');
+      let totalOfferSavings = 0;
+
+      items.forEach((item) => {
+        const discount = Number(item.dataset.discount);
+        const qty = Number(item.dataset.qty);
+
+        totalOfferSavings += (discount * qty);
+      });
+
+      return totalOfferSavings;
+    }
+
+
     // Recalculate and update the Order Summary amounts
     function recalculateSummary() {
       const subtotal = getSubtotal();
+      const totalOfferSavings = getOfferSavings();
       const shipping = checkoutState.shippingCost;
       const codCharge = checkoutState.codCharge;
-      let discount = 0;
+      let couponDiscount = 0;
 
       if (checkoutState.appliedCoupon) {
-        discount = checkoutState.appliedCoupon.discountAmount;
+        couponDiscount = checkoutState.appliedCoupon.discountAmount;
       }
 
-      const total = Math.max(0, subtotal - discount) + shipping + codCharge;
+      const total = Math.max(0, subtotal - totalOfferSavings - couponDiscount) + shipping + codCharge;
+
+      const summaryOfferSavingsText = document.getElementById("summaryOfferSavingsText");
+      summaryOfferSavingsText.textContent = `-₹${totalOfferSavings.toLocaleString('en-IN')}`;
+
+      const summaryOfferSavingsRow = document.getElementById("summaryOfferSavingsRow")
+      summaryOfferSavingsRow.classList.toggle("hidden", totalOfferSavings === 0);
 
       // Update Subtotal text
       document.getElementById('summarySubtotalText').textContent = '₹' + subtotal.toLocaleString('en-IN');
@@ -628,10 +657,10 @@
 
       // Update Discount row
       const discountRow = document.getElementById('summaryDiscountRow');
-      if (discount > 0 && checkoutState.appliedCoupon) {
+      if (couponDiscount > 0 && checkoutState.appliedCoupon) {
         discountRow.classList.remove('hidden');
         document.getElementById('summaryDiscountCode').textContent = checkoutState.appliedCoupon.code.toUpperCase();
-        document.getElementById('summaryDiscountText').textContent = '-₹' + discount.toLocaleString('en-IN');
+        document.getElementById('summaryDiscountText').textContent = '-₹' + couponDiscount.toLocaleString('en-IN');
       } else {
         discountRow.classList.add('hidden');
       }
@@ -741,7 +770,7 @@
     async function applyCouponDirect(id, code, value, minOrder, isPercent, maxCap) {
 
       try {
-        const subtotal = getSubtotal();
+        const subtotal = getSubtotal() - getOfferSavings();
 
         if (minOrder && subtotal < minOrder) {
           showToast(`This coupon requires a minimum cart value of ₹${minOrder.toLocaleString('en-IN')}`, 'error');
