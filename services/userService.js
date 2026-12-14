@@ -701,6 +701,8 @@ exports.getProductDetails = async (productId, variantId) => {
     let categoryName = '';
     if (category) categoryName = category.categoryName;
 
+    const isCategoryActive = category.isActive;
+
     const ecosystemProducts = await Product.find({ brandId, _id: { $ne: productId } });
 
     return {
@@ -709,7 +711,8 @@ exports.getProductDetails = async (productId, variantId) => {
         selectedVariant,
         ecosystemProducts,
         categoryId,
-        categoryName
+        categoryName,
+        isCategoryActive
     };
 }
 

@@ -1,18 +1,13 @@
 const User = require('../src/models/User');
 const Address = require('../src/models/Address');
 const Category = require('../src/models/Category');
-const Product = require('../src/models/Product');
 const Brand = require('../src/models/Brand');
 const Order = require('../src/models/Order');
-const Cart = require('../src/models/Cart');
 
 const authService = require('../services/authService');
 const userService = require('../services/userService');
 
 const STATUS_CODES = require('../constants/statusCode');
-const CouponUsage = require('../src/models/CouponUsage');
-const Wishlist = require('../src/models/Wishlist');
-const { json } = require('express');
 
 
 
@@ -753,13 +748,13 @@ exports.getProductDetails = async (req, res) => {
             return res.redirect('/products');
         }
 
-        const { product, selectedVariant, ecosystemProducts, categoryId, categoryName } = result;
+        const { product, selectedVariant, ecosystemProducts, categoryId, categoryName, isCategoryActive } = result;
 
         const userId = req.session.user.id;
         const cartLength = await userService.cartLength(userId);
         const wishlistLength = await userService.wishlistLength(userId);
 
-        return res.render('user/product-details', { product, selectedVariant, ecosystemProducts, categoryId, categoryName, cartLength, wishlistLength });
+        return res.render('user/product-details', { product, selectedVariant, ecosystemProducts, categoryId, categoryName, isCategoryActive, cartLength, wishlistLength });
     }
     catch (err) {
         console.log(err);
