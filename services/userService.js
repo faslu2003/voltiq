@@ -1186,7 +1186,14 @@ exports.getCheckout = async (userId) => {
         };
     }
 
-    const coupons = await Coupon.find({ isActive: true });
+    const now = new Date();
+
+    const coupons = await Coupon.find({
+        isActive: true,
+        startDate: { $lte: now },
+        endDate: { $gt: now }
+    });
+
     const offers = await Offer.find({ isActive: true });
 
     return {
@@ -1771,6 +1778,24 @@ exports.placeOrder = async (orderData) => {
             const order = await createOrder(orderData, session);
 
             if (couponId && discountAmount > 0) {
+
+                const couponResult = await Coupon.updateOne(
+                    {
+                        _id: couponId,
+                        $expr: {
+                            $lt: ["$usedCount", "$usageLimit"]
+                        }
+                    },
+                    {
+                        $inc: { usedCount : 1 }
+                    },
+                    { session }
+                );
+
+                if (couponResult.modifiedCount === 0) {
+                    throw new Error("The coupon usage limit has been reached.");
+                }
+
                 await CouponUsage.create([{
                     couponId,
                     userId,
@@ -2054,6 +2079,24 @@ const finalizeRazorpayOrder = async (order, paymentId) => {
             await updateStock(order.orderItems, session);
 
             if (order.couponId && order.discountAmount > 0) {
+
+                const couponResult = await Coupon.updateOne(
+                    {
+                        _id: order.couponId,
+                        $expr: {
+                            $lt: ["$usedCount", "$usageLimit"]
+                        }
+                    },
+                    {
+                        $inc: { usedCount: 1 }
+                    },
+                    { session }
+                );
+
+                if (couponResult.modifiedCount === 0) {
+                    throw new Error("The coupon usage limit has been reached.");
+                }
+
                 await CouponUsage.create(
                     [{
                         couponId: order.couponId,
