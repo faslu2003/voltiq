@@ -121,7 +121,37 @@ exports.getCustomers = async (page = 1, search, status, registered) => {
     const limit = 5;
     const skip = (page - 1) * limit;
 
-    const customers = await User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit);
+    const customers = await User.find(filter)
+    .sort({ createdAt: -1 })
+    .skip(skip).limit(limit)
+    .lean();
+
+    const userIds = customers.map(customer => customer._id);
+
+    const customerStats = await Order.aggregate([
+        {
+            $match: {
+                userId: { $in: userIds }
+            }
+        },
+        {
+            $group: {
+                _id: "$userId",
+                orders: { $sum: 1 },
+                spend: { $sum: "$totalPrice" }
+            }
+        }
+    ]);
+
+    for (const customer of customers) {
+
+        const stats = customerStats.find((stats) => {
+            return stats._id.toString() === customer._id.toString();
+        });
+
+        customer.orders = stats?.orders ?? 0;
+        customer.spend = stats?.spend ?? 0;
+    }
 
     const totalCustomers = await User.countDocuments(filter);
 

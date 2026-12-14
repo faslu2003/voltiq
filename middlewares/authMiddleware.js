@@ -42,3 +42,31 @@ exports.checkBlocked = async (req, res, next) => {
         return res.status(500).send("Something went wrong.");
     }
 }
+
+
+exports.trackActivity = async (req, res, next) => {
+
+    try {
+        const userId = req.session.user.id;
+
+        const now = Date.now();
+        const interval = 5 * 60 * 1000;
+
+        if (!req.session.user.lastActivityUpdate
+            || now - req.session.user.lastActivityUpdate >= interval) {
+
+            await User.findByIdAndUpdate(userId, {
+                $max: { lastActive: new Date(now) }
+            },
+            { timestamps: false }
+            );
+
+            req.session.user.lastActivityUpdate = now;
+        }
+    }
+    catch (err) {
+        console.log(err);
+    }
+
+    next();
+}

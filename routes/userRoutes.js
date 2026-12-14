@@ -32,7 +32,8 @@ router.post('/resend-otp', userController.resendOtp);
 
 
 
-router.use(['/home', '/profile', '/email', '/change-password', '/address', '/products', '/wishlist', '/cart', '/checkout', '/order-success', '/order-failure', '/payment-failure', '/coupon', '/orders', '/wallet', '/logout'], authMiddleware.authenticateUser, authMiddleware.checkBlocked);
+router.use(['/home', '/profile', '/email', '/change-password', '/address', '/products', '/wishlist', '/cart', '/checkout', '/order-success', '/order-failure', '/payment-failure', '/coupon', '/orders', '/wallet', '/logout'],
+    authMiddleware.authenticateUser, authMiddleware.checkBlocked, authMiddleware.trackActivity);
 
 
 
