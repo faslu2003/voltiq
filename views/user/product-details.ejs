@@ -367,6 +367,7 @@
     const initialVariant = <%- JSON.stringify(selectedVariant) %>;
 
     const isProductActive = <%- JSON.stringify(product.isActive) %>;
+    const isCategoryActive = <%- JSON.stringify(isCategoryActive) %>;
 
     let selectedColor = initialVariant.color.trim().toLowerCase();
     let selectedStorage = initialVariant.storage;
@@ -464,7 +465,7 @@
 
       if (!selectedVariant) return;
 
-      const isUnavailable = !selectedVariant.isActive || !isProductActive;
+      const isUnavailable = !selectedVariant.isActive || !isProductActive || !isCategoryActive;
 
       const unavailableBadge = document.querySelector(".unavailable-badge");
       const unavailableMsg = document.querySelector(".unavailable-message");
