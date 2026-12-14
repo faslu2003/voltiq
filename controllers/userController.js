@@ -1511,20 +1511,6 @@ exports.verifyPayment = async (req, res) => {
 }
 
 
-
-
-
-// LOG OUT
-
-exports.logout = (req, res) => {
-
-    req.session.destroy(() => {
-        res.redirect('/signin');
-    })
-}
-
-
-
 exports.getOrderFailure = async (req, res) => {
 
     try {
@@ -1592,4 +1578,25 @@ exports.retryPayment = async (req, res) => {
             message: "Unable to retry payment."
         });
     }
+}
+
+
+
+
+
+// LOG OUT
+
+exports.logout = (req, res) => {
+
+    delete req.session.user;
+    delete req.session.appliedCouponId;
+
+    req.session.save((err) => {
+        if (err) {
+            console.log(err);
+            return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).send("Logout failed.");
+        }
+    });
+
+    return res.redirect('/signin');
 }

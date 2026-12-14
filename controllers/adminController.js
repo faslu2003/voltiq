@@ -763,8 +763,14 @@ exports.searchOfferProducts = async (req, res) => {
 
 exports.logout = (req, res) => {
 
-    req.session.destroy(() => {
-        res.clearCookie('voliq.sid');
-        return res.redirect('/admin/signin');
-    });
+    delete req.session.admin;
+
+    req.session.save((err) => {
+        if (err) {
+            console.log(err);
+            return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).send("Logout failed.");
+        }
+    })
+
+    return res.redirect('/admin/signin');
 }
