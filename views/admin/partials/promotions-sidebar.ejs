@@ -100,43 +100,7 @@
         </a>
 
         <!-- Promotions (ACTIVE & EXPANDED) -->
-        <div class="nav-item active">
-          <div class="nav-item-content">
-            <span class="nav-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
-                <line x1="7" y1="7" x2="7.01" y2="7"></line>
-              </svg>
-            </span>
-            <span>Promotions</span>
-          </div>
-          <svg class="nav-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </div>
-
-        <div class="sub-nav">
-          <a href="/admin/coupons" class="sub-nav-item <%= activeSection === 'coupons' ? 'active' : '' %>">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
-              <path d="M13 5v2"></path>
-              <path d="M13 17v2"></path>
-              <path d="M13 11v2"></path>
-            </svg>
-            <span>Coupons</span>
-          </a>
-          <a href="/admin/offers" class="sub-nav-item <%= activeSection === 'offers' ? 'active' : '' %>">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 11v3a1 1 0 0 0 1 1h3l5 4V6l-5 4H4a1 1 0 0 0-1 1Z"></path>
-              <path d="M16 8a5 5 0 0 1 0 8"></path>
-            </svg>
-            <span>Offers</span>
-          </a>
-        </div>
+        <%- include('promotions-nav', { variant: 'content', expanded: true, activeSub: activeSection }) %>
 
         <!-- Brand Management -->
         <a href="/admin/brands" class="nav-item">

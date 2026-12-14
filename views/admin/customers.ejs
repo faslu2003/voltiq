@@ -149,21 +149,7 @@
             </div>
           </div>
 
-          <div class="nav-item">
-            <div class="left">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 11v3a1 1 0 0 0 1 1h3l5 4V6l-5 4H4a1 1 0 0 0-1 1Z" />
-                <path d="M16 8a5 5 0 0 1 0 8" />
-                <path d="M19.5 5.5a9 9 0 0 1 0 13" />
-              </svg>
-              <span>Promotions</span>
-            </div>
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-              stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </div>
+          <%- include('partials/promotions-nav', { variant: 'customers', expanded: false }) %>
         </nav>
       </aside>
 

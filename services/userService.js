@@ -1731,14 +1731,14 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
 exports.wishlistLength = async (userId) => {
 
     const wishlist = await Wishlist.findOne({ userId });
-    return wishlist.variants.length;
+    return wishlist?.variants?.length ?? 0;
 }
 
 
 exports.cartLength = async (userId) => {
 
     const cart = await Cart.findOne({ userId });
-    return cart?.items?.length;
+    return cart?.items?.length ?? 0;
 }
 
 

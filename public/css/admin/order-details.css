@@ -148,6 +148,40 @@ body {
   stroke-width: 2;
 }
 
+/* Sub Navigation */
+.sub-nav {
+  display: flex;
+  flex-direction: column;
+  padding-left: 20px;
+  margin: 2px 0 6px 0;
+  gap: 2px;
+}
+
+.sub-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.sub-nav-item:hover {
+  color: var(--primary-purple);
+  background-color: var(--bg-hover);
+}
+
+.sub-nav-item.active {
+  background-color: var(--bg-active-nav);
+  color: var(--primary-purple);
+  font-weight: 600;
+}
+
 /* Sidebar Bottom Section */
 .sidebar-bottom-section {
   display: flex;
