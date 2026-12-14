@@ -1191,7 +1191,10 @@ exports.getCheckout = async (userId) => {
     const coupons = await Coupon.find({
         isActive: true,
         startDate: { $lte: now },
-        endDate: { $gt: now }
+        endDate: { $gt: now },
+        $expr: {
+            $lt: ["$usedCount", "$usageLimit"]
+        }
     });
 
     const offers = await Offer.find({ isActive: true });
