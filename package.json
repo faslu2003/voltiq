@@ -21,6 +21,7 @@
     "multer": "^2.2.0",
     "nocache": "^4.0.0",
     "nodemailer": "^9.0.5",
+    "puppeteer": "^24.43.1",
     "razorpay": "^2.9.8"
   },
   "devDependencies": {
