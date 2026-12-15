@@ -325,6 +325,21 @@
                             <span class="summary-value">₹<%= totalPrice.toLocaleString('en-IN') %></span>
                           </div>
 
+                          <div class="summary-divider"></div>
+
+                          <div class="summary-row">
+                            <span>Payment Method</span>
+                            <span class="summary-value">
+                              <%= order.payment && order.payment.paymentMethod
+                                ? (order.payment.paymentMethod === 'COD'
+                                  ? 'Cash on Delivery (COD)'
+                                  : (order.payment.paymentMethod === 'Wallet'
+                                    ? 'Voltiq Wallet'
+                                    : order.payment.paymentMethod))
+                                : 'N/A' %>
+                            </span>
+                          </div>
+
                           <% if (isPendingPayment) { %>
 
                             <a href="/order-failure/<%= order.orderId %>" class="btn-retry-payment">
