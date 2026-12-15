@@ -6,6 +6,8 @@ const Wallet = require('../src/models/Wallet');
 const WalletTransaction = require('../src/models/WalletTransaction');
 const Offer = require('../src/models/Offer');
 
+const SequenceCounter = require('../src/models/Counter');
+
 const bcrypt = require('bcrypt');
 
 const fs = require('fs');
@@ -122,9 +124,9 @@ exports.getCustomers = async (page = 1, search, status, registered) => {
     const skip = (page - 1) * limit;
 
     const customers = await User.find(filter)
-    .sort({ createdAt: -1 })
-    .skip(skip).limit(limit)
-    .lean();
+        .sort({ createdAt: -1 })
+        .skip(skip).limit(limit)
+        .lean();
 
     const userIds = customers.map(customer => customer._id);
 
@@ -927,56 +929,109 @@ exports.getOrder = async (orderId) => {
 }
 
 
+exports.generateInvoiceNumber = async (session) => {
+
+    const currentYear = new Date().getFullYear();
+
+    const counter = await SequenceCounter.findOneAndUpdate(
+        { _id: `invoice-${currentYear}` },
+        { $inc: { sequence: 1 } },
+        {
+            upsert: true,
+            new: true,
+            session
+        }
+    );
+
+    const sequence = String(counter.sequence).padStart(5, "0");
+
+    const invoiceNumber = `INV-${currentYear}-${sequence}`;
+
+    return invoiceNumber;
+}
+
+
 exports.updateOrderStatus = async (orderId, newStatus) => {
 
-    const order = await Order.findOne({ orderId });
+    const session = await mongoose.startSession();
 
-    if (!order) {
-        return {
-            success: false,
-            message: "Order not found."
-        }
+    try {
+        return await session.withTransaction(async () => {
+
+            const order = await Order.findOne({ orderId }).session(session);
+
+            if (!order) {
+                return {
+                    success: false,
+                    message: "Order not found."
+                }
+            }
+
+            if (!["Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered"].includes(newStatus)) {
+                return {
+                    success: false,
+                    message: "The status update is invalid."
+                }
+            }
+
+            const allowedTransitions = {
+                Confirmed: ["Processing"],
+                Processing: ["Shipped"],
+                Shipped: ["Out for Delivery", "Delivered"],
+                "Out for Delivery": ["Delivered"],
+                Delivered: []
+            };
+
+            const currentStatus = order.orderStatus;
+
+            const allowedNextStatuses = allowedTransitions[currentStatus] ?? [];
+
+            if (!allowedNextStatuses.includes(newStatus)) {
+                return {
+                    success: false,
+                    message: "Invalid status transition."
+                }
+            }
+
+            if (newStatus === "Shipped" && !order.invoice) {
+
+                const includedItemIds = order.orderItems.filter((item) => {
+                    return item.cancellationDetails.cancelStatus !== "Cancelled"
+                }).map(item => item._id);
+
+                if (includedItemIds.length === 0) {
+                    return {
+                        success: false,
+                        message: "No valid items in the order."
+                    };
+                }
+
+                const invoiceNumber = await exports.generateInvoiceNumber(session);
+
+                order.invoice = {
+                    invoiceNumber,
+                    issuedAt: new Date(),
+                    includedItemIds
+                };
+            }
+
+            if (newStatus === "Delivered") {
+                order.deliveredAt = new Date();
+            }
+
+            order.orderStatus = newStatus;
+
+            await order.save({ session });
+
+            return {
+                success: true,
+                message: "Order status updated successfully."
+            };
+        });
     }
-
-    if (!["Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered", "Cancelled"].includes(newStatus)) {
-        return {
-            success: false,
-            message: "The status update is invalid."
-        }
+    finally {
+        await session.endSession();  
     }
-
-    const allowedTransitions = {
-        Confirmed: ["Processing", "Cancelled"],
-        Processing: ["Shipped", "Cancelled"],
-        Shipped: ["Out for Delivery", "Delivered"],
-        "Out for Delivery": ["Delivered"],
-        Delivered: [],
-        Cancelled: []
-    };
-
-    const currentStatus = order.orderStatus;
-
-    const allowedNextStatuses = allowedTransitions[currentStatus];
-
-    if (!allowedNextStatuses.includes(newStatus)) {
-        return {
-            success: false,
-            message: "Invalid status transition."
-        }
-    }
-
-    if (newStatus === "Delivered") {
-        order.deliveredAt = new Date();
-    }
-
-    order.orderStatus = newStatus;
-
-    await order.save();
-
-    return {
-        success: true,
-        message: "Order status updated successfully."
-    };
 }
 
 
@@ -1138,10 +1193,11 @@ exports.updateRefundStatus = async (orderItemId, newStatus) => {
         await session.withTransaction(async () => {
 
             if (newStatus !== "Completed") {
-                return {
+                result = {
                     success: false,
                     message: "Invalid refund status."
                 };
+                return;
             }
 
             const order = await Order.findOne({ "orderItems._id": orderItemId }).session(session);

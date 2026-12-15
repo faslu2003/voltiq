@@ -177,6 +177,22 @@ const paymentSchema = new mongoose.Schema({
 });
 
 
+const invoiceSchema = new mongoose.Schema({
+    invoiceNumber: {
+        type: String,
+        required: true
+    },
+    issuedAt: {
+        type: Date,
+        required: true
+    },
+    includedItemIds: {
+        type: [mongoose.Schema.Types.ObjectId],
+        required: true
+    }
+}, { _id: false });
+
+
 
 const orderSchema = new mongoose.Schema({
     orderId: {
@@ -204,7 +220,8 @@ const orderSchema = new mongoose.Schema({
         default: 0
     },
     shippingCharge: {
-        type: Number
+        type: Number,
+        default: 0
     },
     codCharge: {
         type: Number
@@ -255,6 +272,10 @@ const orderSchema = new mongoose.Schema({
     // }],
     estimatedDelivery: {
         type: Date
+    },
+    invoice: {
+        type: invoiceSchema,
+        default: null
     }
 },
     {
@@ -262,6 +283,16 @@ const orderSchema = new mongoose.Schema({
     }
 );
 
+
+orderSchema.index(
+    { "invoice.invoiceNumber": 1 },
+    {
+        unique: true,
+        partialFilterExpression: {
+            "invoice.invoiceNumber": { $type: "string" }
+        }
+    }
+);
 
 
 const Order = mongoose.model('order', orderSchema);
