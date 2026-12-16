@@ -1,0 +1,1137 @@
+<%
+  const activePeriod = (typeof filters !== 'undefined' && filters?.period) ? filters.period : 'monthly';
+  const customFromVal = (typeof filters !== 'undefined' && filters?.from) ? filters.from : '';
+  const customToVal = (typeof filters !== 'undefined' && filters?.to) ? filters.to : '';
+  const searchVal = typeof search !== 'undefined' && search ? String(search) : '';
+
+  const bootstrapPayload = {
+    period: activePeriod,
+    from: customFromVal,
+    to: customToVal,
+    search: searchVal,
+    summary: typeof summary !== 'undefined' ? summary : null,
+    chartSeries: typeof chartSeries !== 'undefined' ? chartSeries : null,
+    orders: typeof orders !== 'undefined' ? orders : null,
+    pagination: typeof pagination !== 'undefined' ? pagination : null
+  };
+%>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>
+    <%= typeof title !== 'undefined' ? title : 'Sales Performance · Voltiq Admin Portal' %>
+  </title>
+  <link rel="stylesheet" href="/css/admin/sales-performance.css">
+</head>
+
+<body>
+  <div class="admin-layout">
+    <!-- ================= SIDEBAR ================= -->
+    <aside class="admin-sidebar">
+      <a href="/admin/dashboard" class="brand-wrapper">
+        <svg class="brand-bolt-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" />
+        </svg>
+        <div class="brand-text-block">
+          <span class="brand-title">voltiq</span>
+          <span class="brand-subtitle">ADMIN PORTAL</span>
+        </div>
+      </a>
+
+      <form action="/admin/logout" method="POST">
+        <button class="logout-btn" type="submit">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          Logout
+        </button>
+      </form>
+
+      <nav class="sidebar-nav">
+        <!-- Dashboard (Active & Expanded) -->
+        <div class="nav-item active" role="button" tabindex="0" aria-expanded="true"
+          onclick="toggleDashboardNav(this)" onkeydown="handleDashboardNavKey(event, this)">
+          <div class="nav-item-content">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+            </span>
+            <span>Dashboard</span>
+          </div>
+          <svg class="nav-chevron dashboard-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" style="transform: rotate(180deg);">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+
+        <div class="sub-nav dashboard-sub-nav">
+          <a href="/admin/overview" class="sub-nav-item">
+            <span class="nav-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+            </span>
+            <span>Overview</span>
+          </a>
+          <a href="/admin/sales" class="sub-nav-item active">
+            <span class="nav-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18"></path>
+                <rect x="7" y="12" width="3" height="6"></rect>
+                <rect x="12.5" y="8" width="3" height="10"></rect>
+                <rect x="18" y="5" width="3" height="13"></rect>
+              </svg>
+            </span>
+            <span>Sales Performance</span>
+          </a>
+        </div>
+
+        <!-- Inventory -->
+        <a href="/admin/products" class="nav-item">
+          <div class="nav-item-content">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                </path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+              </svg>
+            </span>
+            <span>Inventory</span>
+          </div>
+        </a>
+
+        <!-- Categories -->
+        <a href="/admin/categories" class="nav-item">
+          <div class="nav-item-content">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+              </svg>
+            </span>
+            <span>Categories</span>
+          </div>
+        </a>
+
+        <!-- Orders -->
+        <a href="/admin/orders" class="nav-item">
+          <div class="nav-item-content">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="21" r="1"></circle>
+                <circle cx="20" cy="21" r="1"></circle>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+              </svg>
+            </span>
+            <span>Orders</span>
+          </div>
+        </a>
+
+        <!-- Customers -->
+        <a href="/admin/customers" class="nav-item">
+          <div class="nav-item-content">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </span>
+            <span>Customers</span>
+          </div>
+        </a>
+
+        <!-- Promotions -->
+        <%- include('partials/promotions-nav', { variant: 'content', expanded: false, activeSub: '' }) %>
+
+        <!-- Brand Management -->
+        <a href="/admin/brands" class="nav-item">
+          <div class="nav-item-content">
+            <span class="nav-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </span>
+            <span>Brand Management</span>
+          </div>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="admin-main">
+      <!-- TOP HEADER BAR -->
+      <header class="top-header-bar">
+        <form class="header-search-wrapper" onsubmit="event.preventDefault();">
+          <svg class="header-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="salesSearchInput" class="header-search-input"
+            placeholder="Search order ID, customer, or payment method..." value="<%= searchVal %>"
+            aria-label="Search sales report">
+          <button type="button" id="salesSearchClear" class="header-search-clear <%= searchVal ? '' : 'hidden' %>"
+            onclick="clearSalesSearch()" aria-label="Clear search">✕</button>
+        </form>
+
+        <div class="header-right-actions">
+          <div class="user-profile-pill">
+            <div class="user-avatar-circle">A</div>
+            <span class="user-role-name">Admin</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- PAGE BODY -->
+      <main class="page-content-wrapper">
+        <!-- Page Title, Date Filters & Download Dropdown -->
+        <div class="sales-page-header">
+          <div>
+            <h1 class="page-main-heading">Sales Performance</h1>
+            <p class="page-subheading-text">Deep dive into store revenue trends and operational efficiency.</p>
+          </div>
+
+          <div class="sales-header-actions">
+            <!-- Date Filter Pills -->
+            <div class="period-filter-group" role="group" aria-label="Sales report period">
+              <button type="button" class="period-filter-btn <%= activePeriod === 'daily' ? 'active' : '' %>"
+                data-period="daily" onclick="selectPeriodFilter('daily')">Daily</button>
+              <button type="button" class="period-filter-btn <%= activePeriod === 'weekly' ? 'active' : '' %>"
+                data-period="weekly" onclick="selectPeriodFilter('weekly')">Weekly</button>
+              <button type="button" class="period-filter-btn <%= activePeriod === 'monthly' ? 'active' : '' %>"
+                data-period="monthly" onclick="selectPeriodFilter('monthly')">Monthly</button>
+              <button type="button" class="period-filter-btn <%= activePeriod === 'yearly' ? 'active' : '' %>"
+                data-period="yearly" onclick="selectPeriodFilter('yearly')">Yearly</button>
+              <button type="button" class="period-filter-btn <%= activePeriod === 'custom' ? 'active' : '' %>"
+                data-period="custom" onclick="selectPeriodFilter('custom')">Custom</button>
+            </div>
+
+            <!-- Single Download Report Dropdown -->
+            <div class="report-dropdown-wrap" id="reportDropdownWrap">
+              <button type="button" class="btn-download-report" id="btnDownloadReport"
+                aria-haspopup="menu" aria-expanded="false" onclick="toggleDownloadDropdown(event)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Download Report</span>
+                <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+
+              <div class="report-dropdown-menu hidden" id="reportDropdownMenu" role="menu">
+                <button type="button" class="report-dropdown-item" role="menuitem"
+                  onclick="handleReportDownload('pdf')">
+                  <span class="report-item-icon pdf">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <line x1="8" y1="13" x2="16" y2="13"></line>
+                      <line x1="8" y1="17" x2="13" y2="17"></line>
+                    </svg>
+                  </span>
+                  <span class="report-item-text">
+                    <span class="report-item-title">PDF</span>
+                    <span class="report-item-sub">Formatted printable summary</span>
+                  </span>
+                </button>
+
+                <button type="button" class="report-dropdown-item" role="menuitem"
+                  onclick="handleReportDownload('excel')">
+                  <span class="report-item-icon excel">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                      <line x1="3" y1="9" x2="21" y2="9"></line>
+                      <line x1="3" y1="15" x2="21" y2="15"></line>
+                      <line x1="9" y1="3" x2="9" y2="21"></line>
+                    </svg>
+                  </span>
+                  <span class="report-item-text">
+                    <span class="report-item-title">Excel</span>
+                    <span class="report-item-sub">Order breakdown workbook</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Date Range Picker Bar -->
+        <div class="custom-date-bar <%= activePeriod === 'custom' ? '' : 'hidden' %>" id="customDateBar">
+          <div class="custom-date-inputs">
+            <div class="date-field-group">
+              <label for="customFromDate" class="date-field-label">From</label>
+              <input type="date" id="customFromDate" class="date-field-input" value="<%= customFromVal %>">
+            </div>
+            <div class="date-field-group">
+              <label for="customToDate" class="date-field-label">To</label>
+              <input type="date" id="customToDate" class="date-field-input" value="<%= customToVal %>">
+            </div>
+            <button type="button" class="btn-apply-custom" onclick="applyCustomDateRange()">Apply Range</button>
+          </div>
+          <span class="custom-date-hint" id="customRangeHint">Select a start and end date to filter sales data.</span>
+        </div>
+
+        <!-- 6 SUMMARY METRIC CARDS -->
+        <section class="sales-stats-grid" aria-label="Sales Summary Metrics">
+          <!-- 1. Overall Order Amount -->
+          <div class="sales-stat-card">
+            <div class="stat-card-top">
+              <span class="stat-label">Overall Order Amount</span>
+              <div class="stat-icon-box icon-purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                  <circle cx="12" cy="12" r="2.5"></circle>
+                  <path d="M6 12h.01M18 12h.01"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="stat-value" id="metricOrderAmount">₹0</div>
+            <div class="stat-caption">Gross value before discounts</div>
+          </div>
+
+          <!-- 2. Overall Sales Count -->
+          <div class="sales-stat-card">
+            <div class="stat-card-top">
+              <span class="stat-label">Overall Sales Count</span>
+              <div class="stat-icon-box icon-indigo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <path d="M16 10a4 4 0 0 1-8 0"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="stat-value" id="metricSalesCount">0</div>
+            <div class="stat-caption" id="metricSalesSubtext">Completed orders in period</div>
+          </div>
+
+          <!-- 3. Offer Discounts -->
+          <div class="sales-stat-card">
+            <div class="stat-card-top">
+              <span class="stat-label">Offer Discounts</span>
+              <div class="stat-icon-box icon-amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                  <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                </svg>
+              </div>
+            </div>
+            <div class="stat-value" id="metricOfferDiscounts">₹0</div>
+            <div class="stat-caption">Product &amp; category offer savings</div>
+          </div>
+
+          <!-- 4. Coupon Deductions -->
+          <div class="sales-stat-card">
+            <div class="stat-card-top">
+              <span class="stat-label">Coupon Deductions</span>
+              <div class="stat-icon-box icon-sky">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+                  <path d="M13 5v2"></path>
+                  <path d="M13 17v2"></path>
+                  <path d="M13 11v2"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="stat-value" id="metricCouponDeductions">₹0</div>
+            <div class="stat-caption">Promo code savings applied</div>
+          </div>
+
+          <!-- 5. Overall Discount -->
+          <div class="sales-stat-card">
+            <div class="stat-card-top">
+              <span class="stat-label">Overall Discount</span>
+              <div class="stat-icon-box icon-rose">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="19" y1="5" x2="5" y2="19"></line>
+                  <circle cx="6.5" cy="6.5" r="2.5"></circle>
+                  <circle cx="17.5" cy="17.5" r="2.5"></circle>
+                </svg>
+              </div>
+            </div>
+            <div class="stat-value" id="metricOverallDiscount">₹0</div>
+            <div class="stat-caption">Combined offer + coupon deductions</div>
+          </div>
+
+          <!-- 6. Net Sales -->
+          <div class="sales-stat-card highlight-net">
+            <div class="stat-card-top">
+              <span class="stat-label">Net Sales</span>
+              <div class="stat-icon-box icon-emerald">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                  <polyline points="17 6 23 6 23 12"></polyline>
+                </svg>
+              </div>
+            </div>
+            <div class="stat-value" id="metricNetSales">₹0</div>
+            <div class="stat-caption">Final realized order revenue</div>
+          </div>
+        </section>
+
+        <!-- REVENUE TRENDS FULL-WIDTH CHART -->
+        <section class="revenue-chart-card" aria-label="Revenue Trends">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Revenue Trends</h2>
+              <p class="chart-subtitle" id="chartSubtitleText">Monthly net sales breakdown</p>
+            </div>
+            <div class="chart-legend-pill">
+              <span class="chart-legend-dot"></span>
+              <span>Net Sales (₹)</span>
+            </div>
+          </div>
+
+          <div class="chart-canvas-wrap" id="revenueChartContainer">
+            <svg class="revenue-svg" id="revenueTrendSvg" viewBox="0 0 1000 290" preserveAspectRatio="none"
+              role="img" aria-label="Revenue trends line chart"></svg>
+            <div class="chart-peak-badge hidden" id="chartTooltipBadge"></div>
+          </div>
+        </section>
+
+        <!-- SALES REPORT TABLE -->
+        <section class="sales-report-card" aria-label="Sales Report">
+          <div class="report-card-header">
+            <div>
+              <h2 class="report-card-title">Sales Report</h2>
+            </div>
+            <div class="report-card-meta">
+              <span id="reportPeriodBadge" class="report-count-pill">Monthly View</span>
+            </div>
+          </div>
+
+          <div class="table-responsive-wrapper">
+            <table class="sales-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th class="center-col">Items Sold</th>
+                  <th class="num-col">Order Amount</th>
+                  <th class="num-col">Offer Discount</th>
+                  <th class="num-col">Coupon Deduction</th>
+                  <th class="num-col">Total Discount</th>
+                  <th class="num-col">Net Sale</th>
+                  <th>Payment Method</th>
+                </tr>
+              </thead>
+              <tbody id="salesReportTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Empty State -->
+          <div class="empty-table-state hidden" id="salesEmptyState">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="9" y1="15" x2="15" y2="15"></line>
+            </svg>
+            <div class="empty-state-title">No sales records found</div>
+            <div class="empty-state-sub">No completed orders match the selected date range or search query.</div>
+            <button type="button" class="btn-reset-empty" onclick="resetSalesFilters()">Reset Filters</button>
+          </div>
+
+          <!-- Pagination Footer -->
+          <div class="table-pagination-footer" id="salesPaginationFooter">
+            <span class="pagination-info-text" id="salesPaginationInfo">Showing 0 of 0 orders</span>
+            <div class="pagination-controls-row" id="salesPaginationControls"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="adminToast" class="admin-toast" role="status" aria-live="polite"></div>
+
+  <script type="application/json" id="salesBootstrapData"><%- JSON.stringify(bootstrapPayload).replace(/</g, '\\u003c') %></script>
+  <script>
+    // ================= SIDEBAR NAVIGATION =================
+    function toggleDashboardNav(triggerEl) {
+      if (!triggerEl) return;
+      const subNav = triggerEl.nextElementSibling;
+      if (!subNav || !subNav.classList.contains('dashboard-sub-nav')) return;
+
+      const isOpen = subNav.style.display !== 'none';
+      subNav.style.display = isOpen ? 'none' : 'flex';
+      triggerEl.setAttribute('aria-expanded', String(!isOpen));
+
+      const chevron = triggerEl.querySelector('.dashboard-chevron');
+      if (chevron) {
+        chevron.style.transform = isOpen ? '' : 'rotate(180deg)';
+      }
+    }
+
+    function handleDashboardNavKey(event, triggerEl) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        toggleDashboardNav(triggerEl);
+      }
+    }
+
+    // ================= FORMATTING & ESCAPING HELPERS =================
+    function formatINR(amount) {
+      const num = Number(amount || 0);
+      const rounded = Math.round((num + Number.EPSILON) * 100) / 100;
+      const hasDecimals = !Number.isInteger(rounded);
+      return '₹' + rounded.toLocaleString('en-IN', {
+        minimumFractionDigits: hasDecimals ? 2 : 0,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatCompactINR(amount) {
+      const num = Number(amount || 0);
+      if (num >= 10000000) return '₹' + (num / 10000000).toFixed(2).replace(/\.00$/, '') + 'Cr';
+      if (num >= 100000) return '₹' + (num / 100000).toFixed(2).replace(/\.00$/, '') + 'L';
+      if (num >= 1000) return '₹' + (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+      return '₹' + Math.round(num).toLocaleString('en-IN');
+    }
+
+    function formatDisplayDate(isoDate) {
+      if (!isoDate) return '—';
+      const parsed = new Date(isoDate);
+      if (Number.isNaN(parsed.getTime())) return String(isoDate);
+      return parsed.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Kolkata'
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showAdminToast(message, type) {
+      const toast = document.getElementById('adminToast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.className = 'admin-toast show ' + (type || 'info');
+      clearTimeout(window.__salesToastTimer);
+      window.__salesToastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3200);
+    }
+
+    // ================= SAMPLE DATA SETS (EASY TO REPLACE WITH BACKEND DATA) =================
+    const SAMPLE_ORDERS = [
+      { date: '2026-12-16', orderId: 'VTQ-852E474E0858', customer: 'Arjun Sharma', itemsSold: 2, orderAmount: 134900, offerDiscount: 8000, couponDeduction: 2500, totalDiscount: 10500, netSale: 124400, paymentMethod: 'Razorpay' },
+      { date: '2026-12-16', orderId: 'VTQ-941B203F4112', customer: 'Priya Varma', itemsSold: 1, orderAmount: 114900, offerDiscount: 5000, couponDeduction: 0, totalDiscount: 5000, netSale: 109900, paymentMethod: 'Wallet' },
+      { date: '2026-12-15', orderId: 'VTQ-774C198A2201', customer: 'Rohan Gupta', itemsSold: 3, orderAmount: 84500, offerDiscount: 4500, couponDeduction: 2000, totalDiscount: 6500, netSale: 78000, paymentMethod: 'Razorpay' },
+      { date: '2026-12-14', orderId: 'VTQ-612D881C3090', customer: 'Meera Nair', itemsSold: 1, orderAmount: 24900, offerDiscount: 1500, couponDeduction: 1000, totalDiscount: 2500, netSale: 22400, paymentMethod: 'COD' },
+      { date: '2026-12-12', orderId: 'VTQ-538F442E7741', customer: 'Karthik Menon', itemsSold: 2, orderAmount: 159800, offerDiscount: 10000, couponDeduction: 5000, totalDiscount: 15000, netSale: 144800, paymentMethod: 'Razorpay' },
+      { date: '2026-12-10', orderId: 'VTQ-490A119B8823', customer: 'Ananya Iyer', itemsSold: 1, orderAmount: 42900, offerDiscount: 0, couponDeduction: 2000, totalDiscount: 2000, netSale: 40900, paymentMethod: 'Wallet' },
+      { date: '2026-12-08', orderId: 'VTQ-381E772D6619', customer: 'Siddharth Rao', itemsSold: 4, orderAmount: 68400, offerDiscount: 3400, couponDeduction: 1500, totalDiscount: 4900, netSale: 63500, paymentMethod: 'Razorpay' },
+      { date: '2026-12-05', orderId: 'VTQ-275B330C5540', customer: 'Divya Krishnan', itemsSold: 1, orderAmount: 19900, offerDiscount: 900, couponDeduction: 0, totalDiscount: 900, netSale: 19000, paymentMethod: 'COD' },
+      { date: '2026-12-03', orderId: 'VTQ-169C904A3318', customer: 'Vikram Joshi', itemsSold: 2, orderAmount: 96000, offerDiscount: 6000, couponDeduction: 3000, totalDiscount: 9000, netSale: 87000, paymentMethod: 'Razorpay' },
+      { date: '2026-11-28', orderId: 'VTQ-104D552E1187', customer: 'Sneha Kulkarni', itemsSold: 1, orderAmount: 54900, offerDiscount: 2900, couponDeduction: 0, totalDiscount: 2900, netSale: 52000, paymentMethod: 'Wallet' },
+      { date: '2026-11-19', orderId: 'VTQ-088A661F0942', customer: 'Rahul Deshmukh', itemsSold: 2, orderAmount: 79900, offerDiscount: 4000, couponDeduction: 2500, totalDiscount: 6500, netSale: 73400, paymentMethod: 'Razorpay' },
+      { date: '2026-10-14', orderId: 'VTQ-042E310B4490', customer: 'Neha Kapoor', itemsSold: 1, orderAmount: 31500, offerDiscount: 1500, couponDeduction: 1000, totalDiscount: 2500, netSale: 29000, paymentMethod: 'COD' }
+    ];
+
+    const SAMPLE_SERIES_BY_PERIOD = {
+      daily: {
+        subtitle: 'Hourly net sales breakdown for today (16 Dec 2026)',
+        points: [
+          { label: '08 AM', value: 18500 },
+          { label: '10 AM', value: 34200 },
+          { label: '12 PM', value: 52900 },
+          { label: '02 PM', value: 41800 },
+          { label: '04 PM', value: 68400 },
+          { label: '06 PM', value: 89200 },
+          { label: '08 PM', value: 61500 }
+        ]
+      },
+      weekly: {
+        subtitle: 'Daily net sales breakdown for the last 7 days',
+        points: [
+          { label: 'Thu', value: 63500 },
+          { label: 'Fri', value: 40900 },
+          { label: 'Sat', value: 144800 },
+          { label: 'Sun', value: 22400 },
+          { label: 'Mon', value: 78000 },
+          { label: 'Tue', value: 109900 },
+          { label: 'Wed', value: 124400 }
+        ]
+      },
+      monthly: {
+        subtitle: 'Monthly net sales breakdown for fiscal year 2026',
+        points: [
+          { label: 'JAN', value: 420000 },
+          { label: 'FEB', value: 510000 },
+          { label: 'MAR', value: 680000 },
+          { label: 'APR', value: 610000 },
+          { label: 'MAY', value: 840000 },
+          { label: 'JUN', value: 925000 },
+          { label: 'JUL', value: 780000 },
+          { label: 'AUG', value: 640000 },
+          { label: 'SEP', value: 980000 },
+          { label: 'OCT', value: 1120000 },
+          { label: 'NOV', value: 1050000 },
+          { label: 'DEC', value: 1315000 }
+        ]
+      },
+      yearly: {
+        subtitle: 'Annual net sales performance across recent years',
+        points: [
+          { label: '2022', value: 3850000 },
+          { label: '2023', value: 5420000 },
+          { label: '2024', value: 7190000 },
+          { label: '2025', value: 9460000 },
+          { label: '2026', value: 11880000 }
+        ]
+      }
+    };
+
+    const PERIOD_LABELS = {
+      daily: 'Daily View',
+      weekly: 'Weekly View',
+      monthly: 'Monthly View',
+      yearly: 'Yearly View',
+      custom: 'Custom Range'
+    };
+
+    // ================= STATE =================
+    const PAGE_SIZE = 6;
+    const bootstrapRaw = document.getElementById('salesBootstrapData')?.textContent || '{}';
+    const bootstrapData = JSON.parse(bootstrapRaw);
+
+    const salesState = {
+      period: bootstrapData.period || 'monthly',
+      from: bootstrapData.from || '2026-12-01',
+      to: bootstrapData.to || '2026-12-16',
+      search: bootstrapData.search || '',
+      currentPage: (bootstrapData.pagination && bootstrapData.pagination.currentPage) || 1,
+      hasBackendData: Boolean(bootstrapData.orders && bootstrapData.summary),
+      allOrders: bootstrapData.orders || [],
+      chartSeries: bootstrapData.chartSeries || null,
+      summary: bootstrapData.summary || null
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const searchInput = document.getElementById('salesSearchInput');
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          salesState.search = this.value.trim();
+          salesState.currentPage = 1;
+          const clearBtn = document.getElementById('salesSearchClear');
+          if (clearBtn) clearBtn.classList.toggle('hidden', !salesState.search);
+          renderSalesDashboard();
+        });
+      }
+
+      if (salesState.period === 'custom') {
+        const fromInput = document.getElementById('customFromDate');
+        const toInput = document.getElementById('customToDate');
+        if (fromInput && !fromInput.value) fromInput.value = salesState.from;
+        if (toInput && !toInput.value) toInput.value = salesState.to;
+      }
+
+      renderSalesDashboard();
+    });
+
+    // ================= PERIOD FILTER & CUSTOM DATE HANDLING =================
+    function selectPeriodFilter(period) {
+      salesState.period = period;
+      salesState.currentPage = 1;
+
+      document.querySelectorAll('.period-filter-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.period === period);
+      });
+
+      const customBar = document.getElementById('customDateBar');
+      if (customBar) {
+        customBar.classList.toggle('hidden', period !== 'custom');
+      }
+
+      if (period === 'custom') {
+        const fromInput = document.getElementById('customFromDate');
+        const toInput = document.getElementById('customToDate');
+        if (fromInput && !fromInput.value) fromInput.value = salesState.from;
+        if (toInput && !toInput.value) toInput.value = salesState.to;
+      }
+
+      renderSalesDashboard();
+    }
+
+    function applyCustomDateRange() {
+      const fromVal = document.getElementById('customFromDate')?.value || '';
+      const toVal = document.getElementById('customToDate')?.value || '';
+
+      if (!fromVal || !toVal) {
+        showAdminToast('Please select both From and To dates.', 'error');
+        return;
+      }
+
+      if (fromVal > toVal) {
+        showAdminToast('From date cannot be later than To date.', 'error');
+        return;
+      }
+
+      salesState.from = fromVal;
+      salesState.to = toVal;
+      salesState.currentPage = 1;
+      renderSalesDashboard();
+      showAdminToast(`Applied range: ${formatDisplayDate(fromVal)} – ${formatDisplayDate(toVal)}`, 'info');
+    }
+
+    function clearSalesSearch() {
+      const input = document.getElementById('salesSearchInput');
+      if (input) input.value = '';
+      salesState.search = '';
+      salesState.currentPage = 1;
+      document.getElementById('salesSearchClear')?.classList.add('hidden');
+      renderSalesDashboard();
+    }
+
+    function resetSalesFilters() {
+      const input = document.getElementById('salesSearchInput');
+      if (input) input.value = '';
+      salesState.search = '';
+      document.getElementById('salesSearchClear')?.classList.add('hidden');
+      selectPeriodFilter('monthly');
+    }
+
+    // ================= COMPUTE ACTIVE VIEW DATA =================
+    function getOrdersForCurrentPeriod() {
+      if (salesState.hasBackendData) {
+        return salesState.allOrders;
+      }
+
+      const period = salesState.period;
+      if (period === 'daily') {
+        return SAMPLE_ORDERS.filter((o) => o.date === '2026-12-16');
+      }
+      if (period === 'weekly') {
+        return SAMPLE_ORDERS.filter((o) => o.date >= '2026-12-10' && o.date <= '2026-12-16');
+      }
+      if (period === 'custom') {
+        const from = salesState.from;
+        const to = salesState.to;
+        if (from && to) {
+          return SAMPLE_ORDERS.filter((o) => o.date >= from && o.date <= to);
+        }
+      }
+      return SAMPLE_ORDERS;
+    }
+
+    function computeSummaryFromOrders(orders) {
+      if (salesState.hasBackendData && salesState.summary) {
+        return salesState.summary;
+      }
+
+      return orders.reduce((acc, row) => {
+        const orderAmount = Number(row.orderAmount || 0);
+        const offerDiscount = Number(row.offerDiscount || 0);
+        const couponDeduction = Number(row.couponDeduction || 0);
+        const totalDiscount = Number(row.totalDiscount ?? (offerDiscount + couponDeduction));
+        const netSale = Number(row.netSale ?? (orderAmount - totalDiscount));
+
+        acc.overallOrderAmount += orderAmount;
+        acc.overallSalesCount += 1;
+        acc.offerDiscounts += offerDiscount;
+        acc.couponDeductions += couponDeduction;
+        acc.overallDiscount += totalDiscount;
+        acc.netSales += netSale;
+        return acc;
+      }, {
+        overallOrderAmount: 0,
+        overallSalesCount: 0,
+        offerDiscounts: 0,
+        couponDeductions: 0,
+        overallDiscount: 0,
+        netSales: 0
+      });
+    }
+
+    function getChartSeriesForCurrentPeriod(periodOrders) {
+      if (salesState.hasBackendData && salesState.chartSeries) {
+        return salesState.chartSeries;
+      }
+
+      if (salesState.period !== 'custom' && SAMPLE_SERIES_BY_PERIOD[salesState.period]) {
+        return SAMPLE_SERIES_BY_PERIOD[salesState.period];
+      }
+
+      // Build daily buckets from custom range orders
+      const grouped = new Map();
+      periodOrders
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date))
+        .forEach((order) => {
+          const prev = grouped.get(order.date) || 0;
+          grouped.set(order.date, prev + Number(order.netSale || 0));
+        });
+
+      const points = Array.from(grouped.entries()).map(([dateStr, value]) => ({
+        label: formatDisplayDate(dateStr),
+        value
+      }));
+
+      return {
+        subtitle: `Custom range breakdown (${formatDisplayDate(salesState.from)} – ${formatDisplayDate(salesState.to)})`,
+        points
+      };
+    }
+
+    // ================= RENDER PIPELINE =================
+    function renderSalesDashboard() {
+      const periodOrders = getOrdersForCurrentPeriod();
+      const summary = computeSummaryFromOrders(periodOrders);
+      renderSummaryCards(summary);
+
+      const chartData = getChartSeriesForCurrentPeriod(periodOrders);
+      renderRevenueChart(chartData);
+
+      const query = salesState.search.toLowerCase();
+      const filteredOrders = query
+        ? periodOrders.filter((o) => {
+            return String(o.orderId || '').toLowerCase().includes(query)
+              || String(o.customer || '').toLowerCase().includes(query)
+              || String(o.paymentMethod || '').toLowerCase().includes(query);
+          })
+        : periodOrders;
+
+      renderReportTable(filteredOrders);
+
+      const periodBadge = document.getElementById('reportPeriodBadge');
+      if (periodBadge) {
+        periodBadge.textContent = PERIOD_LABELS[salesState.period] || 'Sales Report';
+      }
+
+      const customHint = document.getElementById('customRangeHint');
+      if (customHint && salesState.period === 'custom' && salesState.from && salesState.to) {
+        customHint.textContent = `Showing data from ${formatDisplayDate(salesState.from)} to ${formatDisplayDate(salesState.to)}`;
+      }
+    }
+
+    function renderSummaryCards(summary) {
+      document.getElementById('metricOrderAmount').textContent = formatINR(summary.overallOrderAmount);
+      document.getElementById('metricSalesCount').textContent = Number(summary.overallSalesCount || 0).toLocaleString('en-IN');
+      document.getElementById('metricOfferDiscounts').textContent = formatINR(summary.offerDiscounts);
+      document.getElementById('metricCouponDeductions').textContent = formatINR(summary.couponDeductions);
+      document.getElementById('metricOverallDiscount').textContent = formatINR(summary.overallDiscount);
+      document.getElementById('metricNetSales').textContent = formatINR(summary.netSales);
+    }
+
+    // ================= FULL-WIDTH SVG REVENUE CHART =================
+    function buildSmoothPath(coords) {
+      if (coords.length === 0) return '';
+      if (coords.length === 1) return `M ${coords[0].x} ${coords[0].y}`;
+
+      let d = `M ${coords[0].x} ${coords[0].y}`;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const p0 = coords[i === 0 ? i : i - 1];
+        const p1 = coords[i];
+        const p2 = coords[i + 1];
+        const p3 = coords[i + 2 < coords.length ? i + 2 : i + 1];
+
+        const cp1x = p1.x + (p2.x - p0.x) / 6;
+        const cp1y = p1.y + (p2.y - p0.y) / 6;
+        const cp2x = p2.x - (p3.x - p1.x) / 6;
+        const cp2y = p2.y - (p3.y - p1.y) / 6;
+
+        d += ` C ${cp1x.toFixed(2)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(2)} ${cp2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+      }
+      return d;
+    }
+
+    function renderRevenueChart(chartData) {
+      const svg = document.getElementById('revenueTrendSvg');
+      const container = document.getElementById('revenueChartContainer');
+      const subtitleEl = document.getElementById('chartSubtitleText');
+      const tooltipBadge = document.getElementById('chartTooltipBadge');
+      if (!svg || !container) return;
+
+      if (subtitleEl) {
+        subtitleEl.textContent = chartData?.subtitle || 'Net sales performance over time';
+      }
+
+      const existingEmpty = container.querySelector('.chart-empty-state');
+      if (existingEmpty) existingEmpty.remove();
+
+      const points = Array.isArray(chartData?.points) ? chartData.points : [];
+      if (points.length === 0) {
+        svg.innerHTML = '';
+        svg.classList.add('hidden');
+        tooltipBadge?.classList.add('hidden');
+
+        const emptyDiv = document.createElement('div');
+        emptyDiv.className = 'chart-empty-state';
+        emptyDiv.innerHTML = '<div class="empty-state-title">No trend data available</div><div class="empty-state-sub">Select another date filter to view revenue trends.</div>';
+        container.appendChild(emptyDiv);
+        return;
+      }
+
+      svg.classList.remove('hidden');
+
+      const width = 1000;
+      const height = 290;
+      const padLeft = 64;
+      const padRight = 28;
+      const padTop = 36;
+      const padBottom = 40;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const maxVal = Math.max(...points.map((p) => Number(p.value || 0)), 1);
+      const yCeiling = maxVal * 1.15;
+
+      const coords = points.map((pt, idx) => {
+        const x = points.length === 1
+          ? padLeft + plotW / 2
+          : padLeft + (idx / (points.length - 1)) * plotW;
+        const ratio = Math.max(0, Number(pt.value || 0)) / yCeiling;
+        const y = padTop + plotH - ratio * plotH;
+        return { x, y, label: pt.label, value: Number(pt.value || 0) };
+      });
+
+      let peakIndex = 0;
+      coords.forEach((pt, idx) => {
+        if (pt.value > coords[peakIndex].value) peakIndex = idx;
+      });
+
+      const gridLinesCount = 4;
+      let gridMarkup = '';
+      for (let g = 0; g <= gridLinesCount; g++) {
+        const yPos = padTop + (g / gridLinesCount) * plotH;
+        const yVal = yCeiling * (1 - g / gridLinesCount);
+        gridMarkup += `
+          <line class="chart-grid-line" x1="${padLeft}" y1="${yPos.toFixed(1)}" x2="${width - padRight}" y2="${yPos.toFixed(1)}"></line>
+          <text class="chart-y-label" x="${padLeft - 10}" y="${(yPos + 4).toFixed(1)}" text-anchor="end">${escapeHtml(formatCompactINR(yVal))}</text>
+        `;
+      }
+
+      const xLabelsMarkup = coords.map((pt) => `
+        <text class="chart-x-label" x="${pt.x.toFixed(1)}" y="${height - 10}" text-anchor="middle">${escapeHtml(pt.label)}</text>
+      `).join('');
+
+      const linePath = buildSmoothPath(coords);
+      const areaPath = coords.length > 1
+        ? `${linePath} L ${coords[coords.length - 1].x.toFixed(2)} ${(padTop + plotH).toFixed(2)} L ${coords[0].x.toFixed(2)} ${(padTop + plotH).toFixed(2)} Z`
+        : '';
+
+      const dotsMarkup = coords.map((pt, idx) => `
+        <circle class="chart-point-dot ${idx === peakIndex ? 'is-peak' : ''}"
+          cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="${idx === peakIndex ? 5.5 : 4.5}"
+          data-idx="${idx}" data-label="${escapeHtml(pt.label)}" data-value="${pt.value}"></circle>
+      `).join('');
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="voltiqRevenueGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#653BB6" stop-opacity="0.22"></stop>
+            <stop offset="100%" stop-color="#653BB6" stop-opacity="0.0"></stop>
+          </linearGradient>
+        </defs>
+        ${gridMarkup}
+        ${areaPath ? `<path d="${areaPath}" fill="url(#voltiqRevenueGradient)"></path>` : ''}
+        <path class="chart-line-path" d="${linePath}"></path>
+        ${xLabelsMarkup}
+        ${dotsMarkup}
+      `;
+
+      function positionBadge(pt, isPeakLabel) {
+        if (!tooltipBadge) return;
+        const rawXPct = (pt.x / width) * 100;
+        const xPct = Math.min(93, Math.max(7, rawXPct));
+        const yPct = ((pt.y - 12) / height) * 100;
+        tooltipBadge.style.left = `${xPct}%`;
+        tooltipBadge.style.top = `${yPct}%`;
+        tooltipBadge.textContent = isPeakLabel
+          ? `Peak ${formatCompactINR(pt.value)}`
+          : `${pt.label}: ${formatINR(pt.value)}`;
+        tooltipBadge.classList.remove('hidden');
+      }
+
+      const peakPt = coords[peakIndex];
+      positionBadge(peakPt, true);
+
+      svg.querySelectorAll('.chart-point-dot').forEach((dot) => {
+        dot.addEventListener('mouseenter', function () {
+          const idx = Number(this.dataset.idx);
+          positionBadge(coords[idx], false);
+        });
+        dot.addEventListener('mouseleave', function () {
+          positionBadge(peakPt, true);
+        });
+      });
+    }
+
+    // ================= SALES REPORT TABLE & PAGINATION =================
+    function renderPaymentBadge(method) {
+      const normalized = String(method || '').toLowerCase();
+      let cls = 'pay-razorpay';
+      if (normalized === 'wallet') cls = 'pay-wallet';
+      else if (normalized === 'cod' || normalized.includes('cash')) cls = 'pay-cod';
+      return `<span class="pay-method-pill ${cls}">${escapeHtml(method || 'N/A')}</span>`;
+    }
+
+    function renderReportTable(filteredOrders) {
+      const tbody = document.getElementById('salesReportTableBody');
+      const emptyEl = document.getElementById('salesEmptyState');
+      const footerEl = document.getElementById('salesPaginationFooter');
+      const infoEl = document.getElementById('salesPaginationInfo');
+      const controlsEl = document.getElementById('salesPaginationControls');
+
+      if (!tbody || !emptyEl || !footerEl || !infoEl || !controlsEl) return;
+
+      const totalCount = filteredOrders.length;
+      if (totalCount === 0) {
+        tbody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        footerEl.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      footerEl.classList.remove('hidden');
+
+      const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+      if (salesState.currentPage > totalPages) salesState.currentPage = totalPages;
+
+      const startIdx = (salesState.currentPage - 1) * PAGE_SIZE;
+      const pageRows = filteredOrders.slice(startIdx, startIdx + PAGE_SIZE);
+
+      tbody.innerHTML = pageRows.map((row) => {
+        const orderAmount = Number(row.orderAmount || 0);
+        const offerDiscount = Number(row.offerDiscount || 0);
+        const couponDeduction = Number(row.couponDeduction || 0);
+        const totalDiscount = Number(row.totalDiscount ?? (offerDiscount + couponDeduction));
+        const netSale = Number(row.netSale ?? (orderAmount - totalDiscount));
+        const safeOrderId = String(row.orderId || '');
+
+        return `
+          <tr>
+            <td class="cell-date">${escapeHtml(formatDisplayDate(row.date))}</td>
+            <td>
+              <a href="/admin/orders/details/${encodeURIComponent(safeOrderId)}" class="order-id-link">
+                #${escapeHtml(safeOrderId)}
+              </a>
+            </td>
+            <td class="cell-customer">${escapeHtml(row.customer || 'Customer')}</td>
+            <td class="center-col">
+              <span class="items-sold-badge">${String(Number(row.itemsSold || 0)).padStart(2, '0')}</span>
+            </td>
+            <td class="num-col">${escapeHtml(formatINR(orderAmount))}</td>
+            <td class="num-col ${offerDiscount > 0 ? 'cell-discount' : 'cell-discount zero'}">
+              ${offerDiscount > 0 ? '&minus; ' + escapeHtml(formatINR(offerDiscount)) : '₹0'}
+            </td>
+            <td class="num-col ${couponDeduction > 0 ? 'cell-discount' : 'cell-discount zero'}">
+              ${couponDeduction > 0 ? '&minus; ' + escapeHtml(formatINR(couponDeduction)) : '₹0'}
+            </td>
+            <td class="num-col ${totalDiscount > 0 ? 'cell-total-discount' : 'cell-total-discount zero'}">
+              ${totalDiscount > 0 ? '&minus; ' + escapeHtml(formatINR(totalDiscount)) : '₹0'}
+            </td>
+            <td class="num-col cell-net-sale">${escapeHtml(formatINR(netSale))}</td>
+            <td>${renderPaymentBadge(row.paymentMethod)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const fromCount = startIdx + 1;
+      const toCount = Math.min(startIdx + PAGE_SIZE, totalCount);
+      infoEl.textContent = `Showing ${fromCount}-${toCount} of ${totalCount.toLocaleString('en-IN')} orders`;
+
+      let buttonsHtml = '';
+      buttonsHtml += `<button type="button" class="pagination-btn ${salesState.currentPage <= 1 ? 'disabled' : ''}" ${salesState.currentPage <= 1 ? 'disabled' : `onclick="goToSalesPage(${salesState.currentPage - 1})"`} aria-label="Previous page">‹</button>`;
+
+      for (let p = 1; p <= totalPages; p++) {
+        buttonsHtml += `<button type="button" class="pagination-btn ${p === salesState.currentPage ? 'active' : ''}" onclick="goToSalesPage(${p})">${p}</button>`;
+      }
+
+      buttonsHtml += `<button type="button" class="pagination-btn ${salesState.currentPage >= totalPages ? 'disabled' : ''}" ${salesState.currentPage >= totalPages ? 'disabled' : `onclick="goToSalesPage(${salesState.currentPage + 1})"`} aria-label="Next page">›</button>`;
+      controlsEl.innerHTML = buttonsHtml;
+    }
+
+    function goToSalesPage(pageNum) {
+      salesState.currentPage = pageNum;
+      renderSalesDashboard();
+    }
+
+    // ================= DOWNLOAD REPORT DROPDOWN =================
+    function toggleDownloadDropdown(event) {
+      if (event) event.stopPropagation();
+      const btn = document.getElementById('btnDownloadReport');
+      const menu = document.getElementById('reportDropdownMenu');
+      if (!btn || !menu) return;
+
+      const willOpen = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
+    }
+
+    function closeDownloadDropdown() {
+      const btn = document.getElementById('btnDownloadReport');
+      const menu = document.getElementById('reportDropdownMenu');
+      if (menu) menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function handleReportDownload(format) {
+      closeDownloadDropdown();
+      const label = format === 'pdf' ? 'PDF' : 'Excel';
+      showAdminToast(`Download ${label} report will connect to backend export for "${salesState.period}" range.`, 'info');
+    }
+
+    document.addEventListener('click', function (e) {
+      const wrap = document.getElementById('reportDropdownWrap');
+      if (wrap && !wrap.contains(e.target)) {
+        closeDownloadDropdown();
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeDownloadDropdown();
+      }
+    });
+  </script>
+</body>
+
+</html>

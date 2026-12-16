@@ -1,3 +1,5 @@
+process.env.TZ = "Asia/Kolkata";
+
 const app = require('./src/app');
 
 const connectDB = require('./src/db/database');

@@ -1016,7 +1016,13 @@ exports.updateOrderStatus = async (orderId, newStatus) => {
             }
 
             if (newStatus === "Delivered") {
+
                 order.deliveredAt = new Date();
+
+                if (order.payment.paymentMethod === "COD" &&
+                    order.payment.paymentStatus === "Pending") {
+                    order.payment.paymentStatus === "Paid"
+                }
             }
 
             order.orderStatus = newStatus;
@@ -1030,7 +1036,7 @@ exports.updateOrderStatus = async (orderId, newStatus) => {
         });
     }
     finally {
-        await session.endSession();  
+        await session.endSession();
     }
 }
 
