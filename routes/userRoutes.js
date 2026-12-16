@@ -109,6 +109,8 @@ router.post('/orders/return/:orderItemId', userController.postReturnItem);
 router.get('/orders/cancel/:orderItemId', userController.getCancelItem);
 router.post('/orders/cancel/:orderItemId', userController.postCancelItem);
 
+router.get('/orders/:orderId/invoice', userController.downloadInvoice);
+
 
 
 router.get('/wallet', userController.getWallet);

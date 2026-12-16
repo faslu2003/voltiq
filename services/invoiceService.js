@@ -1,4 +1,7 @@
 const Order = require('../src/models/Order');
+const ejs = require('ejs');
+const path = require('path');
+const pdfGenerator = require('../utils/pdfGenerator');
 
 
 
@@ -86,5 +89,29 @@ exports.getInvoice = async (orderId, userId) => {
             codCharge,
             grandTotal
         }
+    };
+}
+
+
+exports.generateInvoicePdf = async (orderId, userId) => {
+
+    const result = await exports.getInvoice(orderId, userId);
+
+    if (!result.success) {
+        return result;
+    }
+
+    const templatePath = path.join(__dirname, '../views/shared/invoice.ejs');
+
+    const html = await ejs.renderFile(templatePath, {
+        invoice: result.invoice
+    });
+
+    const pdf = await pdfGenerator.generatePDF(html);
+
+    return {
+        success: true,
+        pdf,
+        invoiceNumber: result.invoice.invoiceNumber
     };
 }

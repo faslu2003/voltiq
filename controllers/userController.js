@@ -7,6 +7,8 @@ const Order = require('../src/models/Order');
 const authService = require('../services/authService');
 const userService = require('../services/userService');
 
+const invoiceService = require('../services/invoiceService');
+
 const STATUS_CODES = require('../constants/statusCode');
 
 
@@ -1576,6 +1578,48 @@ exports.retryPayment = async (req, res) => {
 }
 
 
+exports.downloadInvoice = async (req, res) => {
+
+    try {
+        const { orderId } = req.params;
+        const userId = req.session?.user?.id;
+
+        if (!userId) {
+            return res.status(STATUS_CODES.UNAUTHORIZED).json({
+                success: false,
+                message: "Please sign in to download the invoice."
+            });
+        }
+
+        const result = await invoiceService.generateInvoicePdf(orderId, userId);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        const { pdf, invoiceNumber } = result;
+
+        const pdfBuffer = Buffer.from(pdf);
+
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${invoiceNumber}.pdf"`);
+        res.setHeader('Cache-Control', 'no-store');
+
+        return res.status(STATUS_CODES.OK).send(pdfBuffer);
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to download invoice. Please try again."
+        });
+    }
+}
+
+
 
 
 
@@ -1591,7 +1635,7 @@ exports.logout = (req, res) => {
             console.log(err);
             return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).send("Logout failed.");
         }
-    });
 
-    return res.redirect('/signin');
+        return res.redirect('/signin');
+    });
 }

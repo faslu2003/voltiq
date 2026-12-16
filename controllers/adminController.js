@@ -3,6 +3,7 @@ const Brand = require('../src/models/Brand');
 const Product = require('../src/models/Product');
 
 const adminService = require('../services/adminService');
+const invoiceService = require('../services/invoiceService');
 
 const STATUS_CODES = require('../constants/statusCode');
 
@@ -758,6 +759,40 @@ exports.searchOfferProducts = async (req, res) => {
 }
 
 
+exports.downloadInvoice = async (req, res) => {
+
+    try {
+        const { orderId } = req.params;
+
+        const result = await invoiceService.generateInvoicePdf(orderId);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        const { pdf, invoiceNumber } = result;
+
+        const pdfBuffer = Buffer.from(pdf);
+
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${invoiceNumber}.pdf"`);
+        res.setHeader('Cache-Control', 'no-store');
+
+        return res.status(STATUS_CODES.OK).send(pdfBuffer);
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to download invoice. Please try again."
+        });
+    }
+}
+
+
 
 
 
@@ -770,7 +805,7 @@ exports.logout = (req, res) => {
             console.log(err);
             return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).send("Logout failed.");
         }
-    })
 
-    return res.redirect('/admin/signin');
+        return res.redirect('/admin/signin');
+    });
 }

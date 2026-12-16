@@ -219,7 +219,10 @@
             </div>
 
             <div class="order-action-buttons">
-              <a href="#" class="btn-order-action">
+
+              <% if (order.invoice) { %>
+
+                <a href="/admin/orders/<%= order.orderId %>/invoice" class="btn-order-action">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
                   stroke-linejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -228,6 +231,8 @@
                 </svg>
                 <span>Download Invoice</span>
               </a>
+
+              <% } %>
 
               <a href="#" class="btn-order-action">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"

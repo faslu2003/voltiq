@@ -38,8 +38,8 @@ router.get('/brands', adminController.getBrands);
 
 router.get('/orders', adminController.getOrders);
 router.get('/orders/details/:orderId', adminController.getOrderDetails);
-
 router.patch('/orders/update-status', adminController.updateOrderStatus);
+router.get('/orders/:orderId/invoice', adminController.downloadInvoice);
 
 router.get('/returns', adminController.getReturns);
 router.get('/returns/:itemId', adminController.getReturnItem);
