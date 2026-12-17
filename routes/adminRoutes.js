@@ -54,6 +54,8 @@ router.patch('/offers/toggle-status', adminController.toggleOfferStatus);
 router.patch('/offers/:offerId', adminController.editOffer);
 router.delete('/offers/:offerId', adminController.deleteOffer);
 
+router.get('/sales-report', adminController.getSalesReport);
+
 
 
 router.post('/logout', adminController.logout);

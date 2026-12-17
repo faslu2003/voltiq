@@ -4,6 +4,7 @@ const Product = require('../src/models/Product');
 
 const adminService = require('../services/adminService');
 const invoiceService = require('../services/invoiceService');
+const salesReportService = require('../services/salesReportService');
 
 const STATUS_CODES = require('../constants/statusCode');
 
@@ -789,6 +790,49 @@ exports.downloadInvoice = async (req, res) => {
             success: false,
             message: "Unable to download invoice. Please try again."
         });
+    }
+}
+
+
+exports.getSalesReport = async (req, res) => {
+
+    try {
+        const { period = "monthly", fromDate, toDate, page = 1 } = req.query;
+
+        const result = await salesReportService.getSalesReport(period, fromDate, toDate, page);
+
+        if (!result.success) {
+            req.session.error = result.message;
+            return res.redirect('/admin/sales-report');
+        }
+
+        const { summary, orders, revenueTrends, currentPage, totalPages, startDate, endDate } = result;
+
+        const lastPage = Math.max(totalPages, 1);
+
+        if (currentPage > lastPage) {
+            const params = new URLSearchParams();
+
+            params.set("period", period);
+            params.set("page", lastPage);
+
+            if (period === "custom") {
+                params.set("fromDate", fromDate);
+                params.set("toDate", toDate);
+            }
+
+            return res.redirect(`/admin/sales-report?${params.toString()}`);
+        }
+
+        const error = req.session.error || null;
+        req.session.error = null;
+
+        res.render('admin/sales-performance', { summary, orders, revenueTrends, currentPage, totalPages, startDate, endDate, period, fromDate, toDate, error });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR)
+        .send("Unable to load the sales report. Please try again.");
     }
 }
 
