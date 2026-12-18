@@ -58,6 +58,8 @@ router.get('/sales-report', adminController.getSalesReport);
 router.get('/sales-report/download/pdf', adminController.downloadSalesReportPDF);
 router.get('/sales-report/download/excel', adminController.downloadSalesReportExcel);
 
+router.get('/dashboard', adminController.getDashboard);
+
 
 
 router.post('/logout', adminController.logout);

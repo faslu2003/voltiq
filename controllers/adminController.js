@@ -5,6 +5,7 @@ const Product = require('../src/models/Product');
 const adminService = require('../services/adminService');
 const invoiceService = require('../services/invoiceService');
 const salesReportService = require('../services/salesReportService');
+const dashboardService = require('../services/dashboardService');
 
 const STATUS_CODES = require('../constants/statusCode');
 
@@ -893,6 +894,41 @@ exports.downloadSalesReportExcel = async (req, res) => {
         console.log(err);
         req.session.error = "Unable to download the sales report in excel format.";
         return res.redirect('/admin/sales-report');
+    }
+}
+
+
+exports.getDashboard = async (req, res) => {
+
+    try {
+        const { period = "monthly" } = req.query;
+
+        const result = await dashboardService.getDashboard(period);
+
+        if (!result.success) {
+            req.session.error = result.message;
+            return res.redirect('/admin/dashboard');
+        }
+
+        const { summary, revenueTrends, topProducts, topCategories, topBrands, recentOrders } = result;
+
+        const error = req.session.error || null;
+        req.session.error = null;
+
+        return res.render('admin/dashboard', {
+            filters: { period },
+            dashboardData: {
+                summary, revenueTrends, topProducts, topCategories, topBrands
+            },
+            recentOrders,
+            error
+        });
+    }
+    catch (err) {
+        console.log(err);
+        req.session.error = "Something went wrong.";
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR)
+        .send("Unable to load the dashboard. Please try again.");
     }
 }
 

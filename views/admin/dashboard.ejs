@@ -1,0 +1,780 @@
+<% const activePeriod=(typeof filters !=='undefined' && filters?.period) ? filters.period : 'monthly' ; const
+  bootstrapPayload={ period: activePeriod, dashboardData: typeof dashboardData !=='undefined' ? dashboardData : null,
+  recentOrders: typeof recentOrders !=='undefined' ? recentOrders : null }; %>
+  <!DOCTYPE html>
+  <html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+      <%= typeof title !=='undefined' ? title : 'Dashboard Overview · Voltiq Admin Portal' %>
+    </title>
+    <link rel="stylesheet" href="/css/admin/dashboard.css">
+  </head>
+
+  <body>
+    <div class="admin-layout">
+      <!-- ================= SIDEBAR ================= -->
+      <aside class="admin-sidebar">
+        <a href="/admin/dashboard" class="brand-wrapper">
+          <svg class="brand-bolt-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z" />
+          </svg>
+          <div class="brand-text-block">
+            <span class="brand-title">voltiq</span>
+            <span class="brand-subtitle">ADMIN PORTAL</span>
+          </div>
+        </a>
+
+        <form action="/admin/logout" method="POST">
+          <button class="logout-btn" type="submit">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            Logout
+          </button>
+        </form>
+
+        <nav class="sidebar-nav">
+          <!-- Dashboard (Active & Expanded) -->
+          <div class="nav-item active" role="button" tabindex="0" aria-expanded="true"
+            onclick="toggleDashboardNav(this)" onkeydown="handleDashboardNavKey(event, this)">
+            <div class="nav-item-content">
+              <span class="nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="14" width="7" height="7"></rect>
+                  <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+              </span>
+              <span>Dashboard</span>
+            </div>
+            <svg class="nav-chevron dashboard-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" style="transform: rotate(180deg);">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+
+          <div class="sub-nav dashboard-sub-nav">
+            <a href="/admin/dashboard" class="sub-nav-item active">
+              <span class="nav-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="14" width="7" height="7"></rect>
+                  <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+              </span>
+              <span>Overview</span>
+            </a>
+            <a href="/admin/sales-report" class="sub-nav-item">
+              <span class="nav-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3v18h18"></path>
+                  <rect x="7" y="12" width="3" height="6"></rect>
+                  <rect x="12.5" y="8" width="3" height="10"></rect>
+                  <rect x="18" y="5" width="3" height="13"></rect>
+                </svg>
+              </span>
+              <span>Sales Performance</span>
+            </a>
+          </div>
+
+          <!-- Inventory -->
+          <a href="/admin/products" class="nav-item">
+            <div class="nav-item-content">
+              <span class="nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path
+                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                  </path>
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                  <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                </svg>
+              </span>
+              <span>Inventory</span>
+            </div>
+          </a>
+
+          <!-- Categories -->
+          <a href="/admin/categories" class="nav-item">
+            <div class="nav-item-content">
+              <span class="nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+                </svg>
+              </span>
+              <span>Categories</span>
+            </div>
+          </a>
+
+          <!-- Orders -->
+          <a href="/admin/orders" class="nav-item">
+            <div class="nav-item-content">
+              <span class="nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="9" cy="21" r="1"></circle>
+                  <circle cx="20" cy="21" r="1"></circle>
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                </svg>
+              </span>
+              <span>Orders</span>
+            </div>
+          </a>
+
+          <!-- Customers -->
+          <a href="/admin/customers" class="nav-item">
+            <div class="nav-item-content">
+              <span class="nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+              </span>
+              <span>Customers</span>
+            </div>
+          </a>
+
+          <!-- Promotions -->
+          <%- include('partials/promotions-nav', { variant: 'content' , expanded: false, activeSub: '' }) %>
+
+            <!-- Brand Management -->
+            <a href="/admin/brands" class="nav-item">
+              <div class="nav-item-content">
+                <span class="nav-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                </span>
+                <span>Brand Management</span>
+              </div>
+            </a>
+        </nav>
+      </aside>
+
+      <!-- ================= MAIN CONTENT ================= -->
+      <div class="admin-main">
+        <!-- TOP HEADER BAR -->
+        <header class="top-header-bar">
+          <span class="header-page-label">Dashboard</span>
+
+          <div class="header-right-actions">
+            <div class="user-profile-pill">
+              <div class="user-avatar-circle">A</div>
+              <span class="user-role-name">Admin</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- PAGE BODY -->
+        <main class="page-content-wrapper">
+          <!-- Page Title & Common Period Filter -->
+          <div class="dashboard-page-header">
+            <div>
+              <h1 class="page-main-heading">Overview</h1>
+              <p class="page-subheading-text">Monitor store revenue, top performers, and recent customer orders.</p>
+            </div>
+
+            <div class="period-filter-group" role="group" aria-label="Dashboard time filter">
+              <button type="button" class="period-filter-btn <%= activePeriod === 'daily' ? 'active' : '' %>"
+                data-period="daily" onclick="selectDashboardPeriod('daily')">Daily</button>
+              <button type="button" class="period-filter-btn <%= activePeriod === 'weekly' ? 'active' : '' %>"
+                data-period="weekly" onclick="selectDashboardPeriod('weekly')">Weekly</button>
+              <button type="button" class="period-filter-btn <%= activePeriod === 'monthly' ? 'active' : '' %>"
+                data-period="monthly" onclick="selectDashboardPeriod('monthly')">Monthly</button>
+              <button type="button" class="period-filter-btn <%= activePeriod === 'yearly' ? 'active' : '' %>"
+                data-period="yearly" onclick="selectDashboardPeriod('yearly')">Yearly</button>
+            </div>
+          </div>
+
+          <!-- 4 SUMMARY METRIC CARDS -->
+          <section class="dashboard-stats-grid" aria-label="Dashboard Summary Metrics">
+            <!-- 1. Net Sales -->
+            <div class="dashboard-stat-card net-sales-card">
+              <div class="stat-card-top">
+                <span class="stat-label">Net Sales</span>
+                <div class="stat-icon-box icon-purple">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                    <circle cx="12" cy="12" r="2.5"></circle>
+                    <path d="M6 12h.01M18 12h.01"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="stat-value" id="metricNetSales">₹0</div>
+              <div class="stat-caption">Realized revenue in period</div>
+            </div>
+
+            <!-- 2. Completed Orders -->
+            <div class="dashboard-stat-card">
+              <div class="stat-card-top">
+                <span class="stat-label">Completed Orders</span>
+                <div class="stat-icon-box icon-indigo">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <path d="M16 10a4 4 0 0 1-8 0"></path>
+                  </svg>
+                </div>
+              </div>
+              <div class="stat-value" id="metricCompletedOrders">0</div>
+              <div class="stat-caption">Delivered &amp; fulfilled orders</div>
+            </div>
+
+            <!-- 3. Items Sold -->
+            <div class="dashboard-stat-card">
+              <div class="stat-card-top">
+                <span class="stat-label">Items Sold</span>
+                <div class="stat-icon-box icon-sky">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <path
+                      d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                    </path>
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                  </svg>
+                </div>
+              </div>
+              <div class="stat-value" id="metricItemsSold">0</div>
+              <div class="stat-caption">Total units shipped to customers</div>
+            </div>
+
+            <!-- 4. Total Discounts -->
+            <div class="dashboard-stat-card">
+              <div class="stat-card-top">
+                <span class="stat-label">Total Discounts</span>
+                <div class="stat-icon-box icon-rose">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <line x1="19" y1="5" x2="5" y2="19"></line>
+                    <circle cx="6.5" cy="6.5" r="2.5"></circle>
+                    <circle cx="17.5" cy="17.5" r="2.5"></circle>
+                  </svg>
+                </div>
+              </div>
+              <div class="stat-value" id="metricTotalDiscounts">₹0</div>
+              <div class="stat-caption">Offer &amp; coupon deductions</div>
+            </div>
+          </section>
+
+          <!-- FULL-WIDTH REVENUE BAR CHART -->
+          <section class="revenue-chart-card" aria-label="Revenue Bar Chart">
+            <div class="chart-header">
+              <div>
+                <h2 class="chart-title">Revenue Overview</h2>
+                <p class="chart-subtitle" id="chartSubtitleText">Monthly net sales breakdown</p>
+              </div>
+              <div class="chart-meta-group">
+                <span class="chart-period-pill" id="chartPeriodBadge">
+                  <span class="chart-legend-dot"></span>
+                  <span id="chartPeriodLabel">Monthly View</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="chart-canvas-wrap" id="revenueBarContainer">
+              <svg class="revenue-bar-svg" id="revenueBarSvg" viewBox="0 0 1040 295" preserveAspectRatio="none"
+                role="img" aria-label="Revenue bar chart"></svg>
+              <div class="chart-tooltip hidden" id="barChartTooltip">
+                <div class="chart-tooltip-label" id="tooltipLabelText"></div>
+                <div class="chart-tooltip-value" id="tooltipValueText"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TOP 10 BEST-SELLING SECTIONS -->
+          <section class="top-sellers-grid" aria-label="Best-Selling Rankings">
+            <!-- Top 10 Products -->
+            <div class="top-seller-card">
+              <div class="top-seller-header">
+                <div>
+                  <h2 class="top-seller-title">Top 10 Best-Selling Products</h2>
+                  <p class="top-seller-sub">Ranked by units sold</p>
+                </div>
+                <span class="top-seller-badge" id="productsPeriodTag">Monthly</span>
+              </div>
+              <div id="topProductsList" class="ranked-list"></div>
+            </div>
+
+            <!-- Top 10 Categories -->
+            <div class="top-seller-card">
+              <div class="top-seller-header">
+                <div>
+                  <h2 class="top-seller-title">Top 10 Best-Selling Categories</h2>
+                  <p class="top-seller-sub">Ranked by units sold</p>
+                </div>
+                <span class="top-seller-badge" id="categoriesPeriodTag">Monthly</span>
+              </div>
+              <div id="topCategoriesList" class="ranked-list"></div>
+            </div>
+
+            <!-- Top 10 Brands -->
+            <div class="top-seller-card">
+              <div class="top-seller-header">
+                <div>
+                  <h2 class="top-seller-title">Top 10 Best-Selling Brands</h2>
+                  <p class="top-seller-sub">Ranked by units sold</p>
+                </div>
+                <span class="top-seller-badge" id="brandsPeriodTag">Monthly</span>
+              </div>
+              <div id="topBrandsList" class="ranked-list"></div>
+            </div>
+          </section>
+
+          <!-- COMPACT RECENT ORDERS -->
+          <section class="recent-orders-card" aria-label="Recent Orders">
+            <div class="recent-orders-header">
+              <div>
+                <h2 class="recent-orders-title">Recent Orders</h2>
+                <p class="recent-orders-sub">Latest 5 customer orders across the store</p>
+              </div>
+              <a href="/admin/orders" class="btn-view-all-orders">
+                <span>View All Orders</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </a>
+            </div>
+
+            <div class="table-responsive-wrapper" id="recentOrdersTableWrap">
+              <table class="recent-orders-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th class="num-col">Amount</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="recentOrdersBody"></tbody>
+              </table>
+            </div>
+
+            <div class="recent-orders-empty hidden" id="recentOrdersEmpty">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="21" r="1"></circle>
+                <circle cx="20" cy="21" r="1"></circle>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+              </svg>
+              <div class="empty-state-title">No recent orders yet</div>
+              <div class="empty-state-sub">Orders placed by customers will appear here once created.</div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script type="application/json"
+      id="dashboardBootstrapData"><%- JSON.stringify(bootstrapPayload).replace(/</g, '\\u003c') %></script>
+    <script>
+      // ================= SIDEBAR NAVIGATION =================
+      function toggleDashboardNav(triggerEl) {
+        if (!triggerEl) return;
+        const subNav = triggerEl.nextElementSibling;
+        if (!subNav || !subNav.classList.contains('dashboard-sub-nav')) return;
+
+        const isOpen = subNav.style.display !== 'none';
+        subNav.style.display = isOpen ? 'none' : 'flex';
+        triggerEl.setAttribute('aria-expanded', String(!isOpen));
+
+        const chevron = triggerEl.querySelector('.dashboard-chevron');
+        if (chevron) {
+          chevron.style.transform = isOpen ? '' : 'rotate(180deg)';
+        }
+      }
+
+      function handleDashboardNavKey(event, triggerEl) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          toggleDashboardNav(triggerEl);
+        }
+      }
+
+      // ================= FORMATTING & ESCAPING HELPERS =================
+      function formatINR(amount) {
+        const num = Number(amount || 0);
+        const rounded = Math.round((num + Number.EPSILON) * 100) / 100;
+        const hasDecimals = !Number.isInteger(rounded);
+        return '₹' + rounded.toLocaleString('en-IN', {
+          minimumFractionDigits: hasDecimals ? 2 : 0,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function formatCompactINR(amount) {
+        const num = Number(amount || 0);
+        if (num >= 10000000) return '₹' + (num / 10000000).toFixed(2).replace(/\.00$/, '') + 'Cr';
+        if (num >= 100000) return '₹' + (num / 100000).toFixed(2).replace(/\.00$/, '') + 'L';
+        if (num >= 1000) return '₹' + (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+        return '₹' + Math.round(num).toLocaleString('en-IN');
+      }
+
+      function getCustomerInitials(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return 'C';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // =========================================================================
+
+      const PERIOD_LABELS = {
+        daily: 'Daily',
+        weekly: 'Weekly',
+        monthly: 'Monthly',
+        yearly: 'Yearly'
+      };
+
+      // ================= BOOTSTRAP STATE =================
+      const bootstrapRaw = document.getElementById('dashboardBootstrapData')?.textContent || '{}';
+      const bootstrapData = JSON.parse(bootstrapRaw);
+
+      const dashboardState = {
+        period: bootstrapData.period || 'monthly',
+        dashboardData: bootstrapData.dashboardData || {},
+        recentOrders: bootstrapData.recentOrders || []
+      };
+
+      document.addEventListener('DOMContentLoaded', function () {
+        renderDashboard();
+      });
+
+      function selectDashboardPeriod(period) {
+        if (!PERIOD_LABELS[period]) return;
+
+        const params = new URLSearchParams();
+
+        params.set("period", period);
+
+        window.location.href = `/admin/dashboard?${params.toString()}`;
+      }
+
+
+      function formatChartLabel(date, period) {
+
+        const parsedDate = new Date(date);
+
+        const options = { timeZone: "Asia/Kolkata" };
+
+        if (period === "daily") {
+          options.hour = "numeric";
+          options.hour12 = true;
+        }
+        else if (period === "weekly") {
+          options.weekday = "short";
+        }
+        else if (period === "monthly") {
+          options.day = "numeric";
+          options.month = "short";
+        }
+        else if (period === "yearly") {
+          options.month = "short";
+        }
+
+        return parsedDate.toLocaleString("en-IN", options);
+      }
+
+
+      // ================= RENDER PIPELINE =================
+      function getActivePeriodPayload() {
+        return dashboardState.dashboardData;
+      }
+
+      function renderDashboard() {
+        const payload = getActivePeriodPayload();
+        const periodName = PERIOD_LABELS[dashboardState.period] || 'Monthly';
+
+        renderSummaryCards(payload.summary || {});
+
+        const bars = (payload.revenueTrends || []).map(entry => ({
+          label: formatChartLabel(entry.date, dashboardState.period),
+          tooltipLabel: new Date(entry.date).toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata"
+          }),
+          value: entry.netSales
+        }));
+
+        renderRevenueBarChart({ bars }, periodName);
+
+        renderRankedList('topProductsList', payload.topProducts, 'No product sales recorded for this period.');
+        renderRankedList('topCategoriesList', payload.topCategories, 'No category sales recorded for this period.');
+        renderRankedList('topBrandsList', payload.topBrands, 'No brand sales recorded for this period.');
+
+        document.getElementById('productsPeriodTag').textContent = periodName;
+        document.getElementById('categoriesPeriodTag').textContent = periodName;
+        document.getElementById('brandsPeriodTag').textContent = periodName;
+
+        renderRecentOrders(dashboardState.recentOrders);
+      }
+
+      function renderSummaryCards(summary) {
+        document.getElementById('metricNetSales').textContent = formatINR(summary.totalNetSales);
+        document.getElementById('metricCompletedOrders').textContent = Number(summary.totalOrders || 0).toLocaleString('en-IN');
+        document.getElementById('metricItemsSold').textContent = Number(summary.totalItemsSold || 0).toLocaleString('en-IN');
+        document.getElementById('metricTotalDiscounts').textContent = formatINR(summary.overallDiscount);
+      }
+
+      // ================= PURPLE REVENUE BAR CHART (NON-OVERLAPPING X LABELS) =================
+      function renderRevenueBarChart(chartData, periodName) {
+        const svg = document.getElementById('revenueBarSvg');
+        const container = document.getElementById('revenueBarContainer');
+        const subtitleEl = document.getElementById('chartSubtitleText');
+        const periodLabelEl = document.getElementById('chartPeriodLabel');
+        const tooltipEl = document.getElementById('barChartTooltip');
+        const tooltipLabelEl = document.getElementById('tooltipLabelText');
+        const tooltipValueEl = document.getElementById('tooltipValueText');
+
+        if (!svg || !container) return;
+
+        if (subtitleEl) subtitleEl.textContent = chartData?.subtitle || `${periodName} revenue overview`;
+        if (periodLabelEl) periodLabelEl.textContent = `${periodName} View`;
+
+        const existingEmpty = container.querySelector('.chart-empty-state');
+        if (existingEmpty) existingEmpty.remove();
+        tooltipEl?.classList.add('hidden');
+
+        const bars = Array.isArray(chartData?.bars) ? chartData.bars : [];
+        if (bars.length === 0) {
+          svg.innerHTML = '';
+          svg.classList.add('hidden');
+
+          const emptyDiv = document.createElement('div');
+          emptyDiv.className = 'chart-empty-state';
+          emptyDiv.innerHTML = '<div class="empty-state-title">No revenue data available</div><div class="empty-state-sub">Completed orders for the selected timeframe will appear here.</div>';
+          container.appendChild(emptyDiv);
+          return;
+        }
+
+        svg.classList.remove('hidden');
+
+        const width = 1040;
+        const height = 295;
+        const padLeft = 68;
+        const padRight = 24;
+        const padTop = 26;
+        const padBottom = 42;
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+
+        const maxVal = Math.max(...bars.map((b) => Number(b.value || 0)), 1);
+        const yCeiling = maxVal * 1.15;
+
+        // Grid lines & Y-axis labels
+        const gridLines = 4;
+        let gridMarkup = '';
+        for (let g = 0; g <= gridLines; g++) {
+          const yPos = padTop + (g / gridLines) * plotH;
+          const val = yCeiling * (1 - g / gridLines);
+          gridMarkup += `
+          <line class="${g === gridLines ? 'chart-axis-line' : 'chart-grid-line'}"
+            x1="${padLeft}" y1="${yPos.toFixed(1)}" x2="${width - padRight}" y2="${yPos.toFixed(1)}"></line>
+          <text class="chart-y-label" x="${padLeft - 12}" y="${(yPos + 4).toFixed(1)}" text-anchor="end">${escapeHtml(formatCompactINR(val))}</text>
+        `;
+        }
+
+        // Compute non-overlapping bar widths and X label cadence
+        const count = bars.length;
+        const slotW = plotW / count;
+        const barW = Math.min(68, Math.max(16, slotW * 0.56));
+        const maxReadableLabels = 12;
+        const labelStep = Math.max(1, Math.ceil(count / maxReadableLabels));
+
+        let barsMarkup = '';
+        let xLabelsMarkup = '';
+
+        bars.forEach((item, idx) => {
+          const value = Math.max(0, Number(item.value || 0));
+          const barH = Math.max(4, (value / yCeiling) * plotH);
+          const cx = padLeft + idx * slotW + slotW / 2;
+          const x = cx - barW / 2;
+          const y = padTop + plotH - barH;
+          const radius = Math.min(10, barW / 3);
+
+          // Rounded top corners only via SVG path
+          const r = Math.min(radius, barH / 2);
+          const barPath = `
+          M ${x.toFixed(2)},${(y + r).toFixed(2)}
+          Q ${x.toFixed(2)},${y.toFixed(2)} ${(x + r).toFixed(2)},${y.toFixed(2)}
+          L ${(x + barW - r).toFixed(2)},${y.toFixed(2)}
+          Q ${(x + barW).toFixed(2)},${y.toFixed(2)} ${(x + barW).toFixed(2)},${(y + r).toFixed(2)}
+          L ${(x + barW).toFixed(2)},${(padTop + plotH).toFixed(2)}
+          L ${x.toFixed(2)},${(padTop + plotH).toFixed(2)}
+          Z
+        `;
+
+          const fillOpacity = (0.45 + 0.55 * (value / maxVal)).toFixed(2);
+          barsMarkup += `
+          <path class="chart-bar-rect" d="${barPath}" fill="#653BB6" fill-opacity="${fillOpacity}"
+            data-cx="${cx.toFixed(2)}" data-top-y="${y.toFixed(2)}"
+            data-label="${escapeHtml(item.tooltipLabel || item.label)}"
+            data-value="${value}"></path>
+        `;
+
+          if (idx % labelStep === 0 || idx === count - 1) {
+            // Skip penultimate label if too close to final forced label
+            const nextIsForcedLast = labelStep > 1 && idx === count - 2;
+            if (!nextIsForcedLast) {
+              xLabelsMarkup += `
+              <text class="chart-x-label" x="${cx.toFixed(2)}" y="${height - 14}" text-anchor="middle">${escapeHtml(item.label)}</text>
+            `;
+            }
+          }
+        });
+
+        svg.innerHTML = `${gridMarkup}${barsMarkup}${xLabelsMarkup}`;
+
+        svg.querySelectorAll('.chart-bar-rect').forEach((barEl) => {
+          barEl.addEventListener('mouseenter', function () {
+            if (!tooltipEl || !tooltipLabelEl || !tooltipValueEl) return;
+            const cx = Number(this.dataset.cx);
+            const topY = Number(this.dataset.topY);
+            const xPct = Math.min(92, Math.max(8, (cx / width) * 100));
+            const yPct = Math.max(12, ((topY - 10) / height) * 100);
+
+            tooltipLabelEl.textContent = this.dataset.label || '';
+            tooltipValueEl.textContent = formatINR(this.dataset.value);
+            tooltipEl.style.left = `${xPct}%`;
+            tooltipEl.style.top = `${yPct}%`;
+            tooltipEl.classList.remove('hidden');
+          });
+
+          barEl.addEventListener('mouseleave', function () {
+            tooltipEl?.classList.add('hidden');
+          });
+        });
+      }
+
+      // ================= TOP 10 RANKED LISTS =================
+      function renderRankedList(containerId, items, emptyMessage) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+
+        const ranked = Array.isArray(items) ? items.slice(0, 10) : [];
+        if (ranked.length === 0) {
+          container.innerHTML = `
+          <div class="section-empty-state">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"></path>
+              <path d="M7 14l4-4 4 4 5-5"></path>
+            </svg>
+            <div class="empty-state-title">No data available</div>
+            <div class="empty-state-sub">${escapeHtml(emptyMessage)}</div>
+          </div>
+        `;
+          return;
+        }
+
+        const maxUnits = Math.max(...ranked.map((entry) => Number(entry.unitsSold || 0)), 1);
+
+        container.innerHTML = ranked.map((entry, idx) => {
+          const rank = idx + 1;
+          const units = Number(entry.unitsSold || 0);
+          const pct = Math.max(6, Math.round((units / maxUnits) * 100));
+
+          return `
+          <div class="ranked-item">
+            <div class="ranked-item-row">
+              <div class="ranked-item-left">
+                <span class="rank-number ${rank <= 3 ? 'top-three' : ''}">${rank}</span>
+                <span class="ranked-item-name" title="${escapeHtml(entry.name)}">${escapeHtml(entry.name)}</span>
+              </div>
+              <span class="ranked-item-units">${units.toLocaleString('en-IN')} ${units === 1 ? 'unit' : 'units'}</span>
+            </div>
+            <div class="ranked-bar-track">
+              <div class="ranked-bar-fill" style="width: ${pct}%;"></div>
+            </div>
+          </div>
+        `;
+        }).join('');
+      }
+
+      // ================= COMPACT RECENT ORDERS (5 ORDERS) =================
+      function getOrderStatusClass(status) {
+        const normalized = String(status || '').toLowerCase().replace(/\s+/g, '-');
+        if (normalized === 'delivered') return 'status-delivered';
+        if (normalized === 'shipped' || normalized === 'out-for-delivery') return `status-${normalized}`;
+        if (normalized === 'processing' || normalized === 'confirmed') return `status-${normalized}`;
+        return 'status-pending';
+      }
+
+      function renderRecentOrders(orders) {
+        const wrap = document.getElementById('recentOrdersTableWrap');
+        const tbody = document.getElementById('recentOrdersBody');
+        const emptyEl = document.getElementById('recentOrdersEmpty');
+        if (!wrap || !tbody || !emptyEl) return;
+
+        const list = Array.isArray(orders) ? orders.slice(0, 5) : [];
+        if (list.length === 0) {
+          tbody.innerHTML = '';
+          wrap.classList.add('hidden');
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+
+        wrap.classList.remove('hidden');
+        emptyEl.classList.add('hidden');
+
+        tbody.innerHTML = list.map((order) => {
+          const orderId = String(order.orderId || '');
+          const customer = order.shippingAddress?.fullName || 'Customer';
+          const status = order.orderStatus || 'Pending';
+
+          return `
+          <tr>
+            <td>
+              <a href="/admin/orders/details/${encodeURIComponent(orderId)}" class="order-id-link">
+                #${escapeHtml(orderId)}
+              </a>
+            </td>
+            <td>
+              <div class="customer-cell">
+                <span class="customer-initials">${escapeHtml(getCustomerInitials(customer))}</span>
+                <span class="customer-name-text">${escapeHtml(customer)}</span>
+              </div>
+            </td>
+            <td class="num-col order-amount-cell">${escapeHtml(formatINR(order.totalPrice))}</td>
+            <td>
+              <span class="order-status-pill ${getOrderStatusClass(status)}">
+                <span class="order-status-dot"></span>
+                <span>${escapeHtml(status)}</span>
+              </span>
+            </td>
+          </tr>
+        `;
+        }).join('');
+      }
+    </script>
+  </body>
+
+  </html>
