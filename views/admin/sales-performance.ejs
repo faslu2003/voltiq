@@ -995,8 +995,17 @@
 
       function handleReportDownload(format) {
         closeDownloadDropdown();
-        const label = format === 'pdf' ? 'PDF' : 'Excel';
-        showAdminToast(`Download ${label} report will connect to backend export for "${salesState.period}" range.`, 'info');
+
+        const params = new URLSearchParams();
+
+        params.set("period", salesState.period);
+        
+        if (salesState.period === "custom") {
+          params.set("fromDate", salesState.from);
+          params.set("toDate", salesState.to);
+        }
+
+        window.location.href = `/admin/sales-report/download/${format}?${params.toString()}`;
       }
 
       document.addEventListener('click', function (e) {

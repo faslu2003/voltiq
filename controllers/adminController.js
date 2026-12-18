@@ -837,6 +837,36 @@ exports.getSalesReport = async (req, res) => {
 }
 
 
+exports.downloadSalesReportPDF = async (req, res) => {
+
+    try {
+        const { period = "monthly", fromDate, toDate } = req.query;
+
+        const result = await salesReportService.generateSalesReportPDF(period, fromDate, toDate);
+
+        if (!result.success) {
+            req.session.error = result.message;
+            return res.redirect('/admin/sales-report');
+        }
+
+        const { pdf } = result;
+
+        const pdfBuffer = Buffer.from(pdf);
+
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', 'attachment; filename="VOLTIQ-Sales-Report.pdf"');
+        res.setHeader('Cache-Control', 'no-store');
+
+        return res.status(STATUS_CODES.OK).send(pdfBuffer);
+    }
+    catch (err) {
+        console.log(err);
+        req.session.error = "Unable to download sales report. Please try again."
+        return res.redirect('/admin/sales-report');
+    }
+}
+
+
 
 
 

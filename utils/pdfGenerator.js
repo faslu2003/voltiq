@@ -2,7 +2,7 @@ const puppeteer = require('puppeteer');
 
 
 
-exports.generatePDF = async (html) => {
+exports.generatePDF = async (html, landscape = false) => {
 
     const browser = await puppeteer.launch({
         headless: 'shell'
@@ -15,6 +15,7 @@ exports.generatePDF = async (html) => {
 
         const pdf = await page.pdf({
             format: 'A4',
+            landscape,
             printBackground: true,
             preferCSSPageSize: true
         });

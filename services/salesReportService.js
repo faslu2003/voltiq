@@ -3,8 +3,12 @@ const Order = require('../src/models/Order');
 
 const revenueUtils = require('../utils/revenueUtils');
 
+const ejs = require('ejs');
+const path = require('path');
+const pdfGenerator = require('../utils/pdfGenerator');
 
-exports.getSalesReport = async (period, fromDate, toDate, page = 1) => {
+
+exports.getSalesReport = async (period, fromDate, toDate, page = 1, paginate = true) => {
 
     const result = dateRange.getDateRange(period, fromDate, toDate);
 
@@ -32,6 +36,13 @@ exports.getSalesReport = async (period, fromDate, toDate, page = 1) => {
 
     const limit = 10;
     const skip = (page - 1) * limit;
+
+    const paginationStages = paginate
+        ? [
+            { $skip: skip },
+            { $limit: limit }
+        ]
+        : [];
 
     const reportData = await Order.aggregate([
         {
@@ -140,12 +151,7 @@ exports.getSalesReport = async (period, fromDate, toDate, page = 1) => {
                     {
                         $sort: { deliveredAt: -1, _id: -1 }
                     },
-                    {
-                        $skip: skip
-                    },
-                    {
-                        $limit: limit
-                    },
+                    ...paginationStages,
                     {
                         $project: {
                             _id: 0,
@@ -222,5 +228,35 @@ exports.getSalesReport = async (period, fromDate, toDate, page = 1) => {
         totalPages,
         startDate,
         endDate
+    };
+}
+
+
+exports.generateSalesReportPDF = async (period, fromDate, toDate) => {
+
+    const result = await exports.getSalesReport(period, fromDate, toDate, 1, false);
+
+    if (!result.success) {
+        return result;
+    }
+
+    const { startDate, endDate, summary, orders } = result;
+
+    const templatePath = path.join(__dirname, '../views/shared/sales-report.ejs');
+
+    const html = await ejs.renderFile(templatePath, {
+        period,
+        startDate,
+        endDate,
+        generatedAt: new Date(),
+        summary,
+        orders
+    });
+
+    const pdf = await pdfGenerator.generatePDF(html, true);
+
+    return {
+        success: true,
+        pdf
     };
 }
