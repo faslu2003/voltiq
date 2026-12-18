@@ -56,7 +56,7 @@ router.delete('/offers/:offerId', adminController.deleteOffer);
 
 router.get('/sales-report', adminController.getSalesReport);
 router.get('/sales-report/download/pdf', adminController.downloadSalesReportPDF);
-// router.get('/sales-report/download/excel', adminController.downloadSalesReportExcel);
+router.get('/sales-report/download/excel', adminController.downloadSalesReportExcel);
 
 
 

@@ -861,7 +861,37 @@ exports.downloadSalesReportPDF = async (req, res) => {
     }
     catch (err) {
         console.log(err);
-        req.session.error = "Unable to download sales report. Please try again."
+        req.session.error = "Unable to download the sales report in pdf format."
+        return res.redirect('/admin/sales-report');
+    }
+}
+
+
+exports.downloadSalesReportExcel = async (req, res) => {
+
+    try {
+        const { period = "monthly", fromDate, toDate } = req.query;
+
+        const result = await salesReportService.generateSalesReportExcel(period, fromDate, toDate);
+
+        if (!result.success) {
+            req.session.error = result.message;
+            return res.redirect('/admin/sales-report');
+        }
+
+        const { buffer } = result;
+
+        const excelBuffer = Buffer.from(buffer);
+
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', 'attachment; filename="VOLTIQ-Sales-Report.xlsx"');
+        res.setHeader('Cache-Control', 'no-store');
+
+        return res.status(STATUS_CODES.OK).send(excelBuffer);
+    }
+    catch (err) {
+        console.log(err);
+        req.session.error = "Unable to download the sales report in excel format.";
         return res.redirect('/admin/sales-report');
     }
 }

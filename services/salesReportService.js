@@ -7,6 +7,8 @@ const ejs = require('ejs');
 const path = require('path');
 const pdfGenerator = require('../utils/pdfGenerator');
 
+const ExcelJS = require('exceljs');
+
 
 exports.getSalesReport = async (period, fromDate, toDate, page = 1, paginate = true) => {
 
@@ -258,5 +260,157 @@ exports.generateSalesReportPDF = async (period, fromDate, toDate) => {
     return {
         success: true,
         pdf
+    };
+}
+
+
+exports.generateSalesReportExcel = async (period, fromDate, toDate) => {
+
+    const result = await exports.getSalesReport(period, fromDate, toDate, 1, false);
+
+    if (!result.success) {
+        return result;
+    }
+
+    const { startDate, endDate, summary, orders } = result;
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = "voltiq";
+
+    const summarySheet = workbook.addWorksheet("Sales Summary");
+    const ordersSheet = workbook.addWorksheet("Order Breakdown");
+
+    const displayEndDate = new Date(endDate.getTime() - 1);
+
+    const formatDate = (date) => {
+        return new Date(date).toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "Asia/Kolkata"
+        });
+    };
+
+    summarySheet.addRow(["VOLTIQ -- Sales Report"]);
+
+    summarySheet.addRows([
+        ["Period", period],
+        ["From Date", formatDate(startDate)],
+        ["To Date", formatDate(displayEndDate)],
+        ["Generated At", new Date().toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true
+        }) + " IST"]
+    ]);
+
+    summarySheet.addRow([]);
+
+    const { totalOrders, totalItemsSold, totalOrderAmount, totalOfferDiscount, totalCouponDiscount, overallDiscount, totalNetSales } = summary;
+
+    summarySheet.addRow(["Metric", "Value"]);
+
+    summarySheet.addRows([
+        ["Total Orders", totalOrders],
+        ["Total Items Sold", totalItemsSold],
+        ["Overall Order Amount", totalOrderAmount],
+        ["Offer Discounts", totalOfferDiscount],
+        ["Coupon Deductions", totalCouponDiscount],
+        ["Overall Discount", overallDiscount],
+        ["Net Sales", totalNetSales]
+    ]);
+
+    const summaryHeader = summarySheet.getRow(7);
+
+    summaryHeader.font = {
+        bold: true,
+        color: { argb: "FFFFFFFF" }
+    };
+
+    summaryHeader.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF6941C6" }
+    };
+
+    summaryHeader.height = 25;
+
+    summarySheet.getColumn("A").width = 30;
+    summarySheet.getColumn("B").width = 25;
+
+    summarySheet.mergeCells("A1:B1");
+    summarySheet.getCell("A1").font = {
+        size: 18,
+        bold: true,
+        color: { argb: "FF6941C6" }
+    };
+
+    summarySheet.getRow(1).height = 35;
+
+    summarySheet.getRow(14).font = {
+        bold: true,
+        color: { argb: "FF6941C6" }
+    };
+
+    const currencyFormat = '"₹"#,##0.00';
+
+    for (let i = 10; i <= 14; i++) {
+        summarySheet.getCell(`B${i}`).numFmt = currencyFormat;
+    }
+
+    ordersSheet.columns = [
+        { header: "Date", key: "date", width: 18 },
+        { header: "Order ID", key: "orderId", width: 25 },
+        { header: "Customer", key: "customerName", width: 25 },
+        { header: "Items Sold", key: "itemsSold", width: 18 },
+        { header: "Order Amount", key: "orderAmount", width: 18 },
+        { header: "Offer Discount", key: "offerDiscount", width: 18 },
+        { header: "Coupon Discount", key: "couponDiscount", width: 18 },
+        { header: "Total Discount", key: "totalDiscount", width: 20 },
+        { header: "Net Sale", key: "netSales", width: 20 },
+        { header: "Payment Method", key: "paymentMethod", width: 18 }
+    ];
+
+    const formattedOrders = orders.map((order) => {
+        return {
+            ...order,
+            date: formatDate(order.date)
+        };
+    });
+
+    ordersSheet.addRows(formattedOrders);
+
+    const ordersHeader = ordersSheet.getRow(1);
+
+    ordersHeader.font = {
+        bold: true,
+        color: { argb: "FFFFFFFF" }
+    };
+
+    ordersHeader.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF6941C6" }
+    };
+
+    ordersHeader.height = 25;
+
+    ordersSheet.getColumn("orderAmount").numFmt = currencyFormat;
+    ordersSheet.getColumn("offerDiscount").numFmt = currencyFormat;
+    ordersSheet.getColumn("couponDiscount").numFmt = currencyFormat;
+    ordersSheet.getColumn("totalDiscount").numFmt = currencyFormat;
+    ordersSheet.getColumn("netSales").numFmt = currencyFormat;
+
+    ordersSheet.views = [{ state: "frozen", ySplit: 1 }];
+
+    const buffer = await workbook.xlsx.writeBuffer();
+
+    return {
+        success: true,
+        buffer
     };
 }
