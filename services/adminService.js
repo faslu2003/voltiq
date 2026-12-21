@@ -1021,7 +1021,7 @@ exports.updateOrderStatus = async (orderId, newStatus) => {
 
                 if (order.payment.paymentMethod === "COD" &&
                     order.payment.paymentStatus === "Pending") {
-                    order.payment.paymentStatus === "Paid"
+                    order.payment.paymentStatus = "Paid"
                 }
             }
 
