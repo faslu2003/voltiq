@@ -80,11 +80,12 @@
     <%= typeof title !== 'undefined' ? title : 'Offer Management · Voltiq Admin Portal' %>
   </title>
   <link rel="stylesheet" href="/css/admin/promotions.css">
+  <link rel="stylesheet" href="/css/admin/sidebar.css">
 </head>
 
 <body>
   <div class="admin-layout">
-    <%- include('partials/promotions-sidebar', { activeSection: 'offers' }) %>
+    <%- include('partials/sidebar', { activeSection: 'offers' }) %>
 
     <!-- ================= MAIN CONTENT ================= -->
     <div class="admin-main">
