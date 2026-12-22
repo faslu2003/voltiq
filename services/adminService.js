@@ -5,6 +5,8 @@ const Order = require('../src/models/Order');
 const Wallet = require('../src/models/Wallet');
 const WalletTransaction = require('../src/models/WalletTransaction');
 const Offer = require('../src/models/Offer');
+const Coupon = require('../src/models/Coupon');
+const CouponUsage = require('../src/models/CouponUsage');
 
 const SequenceCounter = require('../src/models/Counter');
 
@@ -1965,5 +1967,535 @@ exports.searchOfferProducts = async (q, page) => {
             total: totalProducts,
             limit
         }
+    };
+}
+
+
+exports.getCoupons = async (search, status, type, page) => {
+
+    const filter = {};
+
+    const now = new Date();
+
+    if (typeof search === "string" && search.trim()) {
+
+        filter.$or = [
+            { couponCode: { $regex: search, $options: "i" } },
+            { description: { $regex: search, $options: "i" } }
+        ]
+    }
+
+    if (["flat", "percentage"].includes(type)) filter.discountType = type;
+
+    if (status === "Active") {
+        filter.isActive = true;
+        filter.startDate = { $lte: now };
+        filter.$and = [
+            {
+                $or: [
+                    { expiryDate: null },
+                    { expiryDate: { $gt: now } }
+                ]
+            }
+        ]
+    }
+    else if (status === "Scheduled") {
+        filter.isActive = true;
+        filter.startDate = { $gt: now };
+        filter.$and = [
+            {
+                $or: [
+                    { expiryDate: null },
+                    { expiryDate: { $gt: now } }
+                ]
+            }
+        ]
+    }
+    else if (status === "Inactive") {
+        filter.isActive = false;
+        filter.$and = [
+            {
+                $or: [
+                    { expiryDate: null },
+                    { expiryDate: { $gt: now } }
+                ]
+            }
+        ]
+    }
+    else if (status === "Expired") {
+        filter.expiryDate = { $lte: now };
+    }
+
+    const limit = 10;
+
+    page = Number(page);
+    if (!Number.isSafeInteger(page) || page < 1) page = 1;
+
+    const totalCoupons = await Coupon.countDocuments(filter);
+    const totalPages = Math.max(1, Math.ceil(totalCoupons / limit));
+
+    const currentPage = Math.min(page, totalPages);
+    const skip = (currentPage - 1) * limit;
+
+    const coupons = await Coupon.find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip).limit(limit)
+        .lean();
+
+    const sevenDaysFromNow = new Date(now);
+    sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7);
+
+    const cardData = await Coupon.aggregate([
+        {
+            $group: {
+                _id: null,
+                totalCoupons: { $sum: 1 },
+                activeCoupons: {
+                    $sum: {
+                        $cond: {
+                            if: {
+                                $and: [
+                                    { $eq: ["$isActive", true] },
+                                    { $lte: ["$startDate", now] },
+                                    {
+                                        $or: [
+                                            { $eq: [{ $ifNull: ["$expiryDate", null] }, null] },
+                                            { $gt: ["$expiryDate", now] }
+                                        ]
+                                    }
+                                ]
+                            },
+                            then: 1,
+                            else: 0
+                        }
+                    }
+                },
+                totalRedemptions: { $sum: "$usedCount" },
+                expiringSoon: {
+                    $sum: {
+                        $cond: {
+                            if: {
+                                $and: [
+                                    { $eq: ["$isActive", true] },
+                                    { $lte: ["$startDate", now] },
+                                    { $gt: ["$expiryDate", now] },
+                                    { $lte: ["$expiryDate", sevenDaysFromNow] }
+                                ]
+                            },
+                            then: 1,
+                            else: 0
+                        }
+                    }
+                }
+            }
+        }
+    ]);
+
+    const summary = cardData[0] ?? {
+        totalCoupons: 0,
+        activeCoupons: 0,
+        totalRedemptions: 0,
+        expiringSoon: 0
+    }
+
+    return {
+        coupons,
+        cardData: summary,
+        pagination: {
+            currentPage,
+            totalPages,
+            total: totalCoupons,
+            limit
+        }
+    };
+}
+
+
+const validateCouponData = (data) => {
+
+    const { couponCode, description, discountType, discountValue,
+        minimumPurchase, maximumDiscount, usageLimit, perUserLimit,
+        startDate, expiryDate, firstOrderOnly, isActive
+    } = data;
+
+    if (typeof couponCode !== "string" ||
+        !/^[A-Z0-9_-]+$/.test(couponCode.trim().toUpperCase())
+    ) {
+        return {
+            success: false,
+            message: "Please enter a valid coupon code."
+        };
+    }
+
+    if (description != null && typeof description !== "string") {
+        return {
+            success: false,
+            message: "Invalid coupon description."
+        };
+    }
+
+    if (!["flat", "percentage"].includes(discountType)) {
+        return {
+            success: false,
+            message: "Invalid discount type."
+        };
+    }
+
+    if (!Number.isFinite(discountValue) || discountValue <= 0) {
+        return {
+            success: false,
+            message: "Discount value must be greater than zero."
+        };
+    }
+
+    if (discountType === "percentage" && discountValue > 100) {
+        return {
+            success: false,
+            message: "Percentage discount cannot exceed 100%."
+        }
+    }
+
+    if (!Number.isFinite(minimumPurchase) || minimumPurchase < 0) {
+        return {
+            success: false,
+            message: "Minimum purchase amount must be a non-negative number."
+        };
+    }
+
+    if (discountType === "percentage" && maximumDiscount !== null &&
+        (!Number.isFinite(maximumDiscount) || maximumDiscount <= 0)) {
+        return {
+            success: false,
+            message: "Maximum discount must be greater than zero."
+        };
+    }
+
+    if (usageLimit !== null &&
+        (!Number.isSafeInteger(usageLimit) || usageLimit <= 0)) {
+        return {
+            success: false,
+            message: "Usage limit must be a positive integer."
+        };
+    }
+
+    if (!Number.isSafeInteger(perUserLimit) ||
+        perUserLimit < 1 ||
+        perUserLimit > (usageLimit ?? Infinity)
+    ) {
+        return {
+            success: false,
+            message: "Per-user limit must be a positive integer and cannot exceed the total usage limit."
+        };
+    }
+
+    if (!isValidCalendarDate(startDate)) {
+        return {
+            success: false,
+            message: "Please enter a valid start date."
+        };
+    }
+
+    if (expiryDate != null &&
+        (!isValidCalendarDate(expiryDate) || expiryDate < startDate)) {
+        return {
+            success: false,
+            message: "Expiry date must not be before the start date."
+        };
+    }
+
+    if (typeof firstOrderOnly !== "boolean") {
+        return {
+            success: false,
+            message: "Invalid first-order restriction."
+        };
+    }
+
+    if (typeof isActive !== "boolean") {
+        return {
+            success: false,
+            message: "Invalid coupon status."
+        };
+    }
+
+    const parsedStartDate = new Date(`${startDate}T00:00:00+05:30`);
+
+    let parsedExpiryDate = null;
+
+    if (expiryDate != null) {
+        parsedExpiryDate = new Date(`${expiryDate}T00:00:00+05:30`);
+        parsedExpiryDate.setUTCDate(parsedExpiryDate.getUTCDate() + 1);
+    }
+
+    return {
+        success: true,
+        data: {
+            couponCode: couponCode.trim().toUpperCase(),
+            description: description?.trim() ?? "",
+            discountType,
+            discountValue,
+            minimumPurchase,
+            maximumDiscount: discountType === "percentage"
+                ? (maximumDiscount ?? null)
+                : null,
+            usageLimit: usageLimit ?? null,
+            perUserLimit,
+            startDate: parsedStartDate,
+            expiryDate: parsedExpiryDate,
+            firstOrderOnly,
+            isActive
+        }
+    };
+}
+
+
+exports.createCoupon = async (data) => {
+
+    const result = validateCouponData(data);
+
+    if (!result.success) {
+        return result;
+    }
+
+    const { data: validatedData } = result;
+
+    const duplicateCoupon = await Coupon.exists({ couponCode: validatedData.couponCode });
+
+    if (duplicateCoupon) {
+        return {
+            success: false,
+            message: "A coupon with the same code already exists."
+        };
+    }
+
+    try {
+        await Coupon.create(validatedData);
+    }
+    catch (err) {
+        if (err.code === 11000) {
+            return {
+                success: false,
+                message: "A coupon with the same code already exists."
+            };
+        }
+
+        throw err;
+    }
+
+    return {
+        success: true,
+        message: "Coupon created successfully."
+    };
+}
+
+
+const formatDate = (date) => {
+    return date.toLocaleDateString("en-IN", {
+        timeZone: "Asia/Kolkata"
+    });
+}
+
+
+exports.editCoupon = async (couponId, data) => {
+
+    if (!mongoose.isValidObjectId(couponId)) {
+        return {
+            success: false,
+            message: "Invalid coupon ID."
+        };
+    }
+
+    const result = validateCouponData(data);
+
+    if (!result.success) {
+        return result;
+    }
+
+    const { data: validatedData } = result;
+
+    const coupon = await Coupon.findById(couponId);
+
+    if (!coupon) {
+        return {
+            success: false,
+            message: "Coupon not found."
+        };
+    }
+
+    const duplicateCoupon = await Coupon.exists({
+        _id: { $ne: couponId },
+        couponCode: validatedData.couponCode
+    });
+
+    if (duplicateCoupon) {
+        return {
+            success: false,
+            message: "A coupon with the same code already exists."
+        };
+    }
+
+    if (validatedData.usageLimit !== null &&
+        validatedData.usageLimit < coupon.usedCount
+    ) {
+        return {
+            success: false,
+            message: "Usage limit cannot be less than the existing redemption count."
+        }
+    }
+
+    const existingOrder = await Order.exists({ couponId });
+    const isRestricted = coupon.usedCount > 0 || Boolean(existingOrder);
+
+    if (isRestricted) {
+        if (coupon.couponCode !== validatedData.couponCode ||
+            coupon.discountType !== validatedData.discountType ||
+            coupon.discountValue !== validatedData.discountValue ||
+            coupon.minimumPurchase !== validatedData.minimumPurchase ||
+            (coupon.maximumDiscount ?? null) !== (validatedData.maximumDiscount ?? null) ||
+            coupon.perUserLimit !== validatedData.perUserLimit ||
+            (coupon.firstOrderOnly ?? false) !== (validatedData.firstOrderOnly)
+        ) {
+            return {
+                success: false,
+                message: "Discount rules cannot be modified once a coupon has been used."
+            }
+        }
+
+        if (formatDate(coupon.startDate) !== formatDate(validatedData.startDate)) {
+            return {
+                success: false,
+                message: "Start date cannot be modified once a coupon has been used."
+            }
+        }
+
+        coupon.description = validatedData.description;
+        coupon.usageLimit = validatedData.usageLimit;
+        coupon.expiryDate = validatedData.expiryDate;
+        coupon.isActive = validatedData.isActive;
+    }
+    else {
+        Object.assign(coupon, validatedData);
+    }
+
+    try {
+        coupon.$where = {
+            $expr: {
+                $eq: [{ $ifNull: ["$usedCount", 0] }, coupon.usedCount ?? 0]
+            }
+        };
+
+        await coupon.save();
+    }
+    catch (err) {
+        if (err.code === 11000) {
+            return {
+                success: false,
+                message: "A coupon with the same code already exists."
+            };
+        }
+
+        if (err.name === "DocumentNotFoundError") {
+            return {
+                success: false,
+                message: "The coupon has changed. Please refresh and try again."
+            };
+        }
+
+        throw err;
+    }
+
+    return {
+        success: true,
+        message: "Coupon edited successfully."
+    };
+}
+
+
+exports.toggleCouponStatus = async (couponId, isActive) => {
+
+    if (!mongoose.isValidObjectId(couponId)) {
+        return {
+            success: false,
+            message: "Invalid coupon ID."
+        };
+    }
+
+    if (typeof isActive !== "boolean") {
+        return {
+            success: false,
+            message: "Invalid coupon status."
+        };
+    }
+
+    const coupon = await Coupon.findByIdAndUpdate(couponId, { isActive });
+
+    if (!coupon) {
+        return {
+            success: false,
+            message: "Coupon not found."
+        };
+    }
+
+    return {
+        success: true,
+        message: isActive 
+        ? "Coupon activated successfully."
+        : "Coupon deactivated successfully."
+    };
+}
+
+
+exports.deleteCoupon = async (couponId) => {
+
+    if (!mongoose.isValidObjectId(couponId)) {
+        return {
+            success: false,
+            message: "Invalid coupon ID."
+        };
+    }
+
+    const coupon = await Coupon.findById(couponId);
+
+    if (!coupon) {
+        return {
+            success: false,
+            message: "Coupon not found."
+        };
+    }
+
+    if ((coupon.usedCount ?? 0) > 0) {
+        return {
+            success: false,
+            message: "This coupon has already been redeemed."
+        };
+    }
+
+    const existingOrder = await Order.exists({ couponId });
+    const couponUsage = await CouponUsage.exists({ couponId });
+
+    if (existingOrder || couponUsage) {
+        return {
+            success: false,
+            message: "This coupon is already associated with one or more order."
+        };
+    }
+
+    const deletedCoupon = await Coupon.findOneAndDelete({
+        _id: couponId,
+        $or: [
+            { usedCount: 0 },
+            { usedCount: null }
+        ]
+    });
+
+    if (!deletedCoupon) {
+        return {
+            success: false,
+            message: "The coupon could not be deleted."
+        };
+    }
+
+    return {
+        success: true,
+        message: "Coupon deleted successfully."
     };
 }

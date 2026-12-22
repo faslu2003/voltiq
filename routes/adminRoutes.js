@@ -54,6 +54,12 @@ router.patch('/offers/toggle-status', adminController.toggleOfferStatus);
 router.patch('/offers/:offerId', adminController.editOffer);
 router.delete('/offers/:offerId', adminController.deleteOffer);
 
+router.get('/coupons', adminController.getCoupons);
+router.post('/coupons', adminController.createCoupon);
+router.patch('/coupons/toggle-status', adminController.toggleCouponStatus);
+router.patch('/coupons/:couponId', adminController.editCoupon);
+router.delete('/coupons/:couponId', adminController.deleteCoupon);
+
 router.get('/sales-report', adminController.getSalesReport);
 router.get('/sales-report/download/pdf', adminController.downloadSalesReportPDF);
 router.get('/sales-report/download/excel', adminController.downloadSalesReportExcel);

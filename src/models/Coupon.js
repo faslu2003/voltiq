@@ -5,11 +5,14 @@ const couponSchema = new mongoose.Schema({
     couponCode: {
         type: String,
         uppercase: true,
+        trim: true,
+        match: /^[A-Z0-9_-]+$/,
         required: true,
         unique: true
     },
     description: {
-        type: String
+        type: String,
+        trim: true
     },
     discountType: {
         type: String,
@@ -18,49 +21,58 @@ const couponSchema = new mongoose.Schema({
     },
     discountValue: {
         type: Number,
-        required: true,
         validate: {
             validator(value) {
-                return value > 0;
-            }
+                if (!Number.isFinite(value) || value <= 0) return false;
+                if (this.discountType === "percentage") return value <= 100;
+
+                return true
+            },
+            message: "Discount must be greater than zero and cannot exceed 100% for percentage coupons."
         },
-        max: function() {
-            if (this.discountType === "percentage") {
-                return 100;
-            }
-        }
+        required: true
     },
     minimumPurchase: {
         type: Number,
         validate: {
             validator(value) {
-                return value >= 0;
+                return Number.isFinite(value) && value >= 0;
             }
         },
         required: true
     },
     maximumDiscount: {
         type: Number,
+        default: null,
         validate: {
             validator(value) {
-                return value > 0;
+                if (value == null) return true;
+                return Number.isFinite(value) && value > 0;
             },
-            message: "Maximum discount amount should be greater than 0."
+            message: "Maximum discount must be greater than zero."
         }
     },
     usageLimit: {
         type: Number,
+        default: null,
         validate: {
             validator(value) {
-                return value > 0;
+                if (value == null) return true;
+                return Number.isSafeInteger(value) && value > 0;
             },
             message: "Coupon usage limit should be greater than 0."
-        },
-        required: true
+        }
     },
     perUserLimit: {
         type: Number,
-        min: 1,
+        validate: {
+            validator(value) {
+                return Number.isInteger(value) &&
+                    value >= 1 &&
+                    value <= (this.usageLimit ?? Infinity)
+            },
+            message: "Invalid per-user usage limit."
+        },
         required: true,
     },
     usedCount: {
@@ -74,22 +86,28 @@ const couponSchema = new mongoose.Schema({
     },
     expiryDate: {
         type: Date,
-        required: true,
         validate: {
             validator(value) {
+                if (value === null) return true;
                 return value > this.startDate;
             },
             message: "The expiry date should be later than the start date."
-        }
+        },
+        default: null
+    },
+    firstOrderOnly: {
+        type: Boolean,
+        default: false
     },
     isActive: {
         type: Boolean,
+        default: true,
         required: true
     }
 },
-{
-    timestamps: true
-}
+    {
+        timestamps: true
+    }
 );
 
 

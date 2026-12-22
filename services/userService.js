@@ -1191,9 +1191,15 @@ exports.getCheckout = async (userId) => {
     const coupons = await Coupon.find({
         isActive: true,
         startDate: { $lte: now },
-        endDate: { $gt: now },
+        $or: [
+            { expiryDate: null },
+            { expiryDate: { $gt: now } }
+        ],
         $expr: {
-            $lt: ["$usedCount", "$usageLimit"]
+            $or: [
+                { $eq: [{ ifNull: ["$usageLimit", null] }, null] },
+                { $lt: [{ $ifNull: ["$usedCount", 0] }, "$usageLimit"] }
+            ]
         }
     });
 
@@ -1220,15 +1226,6 @@ exports.validateCoupon = async (couponId, userId) => {
         }
     }
 
-    const couponUsage = await CouponUsage.countDocuments({ couponId, userId });
-
-    if (couponUsage >= coupon.perUserLimit) {
-        return {
-            success: false,
-            message: "You have reached the usage limit for this coupon."
-        }
-    }
-
     if (!coupon.isActive) {
         return {
             success: false,
@@ -1237,6 +1234,13 @@ exports.validateCoupon = async (couponId, userId) => {
     }
 
     const currentDate = Date.now();
+
+    if (currentDate < coupon.startDate.getTime()) {
+        return {
+            success: false,
+            message: "This coupon is not available yet."
+        };
+    }
 
     if (coupon.expiryDate) {
         if (currentDate >= coupon.expiryDate.getTime()) {
@@ -1247,19 +1251,42 @@ exports.validateCoupon = async (couponId, userId) => {
         }
     }
 
-    const orderCount = await Order.countDocuments({ userId });
+    const couponUsage = await CouponUsage.countDocuments({ couponId, userId });
 
-    if (orderCount !== 0 && coupon.couponCode === "WELCOME10") {
+    if (couponUsage >= coupon.perUserLimit) {
         return {
             success: false,
-            message: "WELCOME10 coupon is only applicable for your first order."
+            message: "You have reached the usage limit for this coupon."
         }
     }
+
+    if (coupon.usedCount >= (coupon.usageLimit ?? null)) {
+        return {
+            success: false,
+            message: "This coupon has reached its maximum usage limit."
+
+        };
+    }
+
+    if (coupon.firstOrderOnly) {
+        const orderCount = await Order.countDocuments({
+            userId,
+            orderStatus: { $ne: "Pending" }
+        });
+
+        if (orderCount !== 0) {
+            return {
+                success: false,
+                message: "This coupon is only applicable for your first order."
+            };
+        }
+    }
+
 
     return {
         success: true,
         coupon
-    }
+    };
 }
 
 
@@ -1767,6 +1794,67 @@ exports.getWalletTransactions = async (walletId, userId) => {
 }
 
 
+const redeemCoupon = async (couponId, userId, order_id, session, checkAvailability = true) => {
+
+    const filter = {
+        _id: couponId,
+        $expr: {
+            $or: [
+                { $eq: [{ $ifNull: ["$usageLimit", null] }, null] },
+                { $lt: [{ $ifNull: ["$usedCount", 0] }, "$usageLimit"] }
+            ]
+        }
+    }
+
+    if (checkAvailability) {
+        const now = new Date();
+
+        filter.isActive = true;
+        filter.startDate = { $lte: now };
+        filter.$or = [
+            { expiryDate: null },
+            { expiryDate: { $gt: now } }
+        ]
+    }
+
+    const coupon = await Coupon.findOneAndUpdate(
+        filter,
+        { $inc: { usedCount: 1 } },
+        { 
+            new: true,
+            session 
+        }
+    );
+
+    if (!coupon) throw new Error("The coupon is unavailable or its usage limit has been reached.");
+
+    if (checkAvailability) {
+        const couponUsage = await CouponUsage.countDocuments({ couponId, userId }).session(session);
+
+        if (couponUsage >= coupon.perUserLimit) {
+            throw new Error("You have reached the usage limit for this coupon.");
+        }
+
+        if (coupon.firstOrderOnly) {
+            const existingOrder = await Order.exists({
+                _id: { $ne: order_id },
+                userId,
+                orderStatus: { $ne: "Pending" }
+            }).session(session);
+
+            if (existingOrder) throw new Error("This coupon is only applicable for your first order.");
+        }
+    }
+
+    await CouponUsage.create([{
+        couponId,
+        userId,
+        orderId: order_id
+    }],
+        { session }
+    );
+}
+
 
 exports.placeOrder = async (orderData) => {
 
@@ -1781,31 +1869,7 @@ exports.placeOrder = async (orderData) => {
             const order = await createOrder(orderData, session);
 
             if (couponId && discountAmount > 0) {
-
-                const couponResult = await Coupon.updateOne(
-                    {
-                        _id: couponId,
-                        $expr: {
-                            $lt: ["$usedCount", "$usageLimit"]
-                        }
-                    },
-                    {
-                        $inc: { usedCount : 1 }
-                    },
-                    { session }
-                );
-
-                if (couponResult.modifiedCount === 0) {
-                    throw new Error("The coupon usage limit has been reached.");
-                }
-
-                await CouponUsage.create([{
-                    couponId,
-                    userId,
-                    orderId: order._id
-                }],
-                    { session }
-                );
+                await redeemCoupon(couponId, userId, order._id, session);
             }
 
             await updateStock(orderItems, session);
@@ -1831,7 +1895,7 @@ exports.placeOrder = async (orderData) => {
 }
 
 
-createOrder = async (orderData, session) => {
+const createOrder = async (orderData, session) => {
 
     const { userId, orderItems, subtotal, totalOfferSavings, shippingAddress, shippingCharge, codCharge, discountAmount, totalPrice, paymentMethod, couponId, razorpayOrderId } = orderData;
 
@@ -1861,7 +1925,7 @@ createOrder = async (orderData, session) => {
 }
 
 
-updateStock = async (orderItems, session) => {
+const updateStock = async (orderItems, session) => {
 
     for (let item of orderItems) {
         if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
@@ -1891,7 +1955,7 @@ updateStock = async (orderItems, session) => {
 }
 
 
-processWalletPayment = async (userId, totalPrice, orderId, session) => {
+const processWalletPayment = async (userId, totalPrice, orderId, session) => {
 
     const wallet = await Wallet.findOne({ userId }).session(session);
 
@@ -2082,32 +2146,7 @@ const finalizeRazorpayOrder = async (order, paymentId) => {
             await updateStock(order.orderItems, session);
 
             if (order.couponId && order.discountAmount > 0) {
-
-                const couponResult = await Coupon.updateOne(
-                    {
-                        _id: order.couponId,
-                        $expr: {
-                            $lt: ["$usedCount", "$usageLimit"]
-                        }
-                    },
-                    {
-                        $inc: { usedCount: 1 }
-                    },
-                    { session }
-                );
-
-                if (couponResult.modifiedCount === 0) {
-                    throw new Error("The coupon usage limit has been reached.");
-                }
-
-                await CouponUsage.create(
-                    [{
-                        couponId: order.couponId,
-                        userId: order.userId,
-                        orderId: order._id
-                    }],
-                    { session }
-                );
+                await redeemCoupon(order.couponId, order.userId, order._id, session, false);
             }
 
             await removePurchasedCartItems(order.userId, order.orderItems, session);
@@ -2294,6 +2333,12 @@ exports.retryPayment = async (userId, orderId) => {
 
     if (!stockResult.success) {
         return stockResult;
+    }
+
+    if (order.couponId && order.discountAmount > 0) {
+        const couponResult = await exports.validateCoupon(order.couponId, order.userId);
+
+        if (!couponResult.success) return couponResult;
     }
 
     return {

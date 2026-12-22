@@ -728,7 +728,6 @@ exports.deleteOffer = async (req, res) => {
 }
 
 
-
 exports.searchOfferProducts = async (req, res) => {
 
     try {
@@ -756,6 +755,140 @@ exports.searchOfferProducts = async (req, res) => {
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Unable to retrieve products."
+        });
+    }
+}
+
+
+exports.getCoupons = async (req, res) => {
+
+    try {
+        const { search = "", status = "all", type = "all", page = 1 } = req.query;
+        
+        const result = await adminService.getCoupons(search, status, type, page);
+
+        const error = req.session.error || null;
+        req.session.error = null;
+
+        return res.render('admin/coupons', { ...result, search, status, type, error });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR)
+        .send("Something went wrong. Please try again.");
+    }
+}
+
+
+exports.createCoupon = async (req, res) => {
+
+    try {
+        const result = await adminService.createCoupon(req.body);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.CREATED).json({
+            success: true,
+            message: result.message
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to create the coupon. Please try again."
+        });
+    }
+}
+
+
+exports.editCoupon = async (req, res) => {
+
+    try {
+        const { couponId } = req.params;
+
+        const result = await adminService.editCoupon(couponId, req.body);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.OK).json({
+            success: true,
+            message: result.message
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to edit the coupon. Please try again."
+        });
+    }
+}
+
+
+exports.toggleCouponStatus = async (req, res) => {
+
+    try {
+        const { couponId, isActive } = req.body;
+
+        const result = await adminService.toggleCouponStatus(couponId, isActive);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.OK).json({
+            success: true,
+            message: result.message
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to update the coupon status. Please try again."
+        });
+    }
+}
+
+
+exports.deleteCoupon = async (req, res) => {
+
+    try {
+        const { couponId } = req.params;
+
+        const result = await adminService.deleteCoupon(couponId);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.OK).json({
+            success: true,
+            message: result.message
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to delete the coupon. Please try again."
         });
     }
 }

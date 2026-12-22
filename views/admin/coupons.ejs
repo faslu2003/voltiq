@@ -11,10 +11,27 @@
   function getCouponLifecycleStatus(c) {
     const start = c.startDate ? new Date(c.startDate) : null;
     const expiry = c.expiryDate ? new Date(c.expiryDate) : null;
-    if (expiry && !isNaN(expiry.getTime()) && now > expiry) return 'Expired';
+    // Stored expiryDate is exclusive (start of the day after the last valid day)
+    if (expiry && !isNaN(expiry.getTime()) && now >= expiry) return 'Expired';
     if (!c.isActive) return 'Inactive';
     if (start && !isNaN(start.getTime()) && now < start) return 'Scheduled';
     return 'Active';
+  }
+
+  const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+  const IST_DATE_OPTIONS = { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' };
+
+  function formatISTDisplayDate(date) {
+    return new Date(date).toLocaleDateString('en-IN', IST_DATE_OPTIONS);
+  }
+
+  function formatISTInputDate(date) {
+    return new Date(new Date(date).getTime() + IST_OFFSET_MS).toISOString().split('T')[0];
+  }
+
+  // Stored expiry is exclusive, so the last valid moment is 1 ms earlier
+  function getInclusiveExpiry(expiryDate) {
+    return new Date(new Date(expiryDate).getTime() - 1);
   }
 
   // Metrics (prefer server cardData if provided, else compute from coupons)
@@ -23,8 +40,9 @@
   const computedRedemptions = allCoupons.reduce((acc, c) => acc + (Number(c.usedCount) || 0), 0);
   const computedExpiringSoon = allCoupons.filter(c => {
     if (getCouponLifecycleStatus(c) !== 'Active') return false;
+    if (!c.expiryDate) return false;
     const exp = new Date(c.expiryDate);
-    return !isNaN(exp.getTime()) && exp >= now && exp <= sevenDaysFromNow;
+    return !isNaN(exp.getTime()) && exp > now && exp <= sevenDaysFromNow;
   }).length;
 
   const statsObj = (typeof cardData !== 'undefined' && cardData) ? cardData : {
@@ -267,10 +285,11 @@
                     const statusClass = 'status-' + lifecycle.toLowerCase();
                     const isPct = coupon.discountType === 'percentage';
                     const used = Number(coupon.usedCount || 0);
-                    const limit = Number(coupon.usageLimit || 1);
-                    const usagePercent = Math.min(100, Math.round((used / limit) * 100));
-                    const startStr = coupon.startDate ? new Date(coupon.startDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-                    const expiryStr = coupon.expiryDate ? new Date(coupon.expiryDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+                    const hasUsageLimit = coupon.usageLimit !== null && coupon.usageLimit !== undefined;
+                    const limit = hasUsageLimit ? Number(coupon.usageLimit) : null;
+                    const usagePercent = hasUsageLimit && limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+                    const startStr = coupon.startDate ? formatISTDisplayDate(coupon.startDate) : '—';
+                    const expiryStr = coupon.expiryDate ? formatISTDisplayDate(getInclusiveExpiry(coupon.expiryDate)) : null;
                     const payload = encodeURIComponent(JSON.stringify({
                       _id: coupon._id,
                       couponCode: coupon.couponCode,
@@ -279,10 +298,11 @@
                       discountValue: coupon.discountValue,
                       minimumPurchase: coupon.minimumPurchase,
                       maximumDiscount: coupon.maximumDiscount || '',
-                      usageLimit: coupon.usageLimit,
+                      usageLimit: hasUsageLimit ? limit : null,
                       perUserLimit: coupon.perUserLimit,
-                      startDate: coupon.startDate ? new Date(coupon.startDate).toISOString().split('T')[0] : '',
-                      expiryDate: coupon.expiryDate ? new Date(coupon.expiryDate).toISOString().split('T')[0] : '',
+                      startDate: coupon.startDate ? formatISTInputDate(coupon.startDate) : '',
+                      expiryDate: coupon.expiryDate ? formatISTInputDate(getInclusiveExpiry(coupon.expiryDate)) : '',
+                      firstOrderOnly: Boolean(coupon.firstOrderOnly),
                       isActive: Boolean(coupon.isActive)
                     }));
                   %>
@@ -299,6 +319,9 @@
                             <span class="promo-sub-desc" title="<%= coupon.description || '' %>">
                               <%= coupon.description || 'Store promo discount code' %>
                             </span>
+                            <% if (coupon.firstOrderOnly) { %>
+                              <div><span class="target-pill target-product">First Order Only</span></div>
+                            <% } %>
                           </div>
                         </div>
                       </td>
@@ -328,7 +351,7 @@
                       <td>
                         <div class="validity-stack">
                           <span class="validity-date-line"><%= startStr %></span>
-                          <span class="validity-sub-line">to <%= expiryStr %></span>
+                          <span class="validity-sub-line"><%= expiryStr ? 'to ' + expiryStr : 'No Expiry' %></span>
                         </div>
                       </td>
 
@@ -336,11 +359,13 @@
                         <div class="usage-stack">
                           <span class="usage-top-text">
                             <%= used.toLocaleString('en-IN') %>
-                            <span class="usage-limit-muted">/ <%= limit.toLocaleString('en-IN') %></span>
+                            <span class="usage-limit-muted">/ <%= hasUsageLimit ? limit.toLocaleString('en-IN') : '∞' %></span>
                           </span>
-                          <div class="usage-progress-track">
-                            <div class="usage-progress-fill <%= usagePercent >= 100 ? 'full' : '' %>" style="width: <%= usagePercent %>%"></div>
-                          </div>
+                          <% if (hasUsageLimit) { %>
+                            <div class="usage-progress-track">
+                              <div class="usage-progress-fill <%= usagePercent >= 100 ? 'full' : '' %>" style="width: <%= usagePercent %>%"></div>
+                            </div>
+                          <% } %>
                           <span class="usage-per-user">Limit: <%= coupon.perUserLimit || 1 %> / user</span>
                         </div>
                       </td>
@@ -492,8 +517,9 @@
       document.getElementById('couponIsActive').checked = true;
       document.getElementById('couponFormError').classList.add('hidden');
 
-      const today = new Date().toISOString().split('T')[0];
+      const today = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().split('T')[0];
       document.getElementById('couponStartDate').value = today;
+      document.getElementById('couponFirstOrderOnly').checked = false;
 
       handleCouponDiscountTypeChange();
       document.getElementById('couponModalBackdrop').classList.remove('hidden');
@@ -509,10 +535,11 @@
       document.getElementById('couponDiscountValue').value = data.discountValue || '';
       document.getElementById('couponMaxDiscount').value = data.maximumDiscount || '';
       document.getElementById('couponMinPurchase').value = data.minimumPurchase ?? 0;
-      document.getElementById('couponUsageLimit').value = data.usageLimit || '';
+      document.getElementById('couponUsageLimit').value = data.usageLimit ?? '';
       document.getElementById('couponPerUserLimit').value = data.perUserLimit || 1;
       document.getElementById('couponStartDate').value = data.startDate || '';
       document.getElementById('couponExpiryDate').value = data.expiryDate || '';
+      document.getElementById('couponFirstOrderOnly').checked = Boolean(data.firstOrderOnly);
       document.getElementById('couponIsActive').checked = Boolean(data.isActive);
 
       document.getElementById('couponModalTitle').textContent = 'Edit Coupon';
@@ -544,26 +571,31 @@
       const description = document.getElementById('couponDescription').value.trim();
       const discountType = document.getElementById('couponDiscountType').value;
       const discountValue = Number(document.getElementById('couponDiscountValue').value);
-      const maxDiscountRaw = document.getElementById('couponMaxDiscount').value;
-      const maximumDiscount = (discountType === 'percentage' && maxDiscountRaw) ? Number(maxDiscountRaw) : undefined;
+      const maxDiscountRaw = document.getElementById('couponMaxDiscount').value.trim();
+      const maximumDiscount = (discountType === 'percentage' && maxDiscountRaw !== '') ? Number(maxDiscountRaw) : null;
       const minimumPurchase = Number(document.getElementById('couponMinPurchase').value);
-      const usageLimit = Number(document.getElementById('couponUsageLimit').value);
+      const usageLimitRaw = document.getElementById('couponUsageLimit').value.trim();
+      const usageLimit = usageLimitRaw === '' ? null : Number(usageLimitRaw);
       const perUserLimit = Number(document.getElementById('couponPerUserLimit').value);
       const startDate = document.getElementById('couponStartDate').value;
-      const expiryDate = document.getElementById('couponExpiryDate').value;
+      const expiryDate = document.getElementById('couponExpiryDate').value || null;
+      const firstOrderOnly = document.getElementById('couponFirstOrderOnly').checked;
       const isActive = document.getElementById('couponIsActive').checked;
 
       // Client validation matching Coupon schema
       if (!couponCode) return showFormErr('Coupon code is required.');
       if (!(discountValue > 0)) return showFormErr('Discount value must be greater than 0.');
       if (discountType === 'percentage' && discountValue > 100) return showFormErr('Percentage discount cannot exceed 100%.');
-      if (maximumDiscount !== undefined && !(maximumDiscount > 0)) return showFormErr('Maximum discount cap must be greater than 0.');
-      if (minimumPurchase < 0) return showFormErr('Minimum purchase cannot be negative.');
-      if (!(usageLimit > 0)) return showFormErr('Total usage limit must be at least 1.');
-      if (!(perUserLimit >= 1)) return showFormErr('Per-user limit must be at least 1.');
-      if (perUserLimit > usageLimit) return showFormErr('Per-user limit cannot exceed total usage limit.');
-      if (!startDate || !expiryDate || new Date(expiryDate) <= new Date(startDate)) {
-        return showFormErr('Expiry date must be later than the start date.');
+      if (maximumDiscount !== null && !(maximumDiscount > 0)) return showFormErr('Maximum discount cap must be greater than 0.');
+      if (!(minimumPurchase >= 0)) return showFormErr('Minimum purchase cannot be negative.');
+      if (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1)) {
+        return showFormErr('Total usage limit must be a whole number of at least 1.');
+      }
+      if (!Number.isInteger(perUserLimit) || perUserLimit < 1) return showFormErr('Per-user limit must be a whole number of at least 1.');
+      if (usageLimit !== null && perUserLimit > usageLimit) return showFormErr('Per-user limit cannot exceed total usage limit.');
+      if (!startDate) return showFormErr('Start date is required.');
+      if (expiryDate !== null && expiryDate < startDate) {
+        return showFormErr('Expiry date cannot be earlier than the start date.');
       }
 
       function showFormErr(msg) {
@@ -593,6 +625,7 @@
             perUserLimit,
             startDate,
             expiryDate,
+            firstOrderOnly,
             isActive
           })
         });
