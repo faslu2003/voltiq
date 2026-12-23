@@ -672,7 +672,7 @@ exports.getProducts = async (req, res) => {
                 selectedCategoryId = smartphones._id.toString();
             }
             else {
-                selectedCategoryId = categories[0]?._id;
+                selectedCategoryId = categories[0]?._id.toString();
             }
         }
 
@@ -692,12 +692,18 @@ exports.getProducts = async (req, res) => {
                 : [req.query.brands]
             : [];
 
+        const activeBrandIds = brands.map(brand => brand._id.toString());
+
+        const validSelectedBrands = selectedBrands.filter(brandId =>
+            activeBrandIds.includes(brandId)
+        )
+
         const page = Math.max(1, Number(req.query.page) || 1);
         const limit = 6;
 
         const userId = req.session.user.id;
 
-        const result = await userService.getProducts(selectedCategoryId, search, sort, maxPrice, selectedBrands, page, limit, userId);
+        const result = await userService.getProducts(selectedCategoryId, search, sort, maxPrice, validSelectedBrands, page, limit, userId);
 
         const expanded = req.query.expanded === 'true';
 
@@ -720,7 +726,7 @@ exports.getProducts = async (req, res) => {
             search,
             sort,
             maxPrice,
-            selectedBrands,
+            selectedBrands: validSelectedBrands,
             currentPage: result.currentPage,
             totalPages: result.totalPages,
             expanded,
@@ -750,13 +756,13 @@ exports.getProductDetails = async (req, res) => {
             return res.redirect('/products');
         }
 
-        const { product, selectedVariant, ecosystemProducts, categoryId, categoryName, isCategoryActive } = result;
+        const { product, selectedVariant, ecosystemProducts, categoryId, categoryName, isCategoryActive, isBrandActive, isProductAvailable } = result;
 
         const userId = req.session.user.id;
         const cartLength = await userService.cartLength(userId);
         const wishlistLength = await userService.wishlistLength(userId);
 
-        return res.render('user/product-details', { product, selectedVariant, ecosystemProducts, categoryId, categoryName, isCategoryActive, cartLength, wishlistLength });
+        return res.render('user/product-details', { product, selectedVariant, ecosystemProducts, categoryId, categoryName, isCategoryActive, isBrandActive, isProductAvailable, cartLength, wishlistLength });
     }
     catch (err) {
         console.log(err);

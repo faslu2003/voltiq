@@ -16,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 
 const mongoose = require('mongoose');
+const Brand = require('../src/models/Brand');
 
 
 
@@ -412,7 +413,7 @@ exports.getProducts = async (
 }
 
 
-exports.AddProducts = async (body, files) => {
+exports.addProducts = async (body, files) => {
 
     const { name, description, highlights, categoryId, brandId, isActive } = body;
 
@@ -794,7 +795,6 @@ exports.deleteProduct = async (id) => {
         message: "Product deleted successfully."
     };
 }
-
 
 
 exports.getOrders = async (search, status, dateRange, page) => {
@@ -2437,9 +2437,9 @@ exports.toggleCouponStatus = async (couponId, isActive) => {
 
     return {
         success: true,
-        message: isActive 
-        ? "Coupon activated successfully."
-        : "Coupon deactivated successfully."
+        message: isActive
+            ? "Coupon activated successfully."
+            : "Coupon deactivated successfully."
     };
 }
 
@@ -2497,5 +2497,331 @@ exports.deleteCoupon = async (couponId) => {
     return {
         success: true,
         message: "Coupon deleted successfully."
+    };
+}
+
+
+exports.getBrands = async (search, status, page) => {
+
+    const filter = {};
+
+    if (typeof search === "string" && search.trim()) {
+        const escapedSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+        filter.$or = [
+            { name: { $regex: escapedSearch, $options: "i" } },
+            { description: { $regex: escapedSearch, $options: "i" } }
+        ];
+    }
+
+    if (status === "Active") {
+        filter.isActive = true;
+    }
+    else if (status === "Inactive") {
+        filter.isActive = false;
+    }
+
+    page = Number(page);
+
+    if (!Number.isSafeInteger(page) || page <= 0) {
+        page = 1;
+    }
+
+    const limit = 10;
+
+    const matchingBrands = await Brand.countDocuments(filter);
+
+    const totalPages = Math.max(Math.ceil(matchingBrands / limit), 1);
+    const currentPage = Math.min(page, totalPages);
+    const skip = (currentPage - 1) * limit;
+
+    const result = await Brand.aggregate([
+        {
+            $facet: {
+                brands: [
+                    {
+                        $match: filter
+                    },
+                    {
+                        $sort: { createdAt: -1, _id: -1 }
+                    },
+                    {
+                        $skip: skip
+                    },
+                    {
+                        $limit: limit
+                    },
+                    {
+                        $lookup: {
+                            from: "products",
+                            localField: "_id",
+                            foreignField: "brandId",
+                            as: "product"
+                        }
+                    },
+                    {
+                        $addFields: {
+                            totalProducts: { $size: "$product" }
+                        }
+                    },
+                    {
+                        $project: {
+                            product: 0
+                        }
+                    }
+                ],
+                cardData: [
+                    {
+                        $group: {
+                            _id: null,
+                            totalBrands: { $sum: 1 },
+                            activeBrands: {
+                                $sum: {
+                                    $cond: {
+                                        if: { $eq: ["$isActive", true] },
+                                        then: 1,
+                                        else: 0
+                                    }
+                                }
+                            },
+                            inactiveBrands: {
+                                $sum: {
+                                    $cond: {
+                                        if: { $eq: ["$isActive", false] },
+                                        then: 1,
+                                        else: 0
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    ]);
+
+    const { brands, cardData } = result[0];
+
+    const summaryData = {
+        totalBrands: cardData[0]?.totalBrands ?? 0,
+        activeBrands: cardData[0]?.activeBrands ?? 0,
+        inactiveBrands: cardData[0]?.inactiveBrands ?? 0
+    };
+
+    return {
+        brands,
+        cardData: summaryData,
+        pagination: {
+            currentPage,
+            totalPages,
+            total: matchingBrands,
+            limit
+        }
+    };
+}
+
+
+exports.createBrand = async (body, file) => {
+
+    const { name, description = "" } = body;
+
+    if (typeof name !== "string" || !name.trim()) {
+        return {
+            success: false,
+            message: "Please enter a valid brand name."
+        };
+    }
+
+    if (typeof description !== "string" || !description.trim()) {
+        return {
+            success: false,
+            message: "Invalid brand description."
+        };
+    }
+
+    if (!file) {
+        return {
+            success: false,
+            message: "Please upload a brand logo."
+        };
+    }
+
+    const existingBrand = await Brand.exists({ name: name.trim() })
+        .collation({ locale: "en", strength: 2 });
+
+    if (existingBrand) {
+        return {
+            success: false,
+            message: "A brand with the same name already exists."
+        };
+    }
+
+    try {
+        await Brand.create({
+            name: name.trim(),
+            description: description.trim(),
+            logoUrl: `/uploads/${file.filename}`
+        });
+    }
+    catch (err) {
+        if (err.code === 11000) {
+            return {
+                success: false,
+                message: "A brand with the same name already exists."
+            };
+        }
+
+        throw err;
+    }
+
+    return {
+        success: true,
+        message: "Created brand successfully."
+    };
+}
+
+
+exports.editBrand = async (brandId, body, file) => {
+
+    if (!mongoose.isValidObjectId(brandId)) {
+        return {
+            success: false,
+            message: "Invalid Brand ID."
+        };
+    }
+
+    const { name, description = "" } = body;
+
+    if (typeof name !== "string" || !name.trim()) {
+        return {
+            success: false,
+            message: "Please enter a valid brand name."
+        };
+    }
+
+    if (typeof description !== "string" || !description.trim()) {
+        return {
+            success: false,
+            message: "Invalid brand description."
+        };
+    }
+
+    const duplicateBrand = await Brand.exists({
+        _id: { $ne: brandId },
+        name: name.trim(),
+    }).collation({
+        locale: "en",
+        strength: 2
+    });
+
+    if (duplicateBrand) {
+        return {
+            success: false,
+            message: "A brand with the same name already exists."
+        };
+    }
+
+    const brand = await Brand.findById(brandId);
+
+    if (!brand) {
+        return {
+            success: false,
+            message: "Brand not found."
+        };
+    }
+
+    brand.name = name.trim();
+    brand.description = description.trim();
+
+    if (file) brand.logoUrl = `/uploads/${file.filename}`;
+
+    try {
+        await brand.save();
+    }
+    catch (err) {
+        if (err.code === 11000) {
+            return {
+                success: false,
+                message: "A brand with the same name already exists."
+            };
+        }
+
+        throw err;
+    }
+
+    return {
+        success: true,
+        message: "Brand edited successfully."
+    };
+}
+
+
+exports.toggleBrandStatus = async (brandId, isActive) => {
+
+    if (!mongoose.isValidObjectId(brandId)) {
+        return {
+            success: false,
+            message: "Invalid brand ID."
+        };
+    }
+
+    if (typeof isActive !== "boolean") {
+        return {
+            success: false,
+            message: "Invalid brand status."
+        };
+    }
+
+    const brand = await Brand.findByIdAndUpdate(
+        brandId,
+        { isActive }
+    );
+
+    if (!brand) {
+        return {
+            success: false,
+            message: "Brand not found."
+        };
+    }
+
+    return {
+        success: true,
+        message: isActive
+        ? "Brand activated successfully."
+        : "Brand deactivated successfully."
+    };
+}
+
+
+exports.deleteBrand = async (brandId) => {
+
+    if (!mongoose.isValidObjectId(brandId)) {
+        return {
+            success: false,
+            message: "Invalid brand ID."
+        };
+    }
+
+    const existingProduct = await Product.exists({ brandId });
+
+    if (existingProduct) {
+        return {
+            success: false,
+            message: "This brand has associated products and cannot be deleted. You can deactivate it instead."
+        };
+    }
+
+    const deletedBrand = await Brand.findByIdAndDelete(brandId);
+
+    if (!deletedBrand) {
+        return {
+            success: false,
+            message: "Brand not found."
+        };
+    }
+
+    return {
+        success: true,
+        message: "Brand deleted successfully."
     };
 }

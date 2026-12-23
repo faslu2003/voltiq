@@ -23,6 +23,7 @@ const bcrypt = require('bcrypt');
 const mailer = require('../utils/mailer');
 
 const crypto = require('node:crypto');
+const Brand = require('../src/models/Brand');
 
 
 
@@ -565,13 +566,18 @@ exports.getProducts = async (categoryId, search, sort, maxPrice, selectedBrands,
         .populate({
             path: 'categoryId',
             match: { isActive: true }
-        }).lean();
+        })
+        .populate({
+            path: 'brandId',
+            match: { isActive: true }
+        })
+        .lean();
 
     const activeProducts = products.filter((product) => {
 
         const hasActiveVariant = product.variants.some(variant => variant.isActive);
 
-        return product.categoryId && hasActiveVariant;
+        return product.categoryId && product.brandId && hasActiveVariant;
     });
 
     const productIds = activeProducts.map(product => product._id);
@@ -694,16 +700,34 @@ exports.getProductDetails = async (productId, variantId) => {
 
     if (!selectedVariant) selectedVariant = product.variants[0];
 
-    const brandId = product.brandId;
-
     const category = await Category.findOne({ _id: categoryId });
+
+    const activeCategoryIds = await Category.distinct("_id", {
+        isActive: true
+    });
 
     let categoryName = '';
     if (category) categoryName = category.categoryName;
 
-    const isCategoryActive = category.isActive;
+    const isCategoryActive = category?.isActive === true;
 
-    const ecosystemProducts = await Product.find({ brandId, _id: { $ne: productId } });
+    const brandId = product.brandId;
+    const brand = await Brand.findById(brandId);
+    const isBrandActive = brand?.isActive === true;
+
+    const ecosystemProducts = await Product.find({
+        brandId,
+        _id: { $ne: productId },
+        categoryId: { $in: activeCategoryIds },
+        isActive: true,
+        "variants.isActive": true
+    });
+
+    const isProductAvailable = 
+    product.isActive &&
+    isCategoryActive &&
+    isBrandActive &&
+    activeVariants.length > 0;
 
     return {
         success: true,
@@ -712,7 +736,9 @@ exports.getProductDetails = async (productId, variantId) => {
         ecosystemProducts,
         categoryId,
         categoryName,
-        isCategoryActive
+        isCategoryActive,
+        isBrandActive,
+        isProductAvailable
     };
 }
 

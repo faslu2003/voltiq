@@ -200,7 +200,7 @@
                 This product is no longer available.
               </div>
 
-              <button type="button" class="btn-add-to-cart" <%=!product.isActive ? 'disabled' : '' %>
+              <button type="button" class="btn-add-to-cart" <%= !isProductAvailable || !selectedVariant.isActive ? 'disabled' : '' %>
                 onclick="addToCart()">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round">
@@ -211,7 +211,7 @@
                 Add to Cart
               </button>
 
-              <button type="button" class="btn-add-to-wishlist" <%=!product.isActive ? 'disabled' : '' %>
+              <button type="button" class="btn-add-to-wishlist" <%= !isProductAvailable || !selectedVariant.isActive ? 'disabled' : '' %>
                 onclick="addToWishlist()">Add to Wishlist</button>
             </div>
 
@@ -313,6 +313,7 @@
       </section>
 
       <!-- COMPLETE YOUR ECOSYSTEM SECTION -->
+    <% if (ecosystemProducts.length > 0) { %>
       <section class="feature-section">
         <h2 class="section-heading-title">Complete Your Ecosystem</h2>
 
@@ -320,15 +321,17 @@
 
           <% ecosystemProducts.forEach((product)=> { %>
 
+            <% const displayVariant = product.variants.find(v => v.isActive); %>
+
             <a href="/products/details/<%= product._id %>" class="ecosystem-card">
               <div class="ecosystem-thumb-box">
-                <img src="<%= product.variants[0].imgUrls[0] %>" alt="<%= product.name %>">
+                <img src="<%= displayVariant.imgUrls[0] %>" alt="<%= product.name %>">
               </div>
               <div class="ecosystem-info">
                 <h3 class="ecosystem-title">
                   <%= product.name %>
                 </h3>
-                <span class="ecosystem-price">₹<%= product.variants[0].price.toLocaleString('en-IN') %></span>
+                <span class="ecosystem-price">₹<%= displayVariant.price.toLocaleString('en-IN') %></span>
                 <span class="ecosystem-link-text">Explore →</span>
               </div>
             </a>
@@ -337,6 +340,7 @@
 
         </div>
       </section>
+    <% } %>
 
   </main>
 
@@ -368,6 +372,7 @@
 
     const isProductActive = <%- JSON.stringify(product.isActive) %>;
     const isCategoryActive = <%- JSON.stringify(isCategoryActive) %>;
+    const isBrandActive = <%- JSON.stringify(isBrandActive) %>;
 
     let selectedColor = initialVariant.color.trim().toLowerCase();
     let selectedStorage = initialVariant.storage;
@@ -465,7 +470,7 @@
 
       if (!selectedVariant) return;
 
-      const isUnavailable = !selectedVariant.isActive || !isProductActive || !isCategoryActive;
+      const isUnavailable = !selectedVariant.isActive || !isProductActive || !isCategoryActive || !isBrandActive;
 
       const unavailableBadge = document.querySelector(".unavailable-badge");
       const unavailableMsg = document.querySelector(".unavailable-message");

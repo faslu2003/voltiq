@@ -4,10 +4,12 @@ const mongoose = require('mongoose');
 const brandSchema = new mongoose.Schema({
     name: {
         type: String,
+        trim: true,
         required: true
     },
     description: {
-        type: String
+        type: String,
+        trim: true
     },
     logoUrl: {
         type: String,
@@ -24,6 +26,17 @@ const brandSchema = new mongoose.Schema({
 }
 );
 
+
+brandSchema.index(
+    { name: 1 },
+    {
+        unique: true,
+        collation: {
+            locale: "en",
+            strength: 2
+        }
+    }
+);
 
 
 const Brand = mongoose.model('Brand', brandSchema);

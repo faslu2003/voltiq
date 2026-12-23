@@ -241,7 +241,7 @@ exports.getProducts = async (req, res) => {
 exports.postProducts = async (req, res) => {
 
     try {
-        const result = await adminService.AddProducts(req.body, req.files);
+        const result = await adminService.addProducts(req.body, req.files);
 
         if (!result.success) {
             req.session.errors = result.errors;
@@ -764,7 +764,7 @@ exports.getCoupons = async (req, res) => {
 
     try {
         const { search = "", status = "all", type = "all", page = 1 } = req.query;
-        
+
         const result = await adminService.getCoupons(search, status, type, page);
 
         const error = req.session.error || null;
@@ -775,7 +775,7 @@ exports.getCoupons = async (req, res) => {
     catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR)
-        .send("Something went wrong. Please try again.");
+            .send("Something went wrong. Please try again.");
     }
 }
 
@@ -966,7 +966,7 @@ exports.getSalesReport = async (req, res) => {
     catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR)
-        .send("Unable to load the sales report. Please try again.");
+            .send("Unable to load the sales report. Please try again.");
     }
 }
 
@@ -1061,7 +1061,7 @@ exports.getDashboard = async (req, res) => {
         console.log(err);
         req.session.error = "Something went wrong.";
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR)
-        .send("Unable to load the dashboard. Please try again.");
+            .send("Unable to load the dashboard. Please try again.");
     }
 }
 
@@ -1081,4 +1081,137 @@ exports.logout = (req, res) => {
 
         return res.redirect('/admin/signin');
     });
+}
+
+
+exports.getBrands = async (req, res) => {
+
+    try {
+        const { search = "", status = "all", page = 1 } = req.query;
+
+        const result = await adminService.getBrands(search, status, page);
+
+        const { brands, cardData, pagination } = result;
+
+        return res.render('admin/brands', { search, status, brands, cardData, pagination });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR)
+            .send("Something went wrong. Please try again.");
+    }
+}
+
+
+exports.createBrand = async (req, res) => {
+
+    try {
+        const result = await adminService.createBrand(req.body, req.file);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.CREATED).json({
+            success: true,
+            message: result.message
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to create the brand. Please try again."
+        });
+    }
+}
+
+
+exports.editBrand = async (req, res) => {
+
+    try {
+        const { brandId } = req.params;
+
+        const result = await adminService.editBrand(brandId, req.body, req.file);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.OK).json({
+            success: true,
+            message: result.message
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to edit the brand. Please try again."
+        });
+    }
+}
+
+
+exports.toggleBrandStatus = async (req, res) => {
+
+    try {
+        const { brandId, isActive } = req.body;
+        
+        const result = await adminService.toggleBrandStatus(brandId, isActive);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.OK).json({
+            success: true,
+            message: result.message
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Unable to update the brand status. Please try again."
+        });
+    }
+}
+
+
+exports.deleteBrand = async (req, res) => {
+
+    try {
+        const { brandId } = req.params;
+
+        const result = await adminService.deleteBrand(brandId);
+
+        if (!result.success) {
+            return res.status(STATUS_CODES.BAD_REQUEST).json({
+                success: false,
+                message: result.message
+            });
+        }
+
+        return res.status(STATUS_CODES.OK).json({
+            success: false,
+            message: result.message
+        });
+    }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: true,
+            message: "Unable to delete the brand. Please try again."
+        });
+    }
 }

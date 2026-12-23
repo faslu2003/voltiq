@@ -34,6 +34,10 @@ router.delete('/products/delete', adminController.deleteProduct);
 
 
 router.get('/brands', adminController.getBrands);
+router.post('/brands', upload.single("logo"), adminController.createBrand);
+router.patch('/brands/toggle-status', adminController.toggleBrandStatus);
+router.patch('/brands/:brandId', upload.single("logo"), adminController.editBrand);
+router.delete('/brands/:brandId', adminController.deleteBrand);
 
 
 router.get('/orders', adminController.getOrders);
@@ -59,6 +63,8 @@ router.post('/coupons', adminController.createCoupon);
 router.patch('/coupons/toggle-status', adminController.toggleCouponStatus);
 router.patch('/coupons/:couponId', adminController.editCoupon);
 router.delete('/coupons/:couponId', adminController.deleteCoupon);
+
+router.get('/brands', adminController.getBrands);
 
 router.get('/sales-report', adminController.getSalesReport);
 router.get('/sales-report/download/pdf', adminController.downloadSalesReportPDF);

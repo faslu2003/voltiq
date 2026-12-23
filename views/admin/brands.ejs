@@ -1,3 +1,32 @@
+<%
+  const allBrands = (typeof brands !== 'undefined' && Array.isArray(brands)) ? brands : [];
+  const searchVal = (typeof search !== 'undefined' && search) ? String(search).trim() : '';
+  const statusVal = (typeof status !== 'undefined' && ['Active', 'Inactive'].includes(status)) ? status : 'all';
+  const hasFilters = Boolean(searchVal) || statusVal !== 'all';
+
+  const stats = (typeof cardData !== 'undefined' && cardData) ? cardData : {};
+  const totalBrands = Number(stats.totalBrands) || 0;
+  const activeBrands = Number(stats.activeBrands) || 0;
+  const inactiveBrands = Number(stats.inactiveBrands) || 0;
+
+  const pageInfo = (typeof pagination !== 'undefined' && pagination) ? pagination : {};
+  const currentPageNum = Number(pageInfo.currentPage) || 1;
+  const totalPagesCount = Math.max(Number(pageInfo.totalPages) || 1, 1);
+  const totalCount = Number(pageInfo.total) || 0;
+  const pageLimit = Number(pageInfo.limit) || 10;
+  const fromCount = totalCount === 0 ? 0 : (currentPageNum - 1) * pageLimit + 1;
+  const toCount = Math.min(currentPageNum * pageLimit, totalCount);
+
+  // Builds a pagination link that keeps the active search and status filter
+  function brandPageUrl(pageNum) {
+    const params = new URLSearchParams();
+    if (searchVal) params.set('search', searchVal);
+    if (statusVal !== 'all') params.set('status', statusVal);
+    if (pageNum > 1) params.set('page', pageNum);
+    const qs = params.toString();
+    return '/admin/brands' + (qs ? '?' + qs : '');
+  }
+-%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,46 +44,24 @@
 
     <!-- ================= MAIN CONTENT ================= -->
     <div class="admin-main">
-      
+
       <!-- TOP HEADER BAR -->
       <header class="top-header">
-        <div class="header-search">
+        <form class="header-search" role="search" onsubmit="event.preventDefault(); applyBrandFilters();">
           <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="searchInput" class="search-input" placeholder="Search brands, products, or specs..." onkeyup="filterBrands()">
-        </div>
-
-        <div class="header-right-actions">
-          <button class="icon-button" aria-label="Notifications">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-          </button>
-
-          <button class="icon-button" aria-label="Settings">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-          </button>
-
-          <!-- Admin User Profile -->
-          <div class="admin-user-profile">
-            <div class="user-text-info">
-              <span class="user-name-text">Alex Rivera</span>
-              <span class="user-role-text">SENIOR ADMIN</span>
-            </div>
-            <img src="/images/avatar.jpg" alt="Admin Avatar" class="user-avatar-circle">
-          </div>
-        </div>
+          <input type="text" id="brandSearchInput" class="search-input" placeholder="Search brands by name or description..." value="<%= searchVal %>" aria-label="Search brands" autocomplete="off">
+          <% if (searchVal) { %>
+            <button type="button" class="search-clear-btn" onclick="clearBrandSearch()" aria-label="Clear search">&times;</button>
+          <% } %>
+        </form>
       </header>
 
       <!-- PAGE CONTENT -->
       <main class="page-content">
-        
+
         <!-- Heading Bar -->
         <div class="page-heading-bar">
           <div class="heading-title-group">
@@ -63,15 +70,6 @@
           </div>
 
           <div class="heading-actions-group">
-            <button type="button" class="btn-export-list" onclick="exportBrandList()">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-              Export List
-            </button>
-
             <button type="button" class="btn-add-brand" onclick="openAddBrandModal()">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -84,7 +82,7 @@
 
         <!-- Metrics Cards Grid (3 Stat Cards) -->
         <div class="metrics-grid-3">
-          
+
           <!-- Card 1: TOTAL BRANDS -->
           <div class="stat-card">
             <div class="stat-icon-wrapper purple">
@@ -96,7 +94,7 @@
             </div>
             <div class="stat-body">
               <span class="stat-label">TOTAL BRANDS</span>
-              <span class="stat-value" id="statTotalBrands">12</span>
+              <span class="stat-value"><%= totalBrands.toLocaleString('en-IN') %></span>
             </div>
           </div>
 
@@ -110,24 +108,22 @@
             </div>
             <div class="stat-body">
               <span class="stat-label">ACTIVE BRANDS</span>
-              <span class="stat-value" id="statActiveBrands">10</span>
+              <span class="stat-value"><%= activeBrands.toLocaleString('en-IN') %></span>
             </div>
           </div>
 
-          <!-- Card 3: NEW THIS MONTH -->
-          <div class="stat-card accent-purple">
-            <div class="stat-icon-wrapper purple">
+          <!-- Card 3: INACTIVE BRANDS -->
+          <div class="stat-card">
+            <div class="stat-icon-wrapper red">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
-                <polyline points="17 6 23 6 23 12"></polyline>
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="15" y1="9" x2="9" y2="15"></line>
+                <line x1="9" y1="9" x2="15" y2="15"></line>
               </svg>
             </div>
             <div class="stat-body">
-              <span class="stat-label">NEW THIS MONTH</span>
-              <div class="stat-value-row">
-                <span class="stat-value">+2</span>
-                <span class="stat-pill-badge">Growth</span>
-              </div>
+              <span class="stat-label">INACTIVE BRANDS</span>
+              <span class="stat-value"><%= inactiveBrands.toLocaleString('en-IN') %></span>
             </div>
           </div>
 
@@ -135,25 +131,15 @@
 
         <!-- Brands Data Table Card -->
         <div class="table-card">
-          
+
           <div class="table-card-header">
-            <h2 class="table-title">Registered Manufacturers</h2>
+            <h2 class="table-title">Brands</h2>
             <div class="table-header-controls">
-              <button class="table-control-btn" title="Filter list">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="21" y1="10" x2="7" y2="10"></line>
-                  <line x1="21" y1="6" x2="3" y2="6"></line>
-                  <line x1="21" y1="14" x2="11" y2="14"></line>
-                  <line x1="21" y1="18" x2="15" y2="18"></line>
-                </svg>
-              </button>
-              <button class="table-control-btn" title="More options">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="1"></circle>
-                  <circle cx="12" cy="5" r="1"></circle>
-                  <circle cx="12" cy="19" r="1"></circle>
-                </svg>
-              </button>
+              <select id="brandStatusFilter" class="filter-select" onchange="applyBrandFilters()" aria-label="Filter by status">
+                <option value="all" <%= statusVal === 'all' ? 'selected' : '' %>>All Statuses</option>
+                <option value="Active" <%= statusVal === 'Active' ? 'selected' : '' %>>Active</option>
+                <option value="Inactive" <%= statusVal === 'Inactive' ? 'selected' : '' %>>Inactive</option>
+              </select>
             </div>
           </div>
 
@@ -170,202 +156,106 @@
                 </tr>
               </thead>
               <tbody id="brandsTableBody">
-                
-                <!-- Row 1: Apple -->
-                <tr>
-                  <td>
-                    <div class="brand-logo-box">
-                      <img src="/images/avatar.jpg" alt="Apple" class="brand-logo-img">
-                    </div>
-                  </td>
-                  <td>
-                    <div class="brand-name-info">
-                      <span class="brand-title-text">Apple</span>
-                      <span class="brand-location-text">Cupertino, USA</span>
-                    </div>
-                  </td>
-                  <td>
-                    <span class="brand-desc-text">Premium consumer electronics specializing in...</span>
-                  </td>
-                  <td>
-                    <span class="products-count-badge">142 Products</span>
-                  </td>
-                  <td>
-                    <label class="toggle-switch">
-                      <input type="checkbox" checked onchange="updateBrandStats()">
-                      <span class="slider"></span>
-                    </label>
-                  </td>
-                  <td class="text-right">
-                    <div class="actions-cell">
-                      <button type="button" class="action-icon-btn edit" title="Edit Brand" onclick="openEditBrandModal('Apple', 'Cupertino, USA', 'Premium consumer electronics specializing in...')">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                      </button>
-                      <button type="button" class="action-icon-btn delete" title="Delete Brand" onclick="deleteBrandRow(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-
-                <!-- Row 2: Samsung -->
-                <tr>
-                  <td>
-                    <div class="brand-logo-box">
-                      <img src="/images/avatar.jpg" alt="Samsung" class="brand-logo-img">
-                    </div>
-                  </td>
-                  <td>
-                    <div class="brand-name-info">
-                      <span class="brand-title-text">Samsung</span>
-                      <span class="brand-location-text">Suwon, South Korea</span>
-                    </div>
-                  </td>
-                  <td>
-                    <span class="brand-desc-text">Global leader in mobile displays, semiconduc...</span>
-                  </td>
-                  <td>
-                    <span class="products-count-badge">258 Products</span>
-                  </td>
-                  <td>
-                    <label class="toggle-switch">
-                      <input type="checkbox" checked onchange="updateBrandStats()">
-                      <span class="slider"></span>
-                    </label>
-                  </td>
-                  <td class="text-right">
-                    <div class="actions-cell">
-                      <button type="button" class="action-icon-btn edit" title="Edit Brand" onclick="openEditBrandModal('Samsung', 'Suwon, South Korea', 'Global leader in mobile displays, semiconduc...')">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                      </button>
-                      <button type="button" class="action-icon-btn delete" title="Delete Brand" onclick="deleteBrandRow(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-
-                <!-- Row 3: Google -->
-                <tr>
-                  <td>
-                    <div class="brand-logo-box">
-                      <img src="/images/avatar.jpg" alt="Google" class="brand-logo-img">
-                    </div>
-                  </td>
-                  <td>
-                    <div class="brand-name-info">
-                      <span class="brand-title-text">Google</span>
-                      <span class="brand-location-text">Mountain View, USA</span>
-                    </div>
-                  </td>
-                  <td>
-                    <span class="brand-desc-text">AI-first hardware company producing clean A...</span>
-                  </td>
-                  <td>
-                    <span class="products-count-badge">64 Products</span>
-                  </td>
-                  <td>
-                    <label class="toggle-switch">
-                      <input type="checkbox" checked onchange="updateBrandStats()">
-                      <span class="slider"></span>
-                    </label>
-                  </td>
-                  <td class="text-right">
-                    <div class="actions-cell">
-                      <button type="button" class="action-icon-btn edit" title="Edit Brand" onclick="openEditBrandModal('Google', 'Mountain View, USA', 'AI-first hardware company producing clean A...')">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                      </button>
-                      <button type="button" class="action-icon-btn delete" title="Delete Brand" onclick="deleteBrandRow(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-
-                <!-- Row 4: OnePlus -->
-                <tr>
-                  <td>
-                    <div class="brand-logo-box">
-                      <img src="/images/avatar.jpg" alt="OnePlus" class="brand-logo-img">
-                    </div>
-                  </td>
-                  <td>
-                    <div class="brand-name-info">
-                      <span class="brand-title-text">OnePlus</span>
-                      <span class="brand-location-text">Shenzhen, China</span>
-                    </div>
-                  </td>
-                  <td>
-                    <span class="brand-desc-text">Boutique tech manufacturer focusing on high...</span>
-                  </td>
-                  <td>
-                    <span class="products-count-badge">31 Products</span>
-                  </td>
-                  <td>
-                    <label class="toggle-switch">
-                      <input type="checkbox" onchange="updateBrandStats()">
-                      <span class="slider"></span>
-                    </label>
-                  </td>
-                  <td class="text-right">
-                    <div class="actions-cell">
-                      <button type="button" class="action-icon-btn edit" title="Edit Brand" onclick="openEditBrandModal('OnePlus', 'Shenzhen, China', 'Boutique tech manufacturer focusing on high...')">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                      </button>
-                      <button type="button" class="action-icon-btn delete" title="Delete Brand" onclick="deleteBrandRow(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-
-                <!-- Row 5: Sony -->
-                <tr>
-                  <td>
-                    <div class="brand-logo-box">
-                      <img src="/images/avatar.jpg" alt="Sony" class="brand-logo-img">
-                    </div>
-                  </td>
-                  <td>
-                    <div class="brand-name-info">
-                      <span class="brand-title-text">Sony</span>
-                      <span class="brand-location-text">Tokyo, Japan</span>
-                    </div>
-                  </td>
-                  <td>
-                    <span class="brand-desc-text">Leader in digital imaging, professional audio,</span>
-                  </td>
-                  <td>
-                    <span class="products-count-badge">118 Products</span>
-                  </td>
-                  <td>
-                    <label class="toggle-switch">
-                      <input type="checkbox" checked onchange="updateBrandStats()">
-                      <span class="slider"></span>
-                    </label>
-                  </td>
-                  <td class="text-right">
-                    <div class="actions-cell">
-                      <button type="button" class="action-icon-btn edit" title="Edit Brand" onclick="openEditBrandModal('Sony', 'Tokyo, Japan', 'Leader in digital imaging, professional audio,')">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                      </button>
-                      <button type="button" class="action-icon-btn delete" title="Delete Brand" onclick="deleteBrandRow(this)">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-
+                <% if (allBrands.length === 0) { %>
+                  <tr>
+                    <td colspan="6">
+                      <div class="empty-table-state">
+                        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        <div class="empty-state-title">No brands found</div>
+                        <div class="empty-state-sub">
+                          <%= hasFilters
+                            ? 'No brands match your search or filter. Try a different keyword or status.'
+                            : 'No brands have been added yet. Add a new brand to get started.' %>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                <% } else { %>
+                  <% allBrands.forEach(function (brand) {
+                    const productCount = Number(brand.totalProducts) || 0;
+                  %>
+                    <tr data-id="<%= brand._id %>"
+                        data-name="<%= brand.name %>"
+                        data-description="<%= brand.description || '' %>"
+                        data-logo-url="<%= brand.logoUrl || '' %>">
+                      <td>
+                        <div class="brand-logo-box">
+                          <img src="<%= brand.logoUrl %>" alt="<%= brand.name %> logo" class="brand-logo-img">
+                        </div>
+                      </td>
+                      <td>
+                        <div class="brand-name-info">
+                          <span class="brand-title-text"><%= brand.name %></span>
+                        </div>
+                      </td>
+                      <td>
+                        <% if (brand.description) { %>
+                          <span class="brand-desc-text" title="<%= brand.description %>"><%= brand.description %></span>
+                        <% } else { %>
+                          <span class="brand-desc-text">—</span>
+                        <% } %>
+                      </td>
+                      <td>
+                        <span class="products-count-badge"><%= productCount.toLocaleString('en-IN') %> <%= productCount === 1 ? 'Product' : 'Products' %></span>
+                      </td>
+                      <td>
+                        <label class="toggle-switch" title="<%= brand.isActive ? 'Deactivate brand' : 'Activate brand' %>">
+                          <input type="checkbox" <%= brand.isActive ? 'checked' : '' %> onchange="handleBrandToggle(this)" aria-label="Toggle status for <%= brand.name %>">
+                          <span class="slider"></span>
+                        </label>
+                      </td>
+                      <td class="text-right">
+                        <div class="actions-cell">
+                          <button type="button" class="action-icon-btn edit" title="Edit Brand" aria-label="Edit brand" onclick="openEditBrandModal(this)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                          </button>
+                          <button type="button" class="action-icon-btn delete" title="Delete Brand" aria-label="Delete brand" onclick="openDeleteBrandModal(this)">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }); %>
+                <% } %>
               </tbody>
             </table>
           </div>
 
           <!-- Pagination Bar -->
           <div class="pagination-bar">
-            <span class="pagination-text" id="paginationLabel">Showing 5 of 12 registered brands</span>
+            <span class="pagination-text">
+              <% if (totalCount > 0) { %>
+                Showing <%= fromCount %>-<%= toCount %> of <%= totalCount.toLocaleString('en-IN') %> brands
+              <% } else { %>
+                Showing 0 of 0 brands
+              <% } %>
+            </span>
+
             <div class="pagination-controls">
-              <button type="button" class="page-btn" disabled>&lt;</button>
-              <button type="button" class="page-btn active">1</button>
+              <% if (currentPageNum > 1) { %>
+                <a href="<%= brandPageUrl(currentPageNum - 1) %>" class="page-btn" aria-label="Previous page">&lt;</a>
+              <% } else { %>
+                <button type="button" class="page-btn" disabled aria-label="Previous page">&lt;</button>
+              <% } %>
+
+              <%
+                let startP = Math.max(1, currentPageNum - 2);
+                let endP = Math.min(totalPagesCount, currentPageNum + 2);
+                if (currentPageNum <= 3) endP = Math.min(totalPagesCount, 5);
+                if (currentPageNum >= totalPagesCount - 2) startP = Math.max(1, totalPagesCount - 4);
+              %>
+
+              <% for (let p = startP; p <= endP; p++) { %>
+                <a href="<%= brandPageUrl(p) %>" class="page-btn <%= p === currentPageNum ? 'active' : '' %>"><%= p %></a>
+              <% } %>
+
+              <% if (currentPageNum < totalPagesCount) { %>
+                <a href="<%= brandPageUrl(currentPageNum + 1) %>" class="page-btn" aria-label="Next page">&gt;</a>
+              <% } else { %>
+                <button type="button" class="page-btn" disabled aria-label="Next page">&gt;</button>
+              <% } %>
             </div>
           </div>
 
@@ -382,22 +272,20 @@
   </div>
 
   <!-- ================= ADD / EDIT BRAND MODAL ================= -->
-  <div class="modal-backdrop hidden" id="brandModal">
-    <div class="modal-dialog">
+  <div class="modal-backdrop hidden" id="brandModal" onclick="handleBrandBackdropClick(event)">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalHeaderTitle">
       <div class="modal-header">
         <h3 class="modal-title" id="modalHeaderTitle">Add New Brand</h3>
-        <button type="button" class="modal-close-btn" onclick="closeBrandModal()">✕</button>
+        <button type="button" class="modal-close-btn" onclick="closeBrandModal()" aria-label="Close modal">✕</button>
       </div>
 
-      <form action="/admin/brands/save" method="POST" class="modal-form" id="brandForm" onsubmit="handleBrandSave(event)">
-        <div class="form-group">
-          <label for="brandNameInput" class="form-label">Brand Name</label>
-          <input type="text" id="brandNameInput" name="name" class="form-input-text" placeholder="e.g. Nothing Tech" required>
-        </div>
+      <div class="modal-form-error hidden" id="brandFormError" role="alert"></div>
 
+      <form class="modal-form" id="brandForm" onsubmit="submitBrandForm(event)" novalidate>
         <div class="form-group">
-          <label for="brandLocationInput" class="form-label">Headquarters / Country</label>
-          <input type="text" id="brandLocationInput" name="location" class="form-input-text" placeholder="e.g. London, UK">
+          <label for="brandNameInput" class="form-label">Brand Name <span class="required-star">*</span></label>
+          <input type="text" id="brandNameInput" name="name" class="form-input-text" placeholder="e.g. Nothing Tech" autocomplete="off">
+          <span class="field-error hidden" id="brandNameError"></span>
         </div>
 
         <div class="form-group">
@@ -406,8 +294,15 @@
         </div>
 
         <div class="form-group">
-          <label for="brandLogoInput" class="form-label">Brand Logo Image</label>
-          <input type="file" id="brandLogoInput" name="logo" class="form-input-text" accept="image/*">
+          <label for="brandLogoInput" class="form-label">Brand Logo Image <span class="required-star" id="brandLogoRequiredStar">*</span></label>
+          <input type="file" id="brandLogoInput" name="logo" class="form-input-text" accept="image/jpeg,image/png,image/webp" onchange="handleLogoSelect(this)">
+          <span class="field-hint" id="brandLogoHint">JPG, PNG or WEBP (max 2 MB).</span>
+          <span class="field-error hidden" id="brandLogoError"></span>
+          <div class="logo-preview-wrap hidden" id="brandLogoPreviewWrap">
+            <div class="brand-logo-box logo-preview">
+              <img src="" alt="Brand logo preview" class="brand-logo-img" id="brandLogoPreview">
+            </div>
+          </div>
         </div>
 
         <div class="modal-actions">
@@ -418,127 +313,477 @@
     </div>
   </div>
 
+  <!-- ================= CONFIRM (DELETE / DEACTIVATE) MODAL ================= -->
+  <div class="modal-backdrop hidden" id="confirmModal" onclick="handleConfirmBackdropClick(event)">
+    <div class="modal-dialog confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="confirm-icon danger hidden" id="confirmIconDanger">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          <line x1="10" y1="11" x2="10" y2="17"></line>
+          <line x1="14" y1="11" x2="14" y2="17"></line>
+        </svg>
+      </div>
+      <div class="confirm-icon warning hidden" id="confirmIconWarning">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+          <line x1="1" y1="1" x2="23" y2="23"></line>
+        </svg>
+      </div>
+      <h3 class="confirm-title" id="confirmTitle"></h3>
+      <p class="confirm-text" id="confirmText"></p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="btnConfirmCancel" onclick="closeConfirmModal()">Cancel</button>
+        <button type="button" class="btn-submit" id="btnConfirmAction" onclick="runConfirmAction()"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminToast" class="admin-toast" role="status"></div>
+
   <!-- CLIENT INTERACTION SCRIPT -->
   <script>
-    function filterBrands() {
-      const searchVal = document.getElementById('searchInput').value.toLowerCase();
-      const rows = document.querySelectorAll('#brandsTableBody tr');
-      let visibleCount = 0;
+    const ALLOWED_LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+    const MAX_LOGO_SIZE = 2 * 1024 * 1024;
+    const TOAST_STORAGE_KEY = 'voltiqBrandToast';
 
-      rows.forEach(row => {
-        const title = row.querySelector('.brand-title-text').textContent.toLowerCase();
-        const desc = row.querySelector('.brand-desc-text').textContent.toLowerCase();
-        const location = row.querySelector('.brand-location-text').textContent.toLowerCase();
+    let editingBrandId = null;
+    let existingLogoUrl = '';
+    let previewObjectUrl = null;
+    let isSavingBrand = false;
+    let isConfirmBusy = false;
+    let pendingConfirm = null;
+    const togglesInFlight = new Set();
 
-        if (title.includes(searchVal) || desc.includes(searchVal) || location.includes(searchVal)) {
-          row.style.display = '';
-          visibleCount++;
-        } else {
-          row.style.display = 'none';
-        }
-      });
-
-      document.getElementById('paginationLabel').textContent = `Showing ${visibleCount} of ${rows.length} registered brands`;
+    // ---------- Toasts ----------
+    function showAdminToast(message, type) {
+      const toast = document.getElementById('adminToast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.className = 'admin-toast show ' + (type || '');
+      clearTimeout(showAdminToast.timer);
+      showAdminToast.timer = setTimeout(() => toast.classList.remove('show'), 3600);
     }
 
-    function deleteBrandRow(btn) {
-      if (confirm('Are you sure you want to delete this manufacturer brand?')) {
-        btn.closest('tr').remove();
-        updateBrandStats();
+    // Reloads the current URL (keeps search, status filter and page) and shows the toast afterwards
+    function reloadWithToast(message, type) {
+      try {
+        sessionStorage.setItem(TOAST_STORAGE_KEY, JSON.stringify({ message, type: type || 'success' }));
+      } catch (err) {
+        showAdminToast(message, type || 'success');
+        setTimeout(() => window.location.reload(), 600);
+        return;
+      }
+      window.location.reload();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        const stored = sessionStorage.getItem(TOAST_STORAGE_KEY);
+        if (!stored) return;
+        sessionStorage.removeItem(TOAST_STORAGE_KEY);
+        const { message, type } = JSON.parse(stored);
+        if (message) showAdminToast(message, type);
+      } catch (err) {
+        /* storage unavailable - nothing to show */
+      }
+    });
+
+    async function parseJson(res) {
+      return res.json().catch(() => null);
+    }
+
+    // ---------- Search & filters (server-side) ----------
+    function applyBrandFilters() {
+      const params = new URLSearchParams();
+      const search = document.getElementById('brandSearchInput').value.trim();
+      const status = document.getElementById('brandStatusFilter').value;
+
+      if (search) params.set('search', search);
+      if (status !== 'all') params.set('status', status);
+
+      // No page param -> pagination always restarts from page 1
+      const qs = params.toString();
+      window.location.href = '/admin/brands' + (qs ? '?' + qs : '');
+    }
+
+    function clearBrandSearch() {
+      document.getElementById('brandSearchInput').value = '';
+      applyBrandFilters();
+    }
+
+    // ---------- Add / Edit modal ----------
+    function setFieldError(inputId, errorId, message) {
+      const error = document.getElementById(errorId);
+      const input = inputId ? document.getElementById(inputId) : null;
+      error.textContent = message || '';
+      error.classList.toggle('hidden', !message);
+      if (input) input.classList.toggle('has-error', Boolean(message));
+    }
+
+    function showBrandFormError(message) {
+      const box = document.getElementById('brandFormError');
+      box.textContent = message;
+      box.classList.remove('hidden');
+    }
+
+    function clearBrandErrors() {
+      document.getElementById('brandFormError').classList.add('hidden');
+      document.getElementById('brandFormError').textContent = '';
+      setFieldError('brandNameInput', 'brandNameError', '');
+      setFieldError('brandLogoInput', 'brandLogoError', '');
+    }
+
+    function setLogoPreview(url) {
+      const wrap = document.getElementById('brandLogoPreviewWrap');
+      const img = document.getElementById('brandLogoPreview');
+      if (url) {
+        img.src = url;
+        wrap.classList.remove('hidden');
+      } else {
+        img.removeAttribute('src');
+        wrap.classList.add('hidden');
       }
     }
 
-    function updateBrandStats() {
-      const rows = document.querySelectorAll('#brandsTableBody tr');
-      let active = 0;
-
-      rows.forEach(row => {
-        const chk = row.querySelector('.toggle-switch input');
-        if (chk && chk.checked) active++;
-      });
-
-      document.getElementById('statTotalBrands').textContent = rows.length;
-      document.getElementById('statActiveBrands').textContent = active;
-      document.getElementById('paginationLabel').textContent = `Showing ${rows.length} of ${rows.length} registered brands`;
+    function releasePreviewObjectUrl() {
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+      }
     }
 
-    function exportBrandList() {
-      alert('Exporting registered manufacturers list to CSV...');
+    function resetBrandForm() {
+      document.getElementById('brandForm').reset();
+      document.getElementById('brandLogoInput').value = '';
+      clearBrandErrors();
+      releasePreviewObjectUrl();
+      setLogoPreview('');
+      editingBrandId = null;
+      existingLogoUrl = '';
+    }
+
+    function showBrandModal() {
+      document.getElementById('brandModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
     }
 
     function openAddBrandModal() {
+      resetBrandForm();
       document.getElementById('modalHeaderTitle').textContent = 'Add New Brand';
       document.getElementById('modalSubmitBtn').textContent = 'Save Brand';
-      document.getElementById('brandNameInput').value = '';
-      document.getElementById('brandLocationInput').value = '';
-      document.getElementById('brandDescInput').value = '';
-      document.getElementById('brandModal').classList.remove('hidden');
+      document.getElementById('brandLogoRequiredStar').classList.remove('hidden');
+      document.getElementById('brandLogoHint').textContent = 'JPG, PNG or WEBP (max 2 MB).';
+      showBrandModal();
+      document.getElementById('brandNameInput').focus();
     }
 
-    function openEditBrandModal(name, location, desc) {
+    function openEditBrandModal(button) {
+      const row = button.closest('tr');
+      resetBrandForm();
+
+      editingBrandId = row.dataset.id;
+      existingLogoUrl = row.dataset.logoUrl || '';
+
       document.getElementById('modalHeaderTitle').textContent = 'Edit Brand';
       document.getElementById('modalSubmitBtn').textContent = 'Update Brand';
-      document.getElementById('brandNameInput').value = name;
-      document.getElementById('brandLocationInput').value = location;
-      document.getElementById('brandDescInput').value = desc;
-      document.getElementById('brandModal').classList.remove('hidden');
+      document.getElementById('brandNameInput').value = row.dataset.name || '';
+      document.getElementById('brandDescInput').value = row.dataset.description || '';
+      document.getElementById('brandLogoRequiredStar').classList.add('hidden');
+      document.getElementById('brandLogoHint').textContent = 'Optional. Upload a new logo to replace the current one (JPG, PNG or WEBP, max 2 MB).';
+      setLogoPreview(existingLogoUrl);
+
+      showBrandModal();
+      document.getElementById('brandNameInput').focus();
     }
 
     function closeBrandModal() {
+      if (isSavingBrand) return;
       document.getElementById('brandModal').classList.add('hidden');
+      document.body.style.overflow = '';
+      releasePreviewObjectUrl();
     }
 
-    function handleBrandSave(event) {
+    function handleBrandBackdropClick(event) {
+      if (event.target === document.getElementById('brandModal')) closeBrandModal();
+    }
+
+    function validateLogoFile(file) {
+      if (!ALLOWED_LOGO_TYPES.includes(file.type)) {
+        return 'Only JPG, PNG and WEBP images are allowed.';
+      }
+      if (file.size > MAX_LOGO_SIZE) {
+        return 'The logo must be 2 MB or smaller.';
+      }
+      return '';
+    }
+
+    function handleLogoSelect(input) {
+      const file = input.files && input.files[0];
+      setFieldError('brandLogoInput', 'brandLogoError', '');
+      releasePreviewObjectUrl();
+
+      if (!file) {
+        setLogoPreview(existingLogoUrl);
+        return;
+      }
+
+      const problem = validateLogoFile(file);
+      if (problem) {
+        input.value = '';
+        setFieldError('brandLogoInput', 'brandLogoError', problem);
+        setLogoPreview(existingLogoUrl);
+        return;
+      }
+
+      previewObjectUrl = URL.createObjectURL(file);
+      setLogoPreview(previewObjectUrl);
+    }
+
+    async function submitBrandForm(event) {
       event.preventDefault();
+      if (isSavingBrand) return;
+
+      clearBrandErrors();
+
       const name = document.getElementById('brandNameInput').value.trim();
-      const location = document.getElementById('brandLocationInput').value.trim();
-      const desc = document.getElementById('brandDescInput').value.trim();
+      const description = document.getElementById('brandDescInput').value.trim();
+      const logoInput = document.getElementById('brandLogoInput');
+      const file = logoInput.files && logoInput.files[0];
 
-      if (!name) return;
+      let hasError = false;
 
-      const tbody = document.getElementById('brandsTableBody');
-      const newRow = `
-        <tr>
-          <td>
-            <div class="brand-logo-box">
-              <img src="/images/avatar.jpg" alt="${name}" class="brand-logo-img">
-            </div>
-          </td>
-          <td>
-            <div class="brand-name-info">
-              <span class="brand-title-text">${name}</span>
-              <span class="brand-location-text">${location || 'Global'}</span>
-            </div>
-          </td>
-          <td>
-            <span class="brand-desc-text">${desc || 'Manufacturer details'}</span>
-          </td>
-          <td>
-            <span class="products-count-badge">0 Products</span>
-          </td>
-          <td>
-            <label class="toggle-switch">
-              <input type="checkbox" checked onchange="updateBrandStats()">
-              <span class="slider"></span>
-            </label>
-          </td>
-          <td class="text-right">
-            <div class="actions-cell">
-              <button type="button" class="action-icon-btn edit" title="Edit Brand" onclick="openEditBrandModal('${name}', '${location}', '${desc}')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-              </button>
-              <button type="button" class="action-icon-btn delete" title="Delete Brand" onclick="deleteBrandRow(this)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-              </button>
-            </div>
-          </td>
-        </tr>
-      `;
+      if (!name) {
+        setFieldError('brandNameInput', 'brandNameError', 'Brand name is required.');
+        hasError = true;
+      }
 
-      tbody.insertAdjacentHTML('afterbegin', newRow);
-      closeBrandModal();
-      updateBrandStats();
+      if (file) {
+        const problem = validateLogoFile(file);
+        if (problem) {
+          setFieldError('brandLogoInput', 'brandLogoError', problem);
+          hasError = true;
+        }
+      }
+      else if (!editingBrandId) {
+        setFieldError('brandLogoInput', 'brandLogoError', 'Please upload a brand logo.');
+        hasError = true;
+      }
+
+      if (hasError) return;
+
+      // FormData is sent without a manual Content-Type so the browser adds the multipart boundary
+      const formData = new FormData();
+      formData.append('name', name);
+      formData.append('description', description);
+      if (file) formData.append('logo', file);
+
+      const submitBtn = document.getElementById('modalSubmitBtn');
+      const originalText = submitBtn.textContent;
+      isSavingBrand = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving...';
+
+      try {
+        const endpoint = editingBrandId
+          ? `/admin/brands/${encodeURIComponent(editingBrandId)}`
+          : '/admin/brands';
+
+        const res = await fetch(endpoint, {
+          method: editingBrandId ? 'PATCH' : 'POST',
+          body: formData
+        });
+        const data = await parseJson(res);
+
+        if (!res.ok || !data || data.success !== true) {
+          // Non-JSON replies come from upload rejections handled before the controller runs
+          showBrandFormError(data?.message || 'Unable to save the brand. Please check the logo (JPG, PNG or WEBP, max 2 MB) and try again.');
+          isSavingBrand = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
+          return;
+        }
+
+        // Keep the saving lock on until the page reloads to block duplicate submissions
+        document.getElementById('brandModal').classList.add('hidden');
+        document.body.style.overflow = '';
+        reloadWithToast(data.message || 'Brand saved successfully.');
+      }
+      catch (err) {
+        console.error(err);
+        showBrandFormError('Network error. Please try again.');
+        isSavingBrand = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+      }
     }
+
+    // ---------- Status toggle ----------
+    function handleBrandToggle(checkbox) {
+      const row = checkbox.closest('tr');
+      const id = row.dataset.id;
+      const wantsActive = checkbox.checked;
+
+      if (togglesInFlight.has(id)) {
+        checkbox.checked = !wantsActive;
+        return;
+      }
+
+      if (!wantsActive) {
+        // Keep the switch on until the deactivation is confirmed
+        checkbox.checked = true;
+        openConfirmModal({
+          type: 'deactivate',
+          id,
+          name: row.dataset.name,
+          checkbox
+        });
+        return;
+      }
+
+      updateBrandStatus(id, true, checkbox);
+    }
+
+    async function updateBrandStatus(id, isActive, checkbox) {
+      if (togglesInFlight.has(id)) return false;
+
+      togglesInFlight.add(id);
+      checkbox.disabled = true;
+      checkbox.checked = isActive;
+
+      let succeeded = false;
+
+      try {
+        const res = await fetch('/admin/brands/toggle-status', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ brandId: id, isActive: isActive })
+        });
+        const data = await parseJson(res);
+
+        if (!res.ok || !data || data.success !== true) {
+          showAdminToast(data?.message || 'Unable to update brand status.', 'error');
+        }
+        else {
+          succeeded = true;
+          reloadWithToast(data.message || `Brand ${isActive ? 'activated' : 'deactivated'} successfully.`);
+        }
+      }
+      catch (err) {
+        console.error(err);
+        showAdminToast('Something went wrong. Please try again.', 'error');
+      }
+
+      if (!succeeded) {
+        // Restore the previous switch state
+        checkbox.checked = !isActive;
+        checkbox.disabled = false;
+        togglesInFlight.delete(id);
+      }
+
+      return succeeded;
+    }
+
+    // ---------- Confirm modal (delete / deactivate) ----------
+    function openConfirmModal(config) {
+      pendingConfirm = config;
+
+      const isDelete = config.type === 'delete';
+      const actionBtn = document.getElementById('btnConfirmAction');
+
+      document.getElementById('confirmIconDanger').classList.toggle('hidden', !isDelete);
+      document.getElementById('confirmIconWarning').classList.toggle('hidden', isDelete);
+
+      document.getElementById('confirmTitle').textContent = isDelete ? 'Delete Brand?' : 'Deactivate Brand?';
+      document.getElementById('confirmText').textContent = isDelete
+        ? `Are you sure you want to delete "${config.name}"? This action cannot be undone. Brands with products can't be deleted, so you can set it to inactive instead.`
+        : `Are you sure you want to set "${config.name}" to inactive? You can activate it again at any time.`;
+
+      actionBtn.textContent = isDelete ? 'Delete Brand' : 'Make Inactive';
+      actionBtn.className = 'btn-submit ' + (isDelete ? 'danger' : 'warning');
+      actionBtn.disabled = false;
+      document.getElementById('btnConfirmCancel').disabled = false;
+
+      document.getElementById('confirmModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeConfirmModal() {
+      if (isConfirmBusy) return;
+      document.getElementById('confirmModal').classList.add('hidden');
+      document.body.style.overflow = '';
+      pendingConfirm = null;
+    }
+
+    function handleConfirmBackdropClick(event) {
+      if (event.target === document.getElementById('confirmModal')) closeConfirmModal();
+    }
+
+    async function runConfirmAction() {
+      if (!pendingConfirm || isConfirmBusy) return;
+
+      const config = pendingConfirm;
+      const actionBtn = document.getElementById('btnConfirmAction');
+      const originalText = actionBtn.textContent;
+
+      isConfirmBusy = true;
+      actionBtn.disabled = true;
+      document.getElementById('btnConfirmCancel').disabled = true;
+      actionBtn.textContent = config.type === 'delete' ? 'Deleting...' : 'Updating...';
+
+      let reloading = false;
+
+      try {
+        if (config.type === 'delete') {
+          reloading = await deleteBrand(config.id);
+        }
+        else {
+          reloading = await updateBrandStatus(config.id, false, config.checkbox);
+        }
+      }
+      finally {
+        isConfirmBusy = false;
+        if (!reloading) {
+          actionBtn.textContent = originalText;
+          actionBtn.disabled = false;
+          document.getElementById('btnConfirmCancel').disabled = false;
+          closeConfirmModal();
+        }
+      }
+    }
+
+    function openDeleteBrandModal(button) {
+      const row = button.closest('tr');
+      openConfirmModal({ type: 'delete', id: row.dataset.id, name: row.dataset.name });
+    }
+
+    async function deleteBrand(id) {
+      try {
+        const res = await fetch(`/admin/brands/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const data = await parseJson(res);
+
+        // For DELETE the HTTP status is the source of truth (the success flag in the body is unreliable)
+        if (!res.ok) {
+          showAdminToast(data?.message || 'Unable to delete the brand.', 'error');
+          return false;
+        }
+
+        reloadWithToast(data?.message || 'Brand deleted successfully.');
+        return true;
+      }
+      catch (err) {
+        console.error(err);
+        showAdminToast('Something went wrong. Please try again.', 'error');
+        return false;
+      }
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      closeConfirmModal();
+      closeBrandModal();
+    });
   </script>
 
 </body>
