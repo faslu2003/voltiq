@@ -1358,7 +1358,10 @@ exports.getReturnItem = async (req, res) => {
         const order = result.order;
         const orderItem = result.orderItem;
 
-        return res.render('user/return-item', { order, orderItem });
+        const error = req.session.error || null;
+        req.session.error = null;
+
+        return res.render('user/return-item', { order, orderItem, error });
     }
     catch (err) {
         console.log(err);
@@ -1371,11 +1374,13 @@ exports.getReturnItem = async (req, res) => {
 exports.postReturnItem = async (req, res) => {
 
     try {
-        const { reason, additionalDetails, refundMethod, orderId } = req.body;
+        const { reason, additionalDetails, orderId } = req.body;
         const { orderItemId } = req.params;
         const userId = req.session.user.id;
 
-        const result = await userService.postReturnItem(orderId, userId, orderItemId, reason, additionalDetails, refundMethod);
+        const result = await userService.postReturnItem(orderId, userId, orderItemId, reason, additionalDetails );
+
+        console.log("Return request result:", result);
 
         if (!result.success) {
             req.session.error = result.message;

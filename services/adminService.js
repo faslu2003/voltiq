@@ -1043,15 +1043,19 @@ exports.updateOrderStatus = async (orderId, newStatus) => {
 }
 
 
-exports.getReturnOrders = async () => {
+exports.getReturnOrders = async (
+    search = "", status = "all", reason = "all", dateRange = "all", page = 1
+) => {
 
     const statuses = ["Requested", "Approved", "Rejected", "Picked Up", "Received", "Completed"];
 
-    const returnOrders = await Order.find({ "orderItems.returnDetails.returnStatus": { $in: statuses } }).populate("userId");
+    const returnOrders = await Order.find({
+        "orderItems.returnDetails.returnStatus": { $in: statuses }
+    }).populate("userId", "fullName");
 
     const returnItems = returnOrders.flatMap((order) => {
         return order.orderItems.filter((orderItem) => {
-            return orderItem.returnDetails.returnStatus !== "Not Requested"
+            return statuses.includes(orderItem.returnDetails?.returnStatus);
         }).map(orderItem => ({
             ...orderItem.toObject(),
             orderId: order.orderId,
@@ -1063,19 +1067,115 @@ exports.getReturnOrders = async () => {
         return new Date(b.returnDetails.requestedAt) - new Date(a.returnDetails.requestedAt);
     });
 
-    const pendingReturns = await Order.countDocuments({ "orderItems.returnDetails.returnStatus": "Requested" });
-    const pickedReturns = await Order.countDocuments({ "orderItems.returnDetails.returnStatus": "Picked Up" });
-    const completedReturns = await Order.countDocuments({ "orderItems.returnDetails.returnStatus": "Completed" });
+    const totalReturns = returnItems.length;
+
+    const pendingReturns = returnItems.filter((item) => {
+        return item.returnDetails.returnStatus === "Requested";
+    }).length;
+
+    const pickedReturns = returnItems.filter((item) => {
+        return item.returnDetails.returnStatus === "Picked Up";
+    }).length;
+
+    const completedReturns = returnItems.filter((item) => {
+        return item.returnDetails.returnStatus === "Completed"
+        && item.returnDetails.refundStatus === "Completed";
+    }).length;
+
 
     const cardData = {
+        totalReturns,
         pendingReturns,
         pickedReturns,
         completedReturns
+    };
+
+    let filteredReturns = returnItems;
+
+    if (typeof search === "string" && search.trim()) {
+
+        const searchTerm = search.trim().toLowerCase();
+
+        filteredReturns = filteredReturns.filter((item) => {
+            return (
+                item.orderId.toLowerCase().includes(searchTerm) ||
+                item.user?.fullName?.toLowerCase().includes(searchTerm) ||
+                item.productName.toLowerCase().includes(searchTerm)
+            );
+        });
     }
 
+    if (statuses.includes(status)) {
+        filteredReturns = filteredReturns.filter((item) => {
+            return item.returnDetails.returnStatus === status;
+        });
+    }
+
+    if (typeof reason === "string" && reason !== "all") {
+        filteredReturns = filteredReturns.filter((item) => {
+            return item.returnDetails.reason === reason;
+        });
+    }
+
+    const now = new Date();
+
+    let startDate;
+
+    if (dateRange === "today") {
+        startDate = new Date(now);
+        startDate.setHours(0, 0, 0, 0);
+    }
+
+    if (dateRange === "7days") {
+        startDate = new Date(now);
+        startDate.setDate(startDate.getDate() - 6);
+        startDate.setHours(0, 0, 0, 0);
+    }
+
+    if (dateRange === "30days") {
+        startDate = new Date(now);
+        startDate.setDate(startDate.getDate() - 29);
+        startDate.setHours(0, 0, 0, 0);
+    }
+
+    if (startDate) {
+        filteredReturns = filteredReturns.filter((item) => {
+            const requestedAt = new Date(item.returnDetails.requestedAt);
+            return requestedAt >= startDate && requestedAt <= now;
+        });
+    }
+
+    const limit = 10;
+
+    page = Number(page);
+    if (!Number.isSafeInteger(page) || page < 1) {
+        page = 1;
+    }
+
+    const total = filteredReturns.length;
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    const currentPage = Math.min(page, totalPages);
+
+    const skip = (currentPage - 1) * limit;
+
+    const paginatedReturns = filteredReturns.slice(skip, skip + limit);
+
+    const from = total === 0 ? 0 : skip + 1;
+    const to = skip + paginatedReturns.length;
+
     return {
-        returnItems,
-        cardData
+        returnItems: paginatedReturns,
+        cardData,
+        pagination: {
+            currentPage,
+            totalPages,
+            total,
+            limit,
+            from,
+            to
+        }
     };
 }
 

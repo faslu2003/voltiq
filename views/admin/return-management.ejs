@@ -1,3 +1,92 @@
+<%
+  // ---------- Filter options (values must match what the backend filters on) ----------
+  // Status values are the exact returnStatus enum values from the Order schema.
+  const STATUS_OPTIONS = [
+    ['all', 'All Statuses'],
+    ['Requested', 'Pending Approval'],
+    ['Approved', 'Approved'],
+    ['Rejected', 'Rejected'],
+    ['Picked Up', 'Picked Up'],
+    ['Received', 'Received'],
+    ['Completed', 'Completed']
+  ];
+
+  // Reason values are the exact strings the user-side return form submits and
+  // userService.postReturnItem validates and stores in returnDetails.reason.
+  const REASON_OPTIONS = [
+    'Damaged or Defective',
+    'Received Incorrect Item',
+    'Performance Issues',
+    'Changed My Mind'
+  ];
+
+  const DATE_OPTIONS = [
+    ['all', 'All Time'],
+    ['today', 'Today'],
+    ['7days', 'Last 7 Days'],
+    ['30days', 'Last 30 Days']
+  ];
+
+  // How each stored status is shown in the table (label + badge colour class)
+  const STATUS_META = {
+    'Requested': { label: 'Pending Approval', cls: 'badge-pending' },
+    'Approved': { label: 'Approved', cls: 'badge-approved' },
+    'Rejected': { label: 'Rejected', cls: 'badge-rejected' },
+    'Picked Up': { label: 'Picked Up', cls: 'badge-transit' },
+    'Received': { label: 'Received', cls: 'badge-received' },
+    'Completed': { label: 'Completed', cls: 'badge-refunded' }
+  };
+
+  // ---------- Data passed in by the controller (with safe fallbacks) ----------
+  const items = (typeof returnItems !== 'undefined' && Array.isArray(returnItems)) ? returnItems : [];
+  const stats = (typeof cardData !== 'undefined' && cardData) ? cardData : {};
+  const totalReturns = Number(stats.totalReturns) || 0;
+  const pendingReturns = Number(stats.pendingReturns) || 0;
+  const pickedReturns = Number(stats.pickedReturns) || 0;
+  const completedReturns = Number(stats.completedReturns) || 0;
+
+  const errorMsg = (typeof error !== 'undefined' && error) ? error : null;
+
+  // Only accept filter values we know about, so a bad URL falls back to "all"
+  const searchVal = (typeof search === 'string') ? search.trim() : '';
+  const statusVal = (typeof status === 'string' && STATUS_OPTIONS.some(function (o) { return o[0] === status; })) ? status : 'all';
+  const reasonVal = (typeof reason === 'string' && REASON_OPTIONS.includes(reason)) ? reason : 'all';
+  const dateVal = (typeof dateRange === 'string' && DATE_OPTIONS.some(function (o) { return o[0] === dateRange; })) ? dateRange : 'all';
+  const hasFilters = Boolean(searchVal) || statusVal !== 'all' || reasonVal !== 'all' || dateVal !== 'all';
+
+  const pageInfo = (typeof pagination !== 'undefined' && pagination) ? pagination : {};
+  const currentPageNum = Number(pageInfo.currentPage) || 1;
+  const totalPagesCount = Math.max(Number(pageInfo.totalPages) || 1, 1);
+  const totalCount = Number(pageInfo.total) || 0;
+  const fromCount = Number(pageInfo.from) || 0;
+  const toCount = Number(pageInfo.to) || 0;
+
+  // Builds a pagination link that keeps every active filter
+  function returnPageUrl(pageNum) {
+    const params = new URLSearchParams();
+    if (searchVal) params.set('search', searchVal);
+    if (statusVal !== 'all') params.set('status', statusVal);
+    if (reasonVal !== 'all') params.set('reason', reasonVal);
+    if (dateVal !== 'all') params.set('dateRange', dateVal);
+    if (pageNum > 1) params.set('page', pageNum);
+    const qs = params.toString();
+    return '/admin/returns' + (qs ? '?' + qs : '');
+  }
+
+  function formatMoney(value) {
+    if (value === null || value === undefined || value === '') return '—';
+    const n = Number(value);
+    return Number.isFinite(n) ? '₹' + n.toLocaleString('en-IN') : '—';
+  }
+
+  function formatRequestedDate(value) {
+    if (!value) return '—';
+    const d = new Date(value);
+    return isNaN(d.getTime())
+      ? '—'
+      : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+-%>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -20,313 +109,331 @@
     <!-- ================= MAIN CONTENT ================= -->
     <div class="admin-main">
 
-      <!-- TOP HEADER BAR -->
-      <header class="top-header-bar">
-        <div class="header-search-wrapper">
-          <svg class="header-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="text" class="header-search-input" placeholder="Search return ID, order ID, or customer..."
-            aria-label="Search returns">
-        </div>
-
-        <div class="header-right-actions">
-          <button class="header-icon-btn" aria-label="Notifications">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-            <span class="header-badge-dot"></span>
-          </button>
-
-          <div class="user-avatar-pill">A</div>
-        </div>
-      </header>
-
       <!-- PAGE CONTENT WRAPPER -->
       <main class="page-content-wrapper">
 
-        <!-- TITLE BAR & ACTIONS -->
+        <!-- TITLE BAR -->
         <div class="returns-header-row">
           <div class="header-headings-group">
             <h1 class="page-title">Return Management</h1>
             <p class="page-subtitle">
               Review, approve, or reject customer return requests.
-              <span class="highlight-count">Total Requests: <%= returnItems.length %></span>
+              <span class="highlight-count">Total Requests: <%= totalReturns.toLocaleString('en-IN') %></span>
             </p>
           </div>
-
-          <a href="#" class="btn-export-returns">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            <span>Export Returns</span>
-          </a>
         </div>
 
-        <% if (error) { %>
+        <% if (errorMsg) { %>
           <div class="alert alert-error">
-            <%= error %>
+            <%= errorMsg %>
           </div>
-          <% } %>
+        <% } %>
 
-            <!-- 4 STAT METRIC CARDS -->
-            <div class="stat-cards-grid">
-              <!-- Card 1: Total Requests -->
-              <div class="stat-card">
-                <div class="stat-card-top">
-                  <div class="stat-icon-wrapper icon-box-purple">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
-                      stroke-linejoin="round">
-                      <polyline points="1 4 1 10 7 10"></polyline>
-                      <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
-                    </svg>
-                  </div>
-                </div>
-                <span class="stat-card-label">Total Return Requests</span>
-                <span class="stat-card-value">
-                  <%= returnItems.length %>
-                </span>
-              </div>
-
-              <!-- Card 2: Pending Approval -->
-              <div class="stat-card">
-                <div class="stat-card-top">
-                  <div class="stat-icon-wrapper icon-box-amber">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
-                      stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="10"></circle>
-                      <polyline points="12 6 12 12 16 14"></polyline>
-                    </svg>
-                  </div>
-                  <span class="stat-badge-pill">Action Required</span>
-                </div>
-                <span class="stat-card-label">Pending Approval</span>
-                <span class="stat-card-value">
-                  <%= cardData.pendingReturns %>
-                </span>
-              </div>
-
-              <!-- Card 3: In Progress / Picked Up -->
-              <div class="stat-card">
-                <div class="stat-card-top">
-                  <div class="stat-icon-wrapper icon-box-blue">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
-                      stroke-linejoin="round">
-                      <rect x="1" y="3" width="15" height="13"></rect>
-                      <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-                      <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                      <circle cx="18.5" cy="18.5" r="2.5"></circle>
-                    </svg>
-                  </div>
-                </div>
-                <span class="stat-card-label">Picked Up</span>
-                <span class="stat-card-value">
-                  <%= cardData.pickedReturns %>
-                </span>
-              </div>
-
-              <!-- Card 4: Refunded & Closed -->
-              <div class="stat-card">
-                <div class="stat-card-top">
-                  <div class="stat-icon-wrapper icon-box-green">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
-                      stroke-linejoin="round">
-                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                      <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                    </svg>
-                  </div>
-                </div>
-                <span class="stat-card-label">Refunded & Closed</span>
-                <span class="stat-card-value">
-                  <%= cardData.completedReturns %>
-                </span>
+        <!-- 4 STAT METRIC CARDS (always overall totals, independent of filters and pages) -->
+        <div class="stat-cards-grid">
+          <!-- Card 1: Total Requests -->
+          <div class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon-wrapper icon-box-purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="1 4 1 10 7 10"></polyline>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
               </div>
             </div>
+            <span class="stat-card-label">Total Return Requests</span>
+            <span class="stat-card-value"><%= totalReturns.toLocaleString('en-IN') %></span>
+          </div>
 
-            <!-- SEARCH & FILTERS ROW -->
-            <div class="filters-toolbar-row">
-              <div class="filters-left-group">
-                <div class="table-search-box">
-                  <svg class="table-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                  </svg>
-                  <input type="text" class="table-search-input" placeholder="Search Return ID, Order ID..."
-                    value="<%= typeof search !== 'undefined' ? search : '' %>">
-                </div>
-
-                <select class="filter-select" aria-label="Filter by return status">
-                  <option value="all" <%=typeof status !=='undefined' && status==='all' ? 'selected' : '' %>>All
-                    Statuses</option>
-                  <option value="Pending" <%=typeof status !=='undefined' && status==='Pending' ? 'selected' : '' %>
-                    >Pending Approval</option>
-                  <option value="Approved" <%=typeof status !=='undefined' && status==='Approved' ? 'selected' : '' %>
-                    >Approved</option>
-                  <option value="Transit" <%=typeof status !=='undefined' && status==='Transit' ? 'selected' : '' %>>In
-                    Transit</option>
-                  <option value="Rejected" <%=typeof status !=='undefined' && status==='Rejected' ? 'selected' : '' %>
-                    >Rejected</option>
-                  <option value="Refunded" <%=typeof status !=='undefined' && status==='Refunded' ? 'selected' : '' %>
-                    >Refunded</option>
-                </select>
-
-                <select class="filter-select" aria-label="Filter by return reason">
-                  <option value="all">All Reasons</option>
-                  <option value="defective">Defective product</option>
-                  <option value="wrong">Wrong item received</option>
-                  <option value="performance">Performance issue</option>
-                  <option value="mind">Customer changed mind</option>
-                </select>
+          <!-- Card 2: Pending Approval -->
+          <div class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon-wrapper icon-box-amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
               </div>
+              <span class="stat-badge-pill">Action Required</span>
+            </div>
+            <span class="stat-card-label">Pending Approval</span>
+            <span class="stat-card-value"><%= pendingReturns.toLocaleString('en-IN') %></span>
+          </div>
 
-              <div class="filters-right-group">
-                <button class="date-range-badge-btn" type="button">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                    <line x1="3" y1="10" x2="21" y2="10"></line>
-                  </svg>
-                  <span>Date Range: Dec 01 - Dec 25</span>
-                </button>
+          <!-- Card 3: Picked Up -->
+          <div class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon-wrapper icon-box-blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="1" y="3" width="15" height="13"></rect>
+                  <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                  <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                  <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                </svg>
               </div>
             </div>
+            <span class="stat-card-label">Picked Up</span>
+            <span class="stat-card-value"><%= pickedReturns.toLocaleString('en-IN') %></span>
+          </div>
 
-            <!-- RETURNS DATA TABLE -->
-            <div class="returns-table-card">
-              <div class="table-responsive-container">
-                <table class="returns-data-table">
-                  <thead>
+          <!-- Card 4: Refunded & Closed -->
+          <div class="stat-card">
+            <div class="stat-card-top">
+              <div class="stat-icon-wrapper icon-box-green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+            </div>
+            <span class="stat-card-label">Refunded & Closed</span>
+            <span class="stat-card-value"><%= completedReturns.toLocaleString('en-IN') %></span>
+          </div>
+        </div>
+
+        <!-- SEARCH & FILTERS ROW -->
+        <div class="filters-toolbar-row">
+          <div class="filters-left-group">
+            <form class="table-search-box" role="search" onsubmit="event.preventDefault(); applyReturnFilters();">
+              <svg class="table-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="returnSearchInput" class="table-search-input"
+                placeholder="Search by order ID, customer or product..." value="<%= searchVal %>"
+                aria-label="Search returns" autocomplete="off">
+              <% if (searchVal) { %>
+                <button type="button" class="search-clear-btn" onclick="clearReturnSearch()" aria-label="Clear search">&times;</button>
+              <% } %>
+            </form>
+
+            <select id="returnStatusFilter" class="filter-select" onchange="applyReturnFilters()" aria-label="Filter by return status">
+              <% STATUS_OPTIONS.forEach(function (opt) { %>
+                <option value="<%= opt[0] %>" <%= statusVal === opt[0] ? 'selected' : '' %>><%= opt[1] %></option>
+              <% }); %>
+            </select>
+
+            <select id="returnReasonFilter" class="filter-select" onchange="applyReturnFilters()" aria-label="Filter by return reason">
+              <option value="all" <%= reasonVal === 'all' ? 'selected' : '' %>>All Reasons</option>
+              <% REASON_OPTIONS.forEach(function (opt) { %>
+                <option value="<%= opt %>" <%= reasonVal === opt ? 'selected' : '' %>><%= opt %></option>
+              <% }); %>
+            </select>
+
+            <% if (hasFilters) { %>
+              <a href="/admin/returns" class="btn-reset-filters">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                </svg>
+                <span>Reset</span>
+              </a>
+            <% } %>
+          </div>
+
+          <div class="filters-right-group">
+            <select id="returnDateFilter" class="filter-select" onchange="applyReturnFilters()" aria-label="Filter by requested date">
+              <% DATE_OPTIONS.forEach(function (opt) { %>
+                <option value="<%= opt[0] %>" <%= dateVal === opt[0] ? 'selected' : '' %>><%= opt[1] %></option>
+              <% }); %>
+            </select>
+          </div>
+        </div>
+
+        <!-- RETURNS DATA TABLE -->
+        <div class="returns-table-card">
+          <div class="table-responsive-container">
+            <table class="returns-data-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Product Returned</th>
+                  <th>Reason</th>
+                  <th>Refund Amount</th>
+                  <th>Requested Date</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (items.length === 0) { %>
+                  <tr>
+                    <td colspan="8">
+                      <div class="empty-table-state">
+                        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                          stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="1 4 1 10 7 10"></polyline>
+                          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                        </svg>
+                        <div class="empty-state-title">No return requests found</div>
+                        <div class="empty-state-sub">
+                          <%= hasFilters
+                            ? 'No return requests match your search or filters. Try different keywords or reset the filters.'
+                            : 'There are no return requests yet. New requests from customers will appear here.' %>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                <% } else { %>
+                  <% items.forEach(function (item) {
+                    const details = item.returnDetails || {};
+                    const customer = item.user || null;
+                    const customerName = (customer && customer.fullName) ? customer.fullName : 'Unknown customer';
+                    const customerRef = (customer && customer._id) ? String(customer._id).slice(-6) : '';
+                    const meta = STATUS_META[details.returnStatus] || { label: details.returnStatus || '—', cls: '' };
+                    const variantLabel = [item.color, item.storage].filter(Boolean).join(', ');
+                  %>
                     <tr>
-                      <th>Order ID</th>
-                      <th>Customer</th>
-                      <th>Product Returned</th>
-                      <th>Reason</th>
-                      <th>Refund Amount</th>
-                      <th>Requested Date</th>
-                      <th>Status</th>
-                      <th style="text-align: right;">Action</th>
+                      <td>
+                        <div class="return-id-cell">
+                          <a href="/admin/orders/details/<%= encodeURIComponent(item.orderId) %>" class="related-order-link">#<%= item.orderId %></a>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="customer-cell-block">
+                          <span class="customer-full-name"><%= customerName %></span>
+                          <% if (customerRef) { %>
+                            <span class="customer-member-id">ID: <%= customerRef %></span>
+                          <% } %>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="product-item-cell">
+                          <div class="product-cell-thumb">
+                            <img src="<%= item.imgUrl %>" alt="<%= item.productName %>">
+                          </div>
+                          <div class="product-cell-meta">
+                            <span class="product-name-txt"><%= item.productName %></span>
+                            <% if (variantLabel) { %>
+                              <span class="product-specs-txt"><%= variantLabel %></span>
+                            <% } %>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="reason-cell-block">
+                          <span class="reason-tag"><%= details.reason || '—' %></span>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="refund-amount-cell">
+                          <span class="refund-val-bold"><%= formatMoney(details.refundAmount) %></span>
+                          <% if (details.refundMethod) { %>
+                            <span class="refund-method-sub"><%= details.refundMethod %></span>
+                          <% } %>
+                        </div>
+                      </td>
+                      <td class="return-date-cell"><%= formatRequestedDate(details.requestedAt) %></td>
+                      <td>
+                        <span class="return-status-badge <%= meta.cls %>">
+                          <span class="status-dot-indicator"></span>
+                          <span><%= meta.label %></span>
+                        </span>
+                      </td>
+                      <td class="action-cell">
+                        <a href="/admin/returns/<%= item._id %>" class="btn-review-return">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                          </svg>
+                          <span>Review</span>
+                        </a>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    <% returnItems.forEach(function(item) { %>
-                      <tr>
-                        <td>
-                          <div class="return-id-cell">
-                            <!-- <span class="return-id-code">#<%= item.returnId %></span> -->
-                            <a href="/admin/orders/details/<%= item.orderId %>" class="related-order-link">#<%=
-                                item.orderId %></a>
-                          </div>
-                        </td>
-                        <td>
-                          <div class="customer-cell-block">
-                            <span class="customer-full-name">
-                              <%= item.user.fullName %>
-                            </span>
-                            <span class="customer-member-id">ID: <%= item.user._id.toString().slice(-6) %></span>
-                          </div>
-                        </td>
-                        <td>
-                          <div class="product-item-cell">
-                            <div class="product-cell-thumb">
-                              <img src="<%= item.imgUrl %>" alt="<%= item.productName %>">
-                            </div>
-                            <div class="product-cell-meta">
-                              <span class="product-name-txt">
-                                <%= item.productName %>
-                              </span>
-                              <span class="product-specs-txt">
-                                <%= `${item.color}, ${item.storage}` %>
-                              </span>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <div class="reason-cell-block">
-                            <span class="reason-tag">
-                              <%= item.returnDetails.reason %>
-                            </span>
-                            <!-- <span class="reason-snippet" title="<%= item.reasonText %>"><%= item.reasonText %></span> -->
-                          </div>
-                        </td>
-                        <td>
-                          <div class="refund-amount-cell">
-                            <span class="refund-val-bold">₹<%= (item.returnDetails.refundAmount).toLocaleString('en-IN')
-                                %></span>
-                            <span class="refund-method-sub">
-                              <%= item.returnDetails.refundMethod %>
-                            </span>
-                          </div>
-                        </td>
-                        <td class="return-date-cell">
-                          <%= new Date(item.returnDetails.requestedAt).toLocaleDateString('en-US', { month: 'short' ,
-                            day: 'numeric' , year: 'numeric' }) %>
-                        </td>
-                        <td>
-                          <span
-                            class="return-status-badge badge-<%= (item.returnDetails.returnStatus).toLowerCase() %>">
-                            <span class="status-dot-indicator"></span>
-                            <span>
-                              <%= item.returnDetails.returnStatus %>
-                            </span>
-                          </span>
-                        </td>
-                        <td class="action-cell">
-                          <a href="/admin/returns/<%= item._id %>" class="btn-review-return">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                              stroke-linecap="round" stroke-linejoin="round">
-                              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                              <circle cx="12" cy="12" r="3"></circle>
-                            </svg>
-                            <span>Review</span>
-                          </a>
-                        </td>
-                      </tr>
-                      <% }); %>
-                  </tbody>
-                </table>
-              </div>
+                  <% }); %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
 
-              <!-- TABLE FOOTER & PAGINATION -->
-              <div class="table-pagination-footer">
-                <span class="pagination-info-text">
-                  Showing <%= typeof pagination !=='undefined' ? `${pagination.from}-${pagination.to} of
-                    ${pagination.total.toLocaleString()}` : '1-5 of 5' %> return requests
-                </span>
+          <!-- TABLE FOOTER & PAGINATION -->
+          <div class="table-pagination-footer">
+            <span class="pagination-info-text">
+              <% if (totalCount > 0) { %>
+                Showing <%= fromCount %>-<%= toCount %> of <%= totalCount.toLocaleString('en-IN') %> return requests
+              <% } else { %>
+                Showing 0 of 0 return requests
+              <% } %>
+            </span>
 
-                <div class="pagination-controls-row">
-                  <button class="pagination-btn disabled" disabled aria-label="Previous page">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="2.5">
-                      <polyline points="15 18 9 12 15 6"></polyline>
-                    </svg>
-                  </button>
+            <div class="pagination-controls-row">
+              <% if (currentPageNum > 1) { %>
+                <a href="<%= returnPageUrl(currentPageNum - 1) %>" class="pagination-btn" aria-label="Previous page">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                </a>
+              <% } else { %>
+                <button type="button" class="pagination-btn disabled" disabled aria-label="Previous page">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                </button>
+              <% } %>
 
-                  <button class="pagination-btn active">1</button>
+              <%
+                let startP = Math.max(1, currentPageNum - 2);
+                let endP = Math.min(totalPagesCount, currentPageNum + 2);
+                if (currentPageNum <= 3) endP = Math.min(totalPagesCount, 5);
+                if (currentPageNum >= totalPagesCount - 2) startP = Math.max(1, totalPagesCount - 4);
+              %>
 
-                  <button class="pagination-btn" aria-label="Next page">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="2.5">
-                      <polyline points="9 18 15 12 9 6"></polyline>
-                    </svg>
-                  </button>
-                </div>
-              </div>
+              <% for (let p = startP; p <= endP; p++) { %>
+                <a href="<%= returnPageUrl(p) %>" class="pagination-btn <%= p === currentPageNum ? 'active' : '' %>"><%= p %></a>
+              <% } %>
+
+              <% if (currentPageNum < totalPagesCount) { %>
+                <a href="<%= returnPageUrl(currentPageNum + 1) %>" class="pagination-btn" aria-label="Next page">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </a>
+              <% } else { %>
+                <button type="button" class="pagination-btn disabled" disabled aria-label="Next page">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+              <% } %>
             </div>
+          </div>
+        </div>
 
       </main>
 
     </div>
 
   </div>
+
+  <script>
+    // Reads every filter control, builds the query string and reloads /admin/returns.
+    // "page" is never included, so any change to search or filters starts again at page 1.
+    function applyReturnFilters() {
+      const params = new URLSearchParams();
+
+      // Order IDs are shown as "#VTQ-...", so a pasted leading "#" is dropped before searching
+      const search = document.getElementById('returnSearchInput').value.trim().replace(/^#/, '').trim();
+      const status = document.getElementById('returnStatusFilter').value;
+      const reason = document.getElementById('returnReasonFilter').value;
+      const dateRange = document.getElementById('returnDateFilter').value;
+
+      if (search) params.set('search', search);
+      if (status !== 'all') params.set('status', status);
+      if (reason !== 'all') params.set('reason', reason);
+      if (dateRange !== 'all') params.set('dateRange', dateRange);
+
+      const qs = params.toString();
+      window.location.href = '/admin/returns' + (qs ? '?' + qs : '');
+    }
+
+    function clearReturnSearch() {
+      document.getElementById('returnSearchInput').value = '';
+      applyReturnFilters();
+    }
+  </script>
 
 </body>
 

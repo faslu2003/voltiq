@@ -723,11 +723,11 @@ exports.getProductDetails = async (productId, variantId) => {
         "variants.isActive": true
     });
 
-    const isProductAvailable = 
-    product.isActive &&
-    isCategoryActive &&
-    isBrandActive &&
-    activeVariants.length > 0;
+    const isProductAvailable =
+        product.isActive &&
+        isCategoryActive &&
+        isBrandActive &&
+        activeVariants.length > 0;
 
     return {
         success: true,
@@ -1543,7 +1543,7 @@ exports.getOrderItem = async (orderItemId, userId) => {
 }
 
 
-exports.postReturnItem = async (orderId, userId, orderItemId, reason, additionalDetails, refundMethod) => {
+exports.postReturnItem = async (orderId, userId, orderItemId, reason, additionalDetails) => {
 
     const order = await Order.findOne({ _id: orderId, userId });
 
@@ -1572,6 +1572,13 @@ exports.postReturnItem = async (orderId, userId, orderItemId, reason, additional
         }
     }
 
+    if (orderItem.cancellationDetails?.cancelStatus === "Cancelled") {
+        return {
+            success: false,
+            message: "Cancelled items cannot be returned."
+        };
+    }
+
     if (orderItem.returnDetails.returnStatus !== "Not Requested") {
         return {
             success: false,
@@ -1595,20 +1602,6 @@ exports.postReturnItem = async (orderId, userId, orderItemId, reason, additional
         }
     }
 
-    if (refundMethod !== "original" && refundMethod !== "wallet") {
-        return {
-            success: false,
-            message: "The selected refund method is invalid."
-        }
-    }
-
-    if (order.payment.paymentMethod === "COD" && refundMethod === "original") {
-        return {
-            success: false,
-            message: "Original payment method is not available for COD orders."
-        }
-    }
-
     const itemPrice = orderItem.orderedPrice * orderItem.quantity;
     const refundAmount = Number((itemPrice - orderItem.discountAllocated).toFixed(2));
 
@@ -1618,8 +1611,7 @@ exports.postReturnItem = async (orderId, userId, orderItemId, reason, additional
         additionalDetails,
         requestedAt: new Date(),
         refundAmount,
-        refundStatus: "Pending",
-        refundMethod: refundMethod === "original" ? "Original Payment Method" : "VOLTIQ Wallet"
+        refundStatus: "Pending"
     }
 
     await order.save();
@@ -1846,9 +1838,9 @@ const redeemCoupon = async (couponId, userId, order_id, session, checkAvailabili
     const coupon = await Coupon.findOneAndUpdate(
         filter,
         { $inc: { usedCount: 1 } },
-        { 
+        {
             new: true,
-            session 
+            session
         }
     );
 

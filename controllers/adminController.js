@@ -441,15 +441,18 @@ exports.updateOrderStatus = async (req, res) => {
 exports.getReturns = async (req, res) => {
 
     try {
-        const result = await adminService.getReturnOrders();
+        const { search, status, reason, dateRange, page } = req.query;
 
-        const returnItems = result.returnItems;
-        const cardData = result.cardData;
+        const result = await adminService.getReturnOrders(search, status, reason, dateRange, page);
+
+        const { returnItems, cardData, pagination } = result;
 
         const error = req.session.error || null;
         req.session.error = null;
 
-        return res.render('admin/return-management', { returnItems, cardData, error });
+        return res.render('admin/return-management',
+            { returnItems, cardData, pagination, search, status, reason, dateRange, error }
+        );
     }
     catch (err) {
         console.log(err);
@@ -505,7 +508,6 @@ exports.updateReturnStatus = async (req, res) => {
 }
 
 
-
 exports.updateRefundStatus = async (req, res) => {
 
     try {
@@ -524,7 +526,6 @@ exports.updateRefundStatus = async (req, res) => {
         });
     }
 }
-
 
 
 exports.getOffers = async (req, res) => {
@@ -1163,7 +1164,7 @@ exports.toggleBrandStatus = async (req, res) => {
 
     try {
         const { brandId, isActive } = req.body;
-        
+
         const result = await adminService.toggleBrandStatus(brandId, isActive);
 
         if (!result.success) {
