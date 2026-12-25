@@ -1,608 +1,581 @@
-<% const currentOrderStatus=(typeof order !=='undefined' && order && order.orderStatus) ? order.orderStatus
-  : 'Confirmed' ; const statusDefinitions={ 'Confirmed' : { label: 'Confirmed' , cssClass: 'status-badge-confirmed' ,
-  next: [ { status: 'Processing' , label: 'Processing' ,
-  desc: 'Items are being picked, packaged, and prepared for dispatch.' , badgeClass: 'status-badge-processing' }, {
-  status: 'Cancelled' , label: 'Cancelled' , desc: 'Cancel the order before warehouse processing begins.' ,
-  badgeClass: 'status-badge-cancelled' } ] }, 'Processing' : { label: 'Processing' , cssClass: 'status-badge-processing'
-  , next: [ { status: 'Shipped' , label: 'Shipped' ,
-  desc: 'Package has been dispatched and handed over to delivery partner.' , badgeClass: 'status-badge-shipped' }, {
-  status: 'Cancelled' , label: 'Cancelled' , desc: 'Cancel the order before it leaves the warehouse facility.' ,
-  badgeClass: 'status-badge-cancelled' } ] }, 'Shipped' : { label: 'Shipped' , cssClass: 'status-badge-shipped' , next:
-  [ { status: 'Out for Delivery' , label: 'Out for Delivery' ,
-  desc: 'Package has reached destination hub and is out with courier agent.' ,
-  badgeClass: 'status-badge-out-for-delivery' }, { status: 'Delivered' , label: 'Delivered' ,
-  desc: 'Package has been successfully handed over to customer.' , badgeClass: 'status-badge-delivered' } ]
-  }, 'Out for Delivery' : { label: 'Out for Delivery' , cssClass: 'status-badge-out-for-delivery' , next: [ {
-  status: 'Delivered' , label: 'Delivered' , desc: 'Package has been successfully handed over to customer.' ,
-  badgeClass: 'status-badge-delivered' } ] }, 'Delivered' : { label: 'Delivered' , cssClass: 'status-badge-delivered' ,
-  next: [] }, 'Cancelled' : { label: 'Cancelled' , cssClass: 'status-badge-cancelled' , next: [] } }; const
-  currentStatusMeta=statusDefinitions[currentOrderStatus] || { label: currentOrderStatus,
-  cssClass: 'status-badge-confirmed' , next: [] }; const allowedNextStatuses=currentStatusMeta.next || []; %>
-  <!DOCTYPE html>
-  <html lang="en">
+<%
+  // ---------- Formatting helpers ----------
+  const amount = function (value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+  };
 
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>
-      <%= typeof title !=='undefined' ? title : `Order #${(typeof order !=='undefined' && order && order.orderId) ?
-        order.orderId : 'VQ-90214' } · Voltiq Admin` %>
-    </title>
-    <link rel="stylesheet" href="/css/admin/order-details.css">
-    <link rel="stylesheet" href="/css/admin/sidebar.css">
-  </head>
+  // Indian currency formatting used everywhere on this page
+  const inr = function (value) {
+    if (value === null || value === undefined || value === '') return '—';
+    const n = Number(value);
+    return Number.isFinite(n) ? '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '—';
+  };
 
-  <body>
+  // ---------- Order-level status ----------
+  // Only forward transitions are listed. Cancellation is handled per item, not per order.
+  const currentOrderStatus = order.orderStatus || 'Confirmed';
 
-    <div class="admin-layout">
+  const statusDefinitions = {
+    'Confirmed': {
+      label: 'Confirmed', cssClass: 'status-badge-confirmed',
+      next: [
+        { status: 'Processing', label: 'Processing', desc: 'Items are being picked, packaged, and prepared for dispatch.', badgeClass: 'status-badge-processing' }
+      ]
+    },
+    'Processing': {
+      label: 'Processing', cssClass: 'status-badge-processing',
+      next: [
+        { status: 'Shipped', label: 'Shipped', desc: 'Package has been dispatched and handed over to delivery partner.', badgeClass: 'status-badge-shipped' }
+      ]
+    },
+    'Shipped': {
+      label: 'Shipped', cssClass: 'status-badge-shipped',
+      next: [
+        { status: 'Out for Delivery', label: 'Out for Delivery', desc: 'Package has reached destination hub and is out with courier agent.', badgeClass: 'status-badge-out-for-delivery' },
+        { status: 'Delivered', label: 'Delivered', desc: 'Package has been successfully handed over to customer.', badgeClass: 'status-badge-delivered' }
+      ]
+    },
+    'Out for Delivery': {
+      label: 'Out for Delivery', cssClass: 'status-badge-out-for-delivery',
+      next: [
+        { status: 'Delivered', label: 'Delivered', desc: 'Package has been successfully handed over to customer.', badgeClass: 'status-badge-delivered' }
+      ]
+    },
+    'Delivered': { label: 'Delivered', cssClass: 'status-badge-delivered', next: [] }
+  };
 
-      <%- include('partials/sidebar', { activeSection: 'orders' }) %>
+  const currentStatusMeta = statusDefinitions[currentOrderStatus] || { label: currentOrderStatus, cssClass: 'status-badge-confirmed', next: [] };
+  const allowedNextStatuses = currentStatusMeta.next || [];
 
-      <!-- ================= MAIN CONTENT ================= -->
-      <div class="admin-main">
+  // ---------- Backend-calculated order summary ----------
+  const summary = (typeof orderSummary !== 'undefined' && orderSummary) ? orderSummary : null;
 
-        <!-- TOP HEADER BAR WITH TABS -->
-        <header class="top-header-bar">
+  // A fully cancelled order keeps its stored status; "Cancelled" is only a derived display badge
+  const isFullyCancelled = Boolean(summary && summary.allItemsCancelled === true);
+  const displayStatusLabel = isFullyCancelled ? 'Cancelled' : currentOrderStatus;
+  const displayStatusClass = isFullyCancelled ? 'status-badge-cancelled' : currentStatusMeta.cssClass;
+  const canUpdateStatus = !isFullyCancelled &&
+    allowedNextStatuses.length > 0 &&
+    (order.payment?.paymentMethod === "COD" ||
+     order.payment?.paymentStatus === "Paid");
 
-          <div class="header-controls-right">
-            <div class="header-search-box">
-              <svg class="header-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <input type="text" class="header-search-input" placeholder="Search orders..." aria-label="Search orders">
-            </div>
+  const cancelledAmount = summary ? amount(summary.cancelledAmount) : 0;
+  const returnRefundAmount = summary ? amount(summary.returnRefundAmount) : 0;
+  const totalRefundAmount = summary ? amount(summary.totalRefundAmount) : 0;
 
-            <button class="header-bell-btn" aria-label="Notifications">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-              </svg>
-            </button>
+  const hasCancellation = cancelledAmount > 0;
+  const hasReturnRefund = returnRefundAmount > 0;
+  const hasAdjustments = hasCancellation || hasReturnRefund || totalRefundAmount > 0;
 
-          </div>
-        </header>
+  // ---------- Item-level badges ----------
+  const RETURN_BADGES = {
+    'Requested': { label: 'Return Requested', cls: 'status-badge-shipped' },
+    'Approved': { label: 'Return Approved', cls: 'status-badge-out-for-delivery' },
+    'Rejected': { label: 'Return Rejected', cls: 'status-badge-cancelled' },
+    'Picked Up': { label: 'Return Picked Up', cls: 'status-badge-confirmed' },
+    'Received': { label: 'Return Received', cls: 'status-badge-processing' },
+    'Completed': { label: 'Return Completed', cls: 'status-badge-delivered' }
+  };
 
-        <!-- PAGE CONTENT WRAPPER -->
-        <main class="page-content-wrapper">
+  // Refunds only ever go to the VOLTIQ Wallet (there is no refundMethod field in the schema)
+  const buildRefundNote = function (refundAmount, refundStatus) {
+    const value = amount(refundAmount);
+    if (!(value > 0)) return null;
+    if (refundStatus === 'Completed') {
+      return { cls: 'is-completed', text: inr(value) + ' refunded to VOLTIQ Wallet' };
+    }
+    return { cls: 'is-pending', text: 'Refund of ' + inr(value) + ' pending to VOLTIQ Wallet' };
+  };
 
-          <!-- ORDER TITLE & ACTIONS ROW -->
-          <div class="order-meta-summary-bar">
-            <div class="order-title-group">
-              <div class="order-title-row">
-                <h1 class="order-code-heading">Order #<%= (typeof order !=='undefined' && order && order.orderId) ?
-                    order.orderId : 'VQ-90214' %>
-                </h1>
-                <span class="order-status-badge <%= currentStatusMeta.cssClass %>">
-                  <span class="status-bullet-dot"></span>
-                  <span>
-                    <%= currentOrderStatus %>
-                  </span>
-                </span>
+  const shipping = order.shippingAddress || {};
+  const payment = order.payment || {};
+  const customerName = shipping.fullName || 'Customer';
+  const customerInitials = customerName.split(' ').filter(Boolean).map(function (part) { return part[0]; }).join('').toUpperCase().slice(0, 2);
+  const itemCount = Array.isArray(order.orderItems) ? order.orderItems.length : 0;
+-%>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>
+    <%= typeof title !== 'undefined' ? title : `Order #${order.orderId} · Voltiq Admin` %>
+  </title>
+  <link rel="stylesheet" href="/css/admin/order-details.css">
+  <link rel="stylesheet" href="/css/admin/sidebar.css">
+</head>
+
+<body>
+
+  <div class="admin-layout">
+
+    <%- include('partials/sidebar', { activeSection: 'orders' }) %>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="admin-main">
+
+      <!-- PAGE CONTENT WRAPPER -->
+      <main class="page-content-wrapper">
+
+        <!-- ORDER TITLE & ACTIONS ROW -->
+        <div class="order-meta-summary-bar">
+          <div class="order-title-group">
+            <div class="order-title-row">
+              <h1 class="order-code-heading">Order #<%= order.orderId %></h1>
+              <span class="order-status-badge <%= displayStatusClass %>">
+                <span class="status-bullet-dot"></span>
+                <span><%= displayStatusLabel %></span>
+              </span>
+              <% if (canUpdateStatus) { %>
                 <button class="btn-update-status" type="button" onclick="openUpdateStatusModal()">Update Status</button>
-              </div>
-              <p class="order-placed-timestamp">
-                Placed on <%= new Date(order.createdAt).toLocaleDateString('en-US', { month: 'short' , day: 'numeric' ,
-                  year: 'numeric' , hour: 'numeric' , minute: 'numeric' , hour12: true }) %>
-              </p>
+              <% } %>
             </div>
+            <p class="order-placed-timestamp">
+              Placed on <%= new Date(order.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: 'numeric', hour12: true }) %>
+            </p>
+          </div>
 
+          <% if (order.invoice) { %>
             <div class="order-action-buttons">
-
-              <% if (order.invoice) { %>
-
-                <a href="/admin/orders/<%= order.orderId %>/invoice" class="btn-order-action">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
-                  stroke-linejoin="round">
+              <a href="/admin/orders/<%= order.orderId %>/invoice" class="btn-order-action">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                   <polyline points="7 10 12 15 17 10"></polyline>
                   <line x1="12" y1="15" x2="12" y2="3"></line>
                 </svg>
                 <span>Download Invoice</span>
               </a>
-
-              <% } %>
-
-              <a href="#" class="btn-order-action">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                  <rect x="6" y="14" width="12" height="8"></rect>
-                </svg>
-                <span>Print Label</span>
-              </a>
             </div>
-          </div>
+          <% } %>
+        </div>
 
-          <!-- TWO COLUMN DETAILS GRID -->
-          <div class="order-details-grid">
+        <!-- TWO COLUMN DETAILS GRID -->
+        <div class="order-details-grid">
 
-            <!-- LEFT COLUMN: ORDER ITEMS & TIMELINE -->
-            <div class="left-details-column">
+          <!-- LEFT COLUMN: ORDER ITEMS & SUMMARY -->
+          <div class="left-details-column">
 
-              <!-- 1. ORDER ITEMS CARD -->
-              <div class="details-section-card">
-                <div class="section-card-header">
-                  <div class="card-header-left">
-                    <svg class="header-icon-purple" viewBox="0 0 24 24" fill="none" stroke-linecap="round"
-                      stroke-linejoin="round">
-                      <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                      <line x1="3" y1="6" x2="21" y2="6"></line>
-                      <path d="M16 10a4 4 0 0 1-8 0"></path>
-                    </svg>
-                    <h2 class="card-heading-text">Order Items</h2>
+            <!-- 1. ORDER ITEMS CARD -->
+            <div class="details-section-card">
+              <div class="section-card-header">
+                <div class="card-header-left">
+                  <svg class="header-icon-purple" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <path d="M16 10a4 4 0 0 1-8 0"></path>
+                  </svg>
+                  <h2 class="card-heading-text">Order Items</h2>
+                </div>
+                <span class="items-count-badge"><%= `${itemCount} ${itemCount === 1 ? 'Item' : 'Items'}` %></span>
+              </div>
+
+              <div class="order-items-stack">
+                <% (order.orderItems || []).forEach(function (item) {
+                  const cancel = item.cancellationDetails || {};
+                  const ret = item.returnDetails || {};
+
+                  const isCancelled = cancel.cancelStatus === 'Cancelled';
+                  const returnStatus = (!isCancelled && ret.returnStatus && ret.returnStatus !== 'Not Requested') ? ret.returnStatus : null;
+                  const returnBadge = returnStatus ? (RETURN_BADGES[returnStatus] || { label: 'Return ' + returnStatus, cls: 'status-badge-confirmed' }) : null;
+
+                  let reasonText = '';
+                  let detailsText = '';
+                  let refundNote = null;
+
+                  if (isCancelled) {
+                    reasonText = cancel.reason || '';
+                    // COD cancellations have nothing to refund, so no refund details are shown
+                    if (cancel.refundStatus !== 'Not Applicable') {
+                      refundNote = buildRefundNote(cancel.refundAmount, cancel.refundStatus);
+                    }
+                  }
+                  else if (returnStatus) {
+                    reasonText = ret.reason || '';
+                    detailsText = ret.additionalDetails || '';
+                    if (returnStatus !== 'Rejected') {
+                      refundNote = buildRefundNote(ret.refundAmount, ret.refundStatus);
+                    }
+                  }
+                %>
+                  <div class="order-item-entry">
+                    <div class="item-visual-and-info">
+                      <div class="item-thumb-wrapper">
+                        <img src="<%= item.imgUrl %>" alt="<%= item.productName %>" class="item-thumb-img">
+                      </div>
+                      <div class="item-text-column">
+                        <h3 class="item-product-name"><%= item.productName %></h3>
+                        <span class="item-variant-label">
+                          <%= `${item.color || ''}${item.storage ? ', ' + item.storage : ''}` %>
+                        </span>
+
+                        <% if (isCancelled || returnStatus) { %>
+                          <div class="item-status-block">
+                            <span class="order-status-badge item-status-badge <%= isCancelled ? 'status-badge-cancelled' : returnBadge.cls %>">
+                              <span class="status-bullet-dot"></span>
+                              <span><%= isCancelled ? 'Cancelled' : returnBadge.label %></span>
+                            </span>
+                            <% if (reasonText) { %>
+                              <span class="item-detail-note"><span class="item-note-key">Reason:</span> <%= reasonText %></span>
+                            <% } %>
+                            <% if (detailsText) { %>
+                              <span class="item-detail-note"><span class="item-note-key">Details:</span> <%= detailsText %></span>
+                            <% } %>
+                            <% if (refundNote) { %>
+                              <span class="item-refund-note <%= refundNote.cls %>"><%= refundNote.text %></span>
+                            <% } %>
+                          </div>
+                        <% } %>
+                      </div>
+                    </div>
+
+                    <div class="item-price-box">
+                      <span class="item-qty-tag">Qty: <%= item.quantity %></span>
+                      <span class="item-price-amount <%= isCancelled ? 'is-cancelled' : '' %>"><%= inr(amount(item.orderedPrice) * amount(item.quantity)) %></span>
+                    </div>
                   </div>
-                  <span class="items-count-badge">
-                    <%= `${order.orderItems.length} Items` %>
+                <% }); %>
+              </div>
+            </div>
+
+            <!-- 2. ORDER SUMMARY (LAVENDER CARD) -->
+            <div class="lavender-summary-card">
+              <span class="widget-title-label">ORDER SUMMARY</span>
+
+              <div class="summary-rows-stack">
+                <div class="summary-data-line">
+                  <span class="summary-label">Subtotal</span>
+                  <span class="summary-figure"><%= inr(order.subtotal) %></span>
+                </div>
+
+                <div class="summary-data-line">
+                  <span class="summary-label">Shipping</span>
+                  <span class="summary-figure">
+                    <%= amount(order.shippingCharge) > 0 ? inr(order.shippingCharge) : 'FREE' %>
                   </span>
                 </div>
 
-                <div class="order-items-stack">
-                  <% order.orderItems.forEach(function(item) { %>
-                    <div class="order-item-entry">
-                      <div class="item-visual-and-info">
-                        <div class="item-thumb-wrapper">
-                          <img src="<%= item.imgUrl %>" alt="<%= item.productName %>" class="item-thumb-img">
-                        </div>
-                        <div class="item-text-column">
-                          <h3 class="item-product-name">
-                            <%= item.productName %>
-                          </h3>
-                          <span class="item-variant-label">
-                            <%= `${item.color || '' }${item.storage ? ', ' + item.storage : '' }` %>
-                          </span>
-                        </div>
-                      </div>
+                <% if (payment.paymentMethod === 'COD') { %>
+                  <div class="summary-data-line">
+                    <span class="summary-label">COD</span>
+                    <span class="summary-figure"><%= inr(amount(order.codCharge)) %></span>
+                  </div>
+                <% } %>
 
-                      <div class="item-price-box">
-                        <span class="item-qty-tag">Qty: <%= item.quantity %></span>
-                        <span class="item-price-amount">₹<%= (item.orderedPrice * item.quantity).toLocaleString('en-IN')
-                            %></span>
-                      </div>
-                    </div>
-                    <% }); %>
-                </div>
+                <% if (amount(order.discountAmount) > 0) { %>
+                  <div class="summary-data-line">
+                    <span class="summary-label">Discount</span>
+                    <span class="summary-figure is-positive">-<%= inr(order.discountAmount) %></span>
+                  </div>
+                <% } %>
               </div>
 
-              <div class="lavender-summary-card">
-                <span class="widget-title-label">ORDER SUMMARY</span>
+              <hr class="summary-card-divider">
+
+              <% if (!hasAdjustments) { %>
+
+                <!-- No cancellations or refunds: a single total, as before -->
+                <div class="summary-grand-total">
+                  <span class="total-title-text">Total</span>
+                  <span class="total-figure-text"><%= inr(order.totalPrice) %></span>
+                </div>
+
+              <% } else { %>
 
                 <div class="summary-rows-stack">
                   <div class="summary-data-line">
-                    <span class="summary-label">Subtotal</span>
-                    <span class="summary-figure">₹<%= order.subtotal.toLocaleString('en-IN') %></span>
+                    <span class="summary-label">Original Order Total</span>
+                    <span class="summary-figure"><%= inr(order.totalPrice) %></span>
                   </div>
 
-                  <div class="summary-data-line">
-                    <span class="summary-label">Shipping</span>
-                    <span class="summary-figure">
-                      <%= order.shippingCharge> 0 ? '₹' + order.shippingCharge.toLocaleString('en-IN') : 'FREE' %>
-                    </span>
-                  </div>
-
-                  <% if (order.payment.paymentMethod==="COD" ) { %>
+                  <% if (hasCancellation) { %>
                     <div class="summary-data-line">
-                      <span class="summary-label">COD</span>
-                      <span class="summary-figure">
-                        ₹<%= order.codCharge.toLocaleString('en-IN') %>
-                      </span>
+                      <span class="summary-label">Cancelled Item Amount</span>
+                      <span class="summary-figure is-negative">-<%= inr(cancelledAmount) %></span>
                     </div>
-                    <% } %>
+                  <% } %>
 
-                      <% if (order.discountAmount && order.discountAmount> 0) { %>
-                        <div class="summary-data-line">
-                          <span class="summary-label">Discount</span>
-                          <span class="summary-figure" style="color: #16A34A;">-₹<%=
-                              order.discountAmount.toLocaleString('en-IN') %></span>
-                        </div>
-                        <% } %>
+                  <% if (hasCancellation && hasReturnRefund) { %>
+                    <div class="summary-data-line is-strong">
+                      <span class="summary-label">Adjusted Order Total</span>
+                      <span class="summary-figure"><%= inr(summary.adjustedOrderTotal) %></span>
+                    </div>
+                  <% } %>
+
+                  <% if (hasReturnRefund) { %>
+                    <div class="summary-data-line">
+                      <span class="summary-label">Return Refund</span>
+                      <span class="summary-figure is-negative">-<%= inr(returnRefundAmount) %></span>
+                    </div>
+                  <% } %>
                 </div>
 
                 <hr class="summary-card-divider">
 
+                <!-- With returns the final figure is the net amount; with cancellations only it is the adjusted total -->
                 <div class="summary-grand-total">
-                  <span class="total-title-text">Total</span>
-                  <span class="total-figure-text">₹<%= order.totalPrice.toLocaleString('en-IN') %></span>
+                  <span class="total-title-text"><%= hasReturnRefund ? 'Net Order Amount' : 'Adjusted Order Total' %></span>
+                  <span class="total-figure-text"><%= inr(hasReturnRefund ? summary.netOrderAmount : summary.adjustedOrderTotal) %></span>
                 </div>
 
-                <div class="security-seal-row">
-                  <!-- <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                  <polyline points="9 12 11 14 15 10"></polyline>
-                </svg> -->
-                </div>
-              </div>
+                <% if (totalRefundAmount > 0) { %>
+                  <div class="summary-data-line is-muted">
+                    <span class="summary-label">Total Refunded <span class="summary-label-sub">to VOLTIQ Wallet</span></span>
+                    <span class="summary-figure"><%= inr(totalRefundAmount) %></span>
+                  </div>
+                  <p class="summary-note">Total Refunded is for information only. It is already reflected in the amounts above and is not deducted again.</p>
+                <% } %>
 
-              <!-- 2. ORDER TIMELINE CARD -->
-              <!-- <div class="details-section-card">
-              <div class="section-card-header">
-                <div class="card-header-left">
-                  <svg class="header-icon-purple" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="18" cy="18" r="3"></circle>
-                    <circle cx="6" cy="6" r="3"></circle>
-                    <path d="M13 6h3a2 2 0 0 1 2 2v7"></path>
-                    <line x1="6" y1="9" x2="6" y2="21"></line>
-                  </svg>
-                  <h2 class="card-heading-text">Order Timeline</h2>
-                </div>
-              </div>
+                <% if (payment.paymentStatus && payment.paymentStatus !== 'Paid') { %>
+                  <p class="summary-note">Payment is <%= String(payment.paymentStatus).toLowerCase() %>. These amounts are order values, not the amount received from the customer.</p>
+                <% } %>
 
-              <div class="timeline-track-container"> -->
-              <!-- Step 1: Order Placed -->
-              <!-- <div class="timeline-step-row">
-                  <div class="timeline-node-marker">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                  </div>
-                  <div class="timeline-card-box">
-                    <h4 class="timeline-event-name">Order Placed</h4>
-                    <span class="timeline-event-meta">October 24, 2023 • 02:45 PM</span>
-                  </div>
-                </div> -->
-
-              <!-- Step 2: Payment Confirmed -->
-              <!-- <div class="timeline-step-row">
-                  <div class="timeline-node-marker">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                  </div>
-                  <div class="timeline-card-box">
-                    <h4 class="timeline-event-name">Payment Confirmed</h4>
-                    <span class="timeline-event-meta">October 24, 2023 • 02:50 PM via UPI</span>
-                  </div>
-                </div> -->
-
-              <!-- Step 3: Processing -->
-              <!-- <div class="timeline-step-row">
-                  <div class="timeline-node-marker current-processing">
-                    <span class="marker-inner-dot"></span>
-                  </div>
-                  <div class="timeline-card-box">
-                    <h4 class="timeline-event-name purple-title">Processing</h4>
-                    <p class="timeline-event-desc">Items are being picked and packed in Warehouse #04.</p>
-                    <a href="#" class="timeline-log-link">View Logistics Logs</a>
-                  </div>
-                </div>
-              </div>
-            </div> -->
-
+              <% } %>
             </div>
 
-            <!-- RIGHT COLUMN: CUSTOMER, ADDRESS, PAYMENT, SUMMARY -->
-            <div class="right-details-column">
+          </div>
 
-              <!-- CARD 1: CUSTOMER INFORMATION -->
-              <div class="info-widget-card customer-accent-card">
-                <span class="widget-title-label">CUSTOMER INFORMATION</span>
+          <!-- RIGHT COLUMN: CUSTOMER, ADDRESS, PAYMENT -->
+          <div class="right-details-column">
 
-                <div class="customer-profile-block">
-                  <div class="customer-circle-avatar">
-                    <%= order.shippingAddress.fullName.split(' ').map(function(n){return n[0]}).join('').toUpperCase().slice(0, 2) %>
-                </div>
+            <!-- CARD 1: CUSTOMER INFORMATION -->
+            <div class="info-widget-card customer-accent-card">
+              <span class="widget-title-label">CUSTOMER INFORMATION</span>
+
+              <div class="customer-profile-block">
+                <div class="customer-circle-avatar"><%= customerInitials %></div>
                 <div class="customer-meta-group">
-                  <h3 class="customer-full-name"><%= order.shippingAddress.fullName %></h3>
+                  <h3 class="customer-full-name"><%= customerName %></h3>
                 </div>
               </div>
 
               <div class="customer-contact-box">
                 <div class="contact-row">
-                  <!-- <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                    <polyline points="22,6 12,13 2,6"></polyline>
-                  </svg> -->
-                  <!-- <span><%= (typeof order !== ' undefined' && order && order.userId && order.userId.email) ?
-                      order.userId.email : 'rohan.a@gmail.com' %></span> -->
-                  </div>
-
-                  <div class="contact-row">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                      stroke-linejoin="round">
-                      <path
-                        d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
-                      </path>
-                    </svg>
-                    <span>
-                      <%= '+91 ' + order.shippingAddress.phoneNumber %>
-                    </span>
-                  </div>
-
-                  <!-- <button class="btn-view-profile-history" type="button">View Profile History</button> -->
-                </div>
-              </div>
-
-              <!-- CARD 2: SHIPPING ADDRESS -->
-              <div class="info-widget-card">
-                <div class="widget-header-with-edit">
-                  <span class="widget-title-label">SHIPPING ADDRESS</span>
-                  <button class="btn-edit-pencil" type="button" aria-label="Edit shipping address">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                      stroke-linejoin="round">
-                      <path d="M12 20h9"></path>
-                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                    </svg>
-                  </button>
-                </div>
-
-                <div class="shipping-location-row">
-                  <svg class="location-marker-icon" viewBox="0 0 24 24" fill="none" stroke-linecap="round"
-                    stroke-linejoin="round">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                    <circle cx="12" cy="10" r="3"></circle>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
                   </svg>
-                  <div class="address-lines-block">
-                    <span>
-                      <%= order.shippingAddress.houseName %>
-                    </span>
-                    <span>
-                      <%= order.shippingAddress.locality %>
-                    </span>
-                    <span>
-                      <%= `${order.shippingAddress.city}, ${order.shippingAddress.state} -
-                        ${order.shippingAddress.pincode}` %>
-                    </span>
-                  </div>
+                  <span><%= shipping.phoneNumber ? '+91 ' + shipping.phoneNumber : '—' %></span>
                 </div>
               </div>
-
-              <!-- CARD 3: PAYMENT -->
-              <div class="info-widget-card">
-                <span class="widget-title-label">PAYMENT</span>
-
-                <div class="payment-info-row">
-                  <div class="payment-method-details">
-                    <!-- <span class="payment-badge-logo">UPI</span> -->
-                    <div class="payment-text-group">
-                      <span class="payment-name">
-                        <%= `${order.payment.paymentMethod} Payment` %>
-                      </span>
-                      <span class="payment-account-id">
-                        <!-- <%= (typeof order !== 'undefined' && order && order.payment && order.payment.transactionId) ? order.payment.transactionId : 'voltiq@axis' %> -->
-                      </span>
-                    </div>
-                  </div>
-
-                  <span class="payment-status-tag">
-                    <%= order.payment.paymentStatus %>
-                  </span>
-                </div>
-              </div>
-
-              <!-- CARD 4: ORDER SUMMARY (LAVENDER CARD) -->
-
             </div>
 
-          </div>
+            <!-- CARD 2: SHIPPING ADDRESS -->
+            <div class="info-widget-card">
+              <span class="widget-title-label">SHIPPING ADDRESS</span>
 
-        </main>
-
-      </div>
-
-    </div>
-
-    <!-- ================= UPDATE STATUS MODAL ================= -->
-    <div id="updateStatusModalOverlay" class="status-modal-overlay" onclick="closeUpdateStatusModal()">
-      <div class="status-modal-card" onclick="event.stopPropagation()">
-        <div class="status-modal-header">
-          <div class="status-modal-header-left">
-            <h2 class="status-modal-title">Update Order Status</h2>
-            <span class="status-modal-order-tag">#<%= (typeof order !=='undefined' && order && order.orderId) ?
-                order.orderId : 'VQ-90214' %></span>
-          </div>
-          <button type="button" class="status-modal-close-btn" onclick="closeUpdateStatusModal()"
-            aria-label="Close modal">&times;</button>
-        </div>
-
-        <div class="status-modal-body">
-          <!-- Current Status Overview -->
-          <div class="current-status-preview-box">
-            <div class="current-status-meta">
-              <span class="current-status-label">Current Status</span>
-              <span class="current-status-val-pill">
-                <span class="order-status-badge <%= currentStatusMeta.cssClass %>">
-                  <span class="status-bullet-dot"></span>
+              <div class="shipping-location-row">
+                <svg class="location-marker-icon" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <div class="address-lines-block">
+                  <% if (shipping.houseName) { %><span><%= shipping.houseName %></span><% } %>
+                  <% if (shipping.locality) { %><span><%= shipping.locality %></span><% } %>
                   <span>
-                    <%= currentOrderStatus %>
+                    <%= [shipping.city, shipping.state].filter(Boolean).join(', ') %><%= shipping.pincode ? ' - ' + shipping.pincode : '' %>
                   </span>
-                </span>
-              </span>
-            </div>
-            <% if (allowedNextStatuses.length> 0) { %>
-              <div style="font-size: 13px; color: var(--text-muted); font-weight: 500;">
-                <%= allowedNextStatuses.length %>
-                  <%= allowedNextStatuses.length===1 ? 'next status available' : 'next statuses available' %>
+                </div>
               </div>
-              <% } %>
+            </div>
+
+            <!-- CARD 3: PAYMENT -->
+            <div class="info-widget-card">
+              <span class="widget-title-label">PAYMENT</span>
+
+              <div class="payment-info-row">
+                <div class="payment-method-details">
+                  <div class="payment-text-group">
+                    <span class="payment-name"><%= `${payment.paymentMethod || ''} Payment` %></span>
+                  </div>
+                </div>
+
+                <span class="payment-status-tag"><%= payment.paymentStatus || '' %></span>
+              </div>
+            </div>
+
           </div>
 
-          <% if (allowedNextStatuses.length> 0) { %>
-            <!-- Allowed Next Status Options -->
-            <div class="status-options-section">
-              <span class="status-section-heading">Allowed Next Status</span>
-              <div class="status-options-list">
-                <% allowedNextStatuses.forEach(function(item, index) { %>
-                  <label class="status-choice-card <%= index === 0 ? 'selected' : '' %>"
-                    onclick="selectStatusCard(this)">
-                    <input type="radio" name="nextOrderStatus" value="<%= item.status %>" class="status-choice-radio"
-                      <%=index===0 ? 'checked' : '' %>>
-                    <div class="status-choice-info">
-                      <div class="status-choice-header">
-                        <span class="status-choice-name">
-                          <%= item.label %>
-                        </span>
-                        <span class="order-status-badge <%= item.badgeClass %>"
-                          style="padding: 2px 8px; font-size: 11px;">
-                          <span class="status-bullet-dot"></span>
-                          <span>
-                            <%= item.status %>
-                          </span>
-                        </span>
-                      </div>
-                      <p class="status-choice-desc">
-                        <%= item.desc %>
-                      </p>
-                    </div>
-                  </label>
-                  <% }); %>
-              </div>
-            </div>
-
-            <!-- Optional Status Note -->
-            <!-- <div class="status-note-section">
-              <label for="statusUpdateNote" class="status-note-label">Status Update Note (Optional)</label>
-              <textarea id="statusUpdateNote" class="status-note-textarea"
-                placeholder="Add an optional comment or tracking reference..."></textarea>
-            </div> -->
-            <% } else { %>
-              <!-- Terminal Status Notice -->
-              <div class="status-terminal-notice">
-                <div class="status-terminal-icon">
-                  <% if (currentOrderStatus==='Delivered' ) { %>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                      stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <% } else { %>
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="15" y1="9" x2="9" y2="15"></line>
-                        <line x1="9" y1="9" x2="15" y2="15"></line>
-                      </svg>
-                      <% } %>
-                </div>
-                <h3 class="status-terminal-title">Order is <%= currentOrderStatus %>
-                </h3>
-                <p class="status-terminal-desc">
-                  <% if (currentOrderStatus==='Delivered' ) { %>
-                    This order has already been successfully delivered to the customer. No further status transitions
-                    are allowed.
-                    <% } else if (currentOrderStatus==='Cancelled' ) { %>
-                      This order has been cancelled and fulfillment has ceased. No further status transitions are
-                      permitted.
-                      <% } else { %>
-                        No further status transitions are available for this order.
-                        <% } %>
-                </p>
-              </div>
-              <% } %>
         </div>
 
-        <div class="status-modal-footer">
-          <button type="button" class="btn-modal-cancel-status" onclick="closeUpdateStatusModal()">Cancel</button>
-          <% if (allowedNextStatuses.length> 0) { %>
-            <button type="button" id="confirmUpdateStatusBtn" class="btn-modal-confirm-status"
-              onclick="confirmStatusUpdate()">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-              <span>Confirm Update</span>
-            </button>
-            <% } %>
-        </div>
-      </div>
+      </main>
+
     </div>
 
-    <div id="statusToast" class="statusToast" style="display: none;"></div>
+  </div>
 
-    <script>
+  <% if (canUpdateStatus) { %>
+  <!-- ================= UPDATE STATUS MODAL ================= -->
+  <div id="updateStatusModalOverlay" class="status-modal-overlay" onclick="closeUpdateStatusModal()">
+    <div class="status-modal-card" onclick="event.stopPropagation()">
+      <div class="status-modal-header">
+        <div class="status-modal-header-left">
+          <h2 class="status-modal-title">Update Order Status</h2>
+          <span class="status-modal-order-tag">#<%= order.orderId %></span>
+        </div>
+        <button type="button" class="status-modal-close-btn" onclick="closeUpdateStatusModal()" aria-label="Close modal">&times;</button>
+      </div>
 
-      function openUpdateStatusModal() {
-        const modal = document.getElementById('updateStatusModalOverlay');
-        if (modal) {
-          modal.classList.add('active');
-          document.body.style.overflow = 'hidden';
-        }
+      <div class="status-modal-body">
+        <!-- Current Status Overview -->
+        <div class="current-status-preview-box">
+          <div class="current-status-meta">
+            <span class="current-status-label">Current Status</span>
+            <span class="current-status-val-pill">
+              <span class="order-status-badge <%= currentStatusMeta.cssClass %>">
+                <span class="status-bullet-dot"></span>
+                <span><%= currentOrderStatus %></span>
+              </span>
+            </span>
+          </div>
+          <% if (allowedNextStatuses.length > 0) { %>
+            <div style="font-size: 13px; color: var(--text-muted); font-weight: 500;">
+              <%= allowedNextStatuses.length %>
+              <%= allowedNextStatuses.length === 1 ? 'next status available' : 'next statuses available' %>
+            </div>
+          <% } %>
+        </div>
+
+        <% if (allowedNextStatuses.length > 0) { %>
+          <!-- Allowed Next Status Options -->
+          <div class="status-options-section">
+            <span class="status-section-heading">Allowed Next Status</span>
+            <div class="status-options-list">
+              <% allowedNextStatuses.forEach(function (item, index) { %>
+                <label class="status-choice-card <%= index === 0 ? 'selected' : '' %>" onclick="selectStatusCard(this)">
+                  <input type="radio" name="nextOrderStatus" value="<%= item.status %>" class="status-choice-radio" <%= index === 0 ? 'checked' : '' %>>
+                  <div class="status-choice-info">
+                    <div class="status-choice-header">
+                      <span class="status-choice-name"><%= item.label %></span>
+                      <span class="order-status-badge <%= item.badgeClass %>" style="padding: 2px 8px; font-size: 11px;">
+                        <span class="status-bullet-dot"></span>
+                        <span><%= item.status %></span>
+                      </span>
+                    </div>
+                    <p class="status-choice-desc"><%= item.desc %></p>
+                  </div>
+                </label>
+              <% }); %>
+            </div>
+          </div>
+        <% } else { %>
+          <!-- Terminal Status Notice -->
+          <div class="status-terminal-notice">
+            <h3 class="status-terminal-title">No status updates available</h3>
+            <p class="status-terminal-desc">No further status transitions are available for this order.</p>
+          </div>
+        <% } %>
+      </div>
+
+      <div class="status-modal-footer">
+        <button type="button" class="btn-modal-cancel-status" onclick="closeUpdateStatusModal()">Cancel</button>
+        <% if (allowedNextStatuses.length > 0) { %>
+          <button type="button" id="confirmUpdateStatusBtn" class="btn-modal-confirm-status" onclick="confirmStatusUpdate()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Confirm Update</span>
+          </button>
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+  <div id="statusToast" class="statusToast" style="display: none;"></div>
+
+  <script>
+
+    function openUpdateStatusModal() {
+      const modal = document.getElementById('updateStatusModalOverlay');
+      if (modal) {
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function closeUpdateStatusModal() {
+      const modal = document.getElementById('updateStatusModalOverlay');
+      if (modal) {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function selectStatusCard(cardElement) {
+      document.querySelectorAll('.status-choice-card').forEach(function (card) {
+        card.classList.remove('selected');
+      });
+      cardElement.classList.add('selected');
+      const radio = cardElement.querySelector('input[type="radio"]');
+      if (radio) radio.checked = true;
+    }
+
+    function showStatusToast(message, type) {
+      const elem = document.getElementById('statusToast');
+
+      elem.textContent = message;
+      elem.style.display = 'block';
+    }
+
+    async function confirmStatusUpdate() {
+      const selectedRadio = document.querySelector('input[name="nextOrderStatus"]:checked');
+      if (!selectedRadio) {
+        showStatusToast('Please select a status to update.', 'error');
+        return;
       }
 
-      function closeUpdateStatusModal() {
-        const modal = document.getElementById('updateStatusModalOverlay');
-        if (modal) {
-          modal.classList.remove('active');
-          document.body.style.overflow = '';
-        }
-      }
+      const nextStatus = selectedRadio.value;
+      const orderId = '<%= order.orderId %>';
 
-      function selectStatusCard(cardElement) {
-        document.querySelectorAll('.status-choice-card').forEach(function (card) {
-          card.classList.remove('selected');
+      const confirmBtn = document.getElementById('confirmUpdateStatusBtn');
+
+      const toastElem = document.getElementById('statusToast');
+      toastElem.style.display = 'none';
+
+      confirmBtn.disabled = true;
+      confirmBtn.innerHTML = '<span>Updating...</span>';
+
+      try {
+        const response = await fetch('/admin/orders/update-status', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            orderId: orderId,
+            status: nextStatus
+          })
         });
-        cardElement.classList.add('selected');
-        const radio = cardElement.querySelector('input[type="radio"]');
-        if (radio) radio.checked = true;
-      }
 
-      function showStatusToast(message, type) {
-        const elem = document.getElementById('statusToast');
+        const data = await response.json();
 
-        elem.textContent = message;
-        elem.style.display = 'block';
-      }
-
-      async function confirmStatusUpdate() {
-        const selectedRadio = document.querySelector('input[name="nextOrderStatus"]:checked');
-        if (!selectedRadio) {
-          showStatusToast('Please select a status to update.', 'error');
+        if (!response.ok || !data.success) {
+          showStatusToast((data.message || 'Unable to update order status.'), 'error');
           return;
         }
 
-        const nextStatus = selectedRadio.value;
-        const orderId = '<%= (typeof order !== "undefined" && order && order.orderId) ? order.orderId : "" %>';
-
-        const confirmBtn = document.getElementById('confirmUpdateStatusBtn');
-
-        const toastElem = document.getElementById('statusToast');
-        toastElem.style.display = 'none';
-
-        confirmBtn.disabled = true;
-        confirmBtn.innerHTML = '<span>Updating...</span>';
-
-        try {
-          const response = await fetch('/admin/orders/update-status', {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              orderId: orderId,
-              status: nextStatus
-            })
-          });
-
-          const data = await response.json();
-
-          if (!response.ok || !data.success) {
-            showStatusToast((data.message || 'Unable to update order status.'), 'error');
-            return;
-          }
-
-          showStatusToast(data.message, 'message');
-          window.location.reload();
-        } 
-        catch (err) {
-          console.error('Update status error:', err);
-          showStatusToast('Something went wrong. Please try again.', 'error');
-        } 
-        finally {
-          confirmBtn.disabled = false;
-          confirmBtn.innerHTML = '<span>Confirm Update</span>';
-        }
+        showStatusToast(data.message, 'message');
+        window.location.reload();
       }
+      catch (err) {
+        console.error('Update status error:', err);
+        showStatusToast('Something went wrong. Please try again.', 'error');
+      }
+      finally {
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = '<span>Confirm Update</span>';
+      }
+    }
 
-      // Keyboard support: Escape closes modal
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-          closeUpdateStatusModal();
-        }
-      });
-    </script>
+    // Keyboard support: Escape closes modal
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeUpdateStatusModal();
+      }
+    });
+  </script>
 
-  </body>
+</body>
 
-  </html>
+</html>

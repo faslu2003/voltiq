@@ -924,9 +924,54 @@ exports.getOrder = async (orderId) => {
         }
     }
 
+    const cancelledItems = order.orderItems.filter((item) => {
+        return item.cancellationDetails?.cancelStatus === "Cancelled";
+    });
+
+    const activeItems = order.orderItems.filter((item) => {
+        return item.cancellationDetails?.cancelStatus !== "Cancelled";
+    });
+
+    let cancelledAmount = 0;
+    let cancellationRefundAmount = 0;
+    let returnRefundAmount = 0;
+
+    cancelledItems.forEach((item) => {
+        cancelledAmount += (item.orderedPrice * item.quantity) - (item.discountAllocated ?? 0);
+        if (item.cancellationDetails.refundStatus === "Completed") {
+            cancellationRefundAmount += item.cancellationDetails.refundAmount ?? 0;
+        }
+    });
+
+    activeItems.forEach((item) => {
+        if (item.returnDetails?.returnStatus === "Completed" &&
+            item.returnDetails?.refundStatus === "Completed"
+        ) {
+            returnRefundAmount += item.returnDetails.refundAmount ?? 0;
+        }
+    });
+
+    const allItemsCancelled = activeItems.length === 0;
+
+    const totalRefundAmount = cancellationRefundAmount + returnRefundAmount;
+
+    const adjustedOrderTotal = order.totalPrice - cancelledAmount;
+    const netOrderAmount = adjustedOrderTotal - returnRefundAmount;
+
+    const orderSummary = {
+        cancelledAmount: Number(cancelledAmount.toFixed(2)),
+        cancellationRefundAmount: Number(cancellationRefundAmount.toFixed(2)),
+        returnRefundAmount: Number(returnRefundAmount.toFixed(2)),
+        totalRefundAmount: Number(totalRefundAmount.toFixed(2)),
+        adjustedOrderTotal: Number(adjustedOrderTotal.toFixed(2)),
+        netOrderAmount: Number(netOrderAmount.toFixed(2)),
+        allItemsCancelled
+    };
+
     return {
         success: true,
-        order
+        order,
+        orderSummary
     };
 }
 
@@ -995,18 +1040,28 @@ exports.updateOrderStatus = async (orderId, newStatus) => {
                 }
             }
 
+            if (order.payment.paymentMethod !== "COD" &&
+                order.payment.paymentStatus !== "Paid"
+            ) {
+                return {
+                    success: false,
+                    message: "Payment must be completed before processing the order."
+                };
+            }
+
+            const activeItems = order.orderItems.filter((item) => {
+                return item.cancellationDetails?.cancelStatus !== "Cancelled";
+            });
+
+            if (activeItems.length === 0) {
+                return {
+                    success: false,
+                    message: "All items in this order have been cancelled."
+                };
+            }
+
             if (newStatus === "Shipped" && !order.invoice) {
-
-                const includedItemIds = order.orderItems.filter((item) => {
-                    return item.cancellationDetails.cancelStatus !== "Cancelled"
-                }).map(item => item._id);
-
-                if (includedItemIds.length === 0) {
-                    return {
-                        success: false,
-                        message: "No valid items in the order."
-                    };
-                }
+                const includedItemIds = activeItems.map(item => item._id);
 
                 const invoiceNumber = await exports.generateInvoiceNumber(session);
 
@@ -1018,7 +1073,6 @@ exports.updateOrderStatus = async (orderId, newStatus) => {
             }
 
             if (newStatus === "Delivered") {
-
                 order.deliveredAt = new Date();
 
                 if (order.payment.paymentMethod === "COD" &&
@@ -1079,7 +1133,7 @@ exports.getReturnOrders = async (
 
     const completedReturns = returnItems.filter((item) => {
         return item.returnDetails.returnStatus === "Completed"
-        && item.returnDetails.refundStatus === "Completed";
+            && item.returnDetails.refundStatus === "Completed";
     }).length;
 
 
@@ -2887,8 +2941,8 @@ exports.toggleBrandStatus = async (brandId, isActive) => {
     return {
         success: true,
         message: isActive
-        ? "Brand activated successfully."
-        : "Brand deactivated successfully."
+            ? "Brand activated successfully."
+            : "Brand deactivated successfully."
     };
 }
 

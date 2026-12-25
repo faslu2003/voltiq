@@ -403,9 +403,9 @@ exports.getOrderDetails = async (req, res) => {
             return res.redirect('/admin/orders');
         }
 
-        const order = result.order;
+        const { order, orderSummary } = result;
 
-        return res.render('admin/order-details', { order });
+        return res.render('admin/order-details', { order, orderSummary });
     }
     catch (err) {
         console.log(err);

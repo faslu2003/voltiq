@@ -1684,10 +1684,20 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
                 return;
             }
 
-            if (order.orderStatus === "Out for Delivery" || order.orderStatus === "Delivered") {
+            if (!["Confirmed", "Processing"].includes(order.orderStatus)) {
                 result = {
                     success: false,
-                    message: "The order item cannot be cancelled as it is already out for delivery or delivered."
+                    message: "Order items can only be cancelled before shipping."
+                };
+                return;
+            }
+
+            if (order.payment.paymentMethod !== "COD" &&
+                order.payment.paymentStatus !== "Paid"
+            ) {
+                result = {
+                    success: false,
+                    message: "Only paid online orders can be cancelled."
                 };
                 return;
             }
@@ -1695,7 +1705,7 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
             if (orderItem.cancellationDetails.cancelStatus !== "Not Requested") {
                 result = {
                     success: false,
-                    message: "Cancellation has been already requested for the item."
+                    message: "Cancellation has been already requested for this item."
                 };
                 return;
             }
@@ -1704,7 +1714,7 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
             if (!validReasons.includes(reason)) {
                 result = {
                     success: false,
-                    message: "The reason for cancellation is not valid."
+                    message: "Invalid cancellation reason."
                 };
                 return;
             }

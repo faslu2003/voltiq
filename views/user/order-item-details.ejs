@@ -88,7 +88,7 @@
           </svg>
           <span>Download Invoice</span>
         </a>
-      <% } %>
+        <% } %>
     </div>
 
     <% const isPendingPayment=order.payment.paymentMethod==="Razorpay" && order.payment.paymentStatus==="Pending" &&
@@ -147,137 +147,127 @@
                               <%= item.returnDetails.refundMethod %>
                             </span>
                           </div>
-                        <% } %>
+                          <% } %>
 
-                        <% if (item.returnDetails.refundStatus) { %>
-                          <div class="refund-row">
-                            <span>Refund Status:</span>
-                            <span class="refund-status refund-status-<%= item.returnDetails.refundStatus %>">
-                              <%= item.returnDetails.refundStatus %>
+                            <% if (item.returnDetails.refundStatus) { %>
+                              <div class="refund-row">
+                                <span>Refund Status:</span>
+                                <span class="refund-status refund-status-<%= item.returnDetails.refundStatus %>">
+                                  <%= item.returnDetails.refundStatus %>
+                                </span>
+                              </div>
+                              <% } %>
+                      </div>
+                      <% } else if (item.cancellationDetails.cancelStatus !=="Not Requested" ) { %>
+                        <div class="cancel-status">
+                          <span class="cancel-status-dot"></span>
+                          <span>
+                            <%= item.cancellationDetails.cancelStatus %>
+                          </span>
+                        </div>
+
+                        <% if (order.payment.paymentMethod !=="COD" ) { %>
+                          <div class="refund-details">
+                            <h4>Refund Details</h4>
+
+                            <div class="refund-row">
+                              <span>Refund Amount:</span>
+                              <strong>
+                                ₹<%= item.cancellationDetails.refundAmount.toLocaleString('en-IN') %>
+                              </strong>
+                            </div>
+
+                            <% if (item.cancellationDetails.refundStatus) { %>
+                              <div class="refund-row">
+                                <span>Refund Status:</span>
+                                <span class="refund-status refund-status-<%= item.cancellationDetails.refundStatus %>">
+                                  <%= item.cancellationDetails.refundStatus %>
+                                </span>
+                              </div>
+                              <% } %>
+                          </div>
+                          <% } %>
+                            <% } else { %>
+                              <div class="action-buttons">
+                                <% if (order.orderStatus==="Delivered" ) { %>
+                                  <form action="/orders/return/<%= item._id %>" method="get">
+                                    <button type="submit" class="btn-return">Return Item</button>
+                                  </form>
+                                  <% } else if (["Confirmed", "Processing"].includes(order.orderStatus) &&
+                                    (order.payment.paymentMethod==="COD" || order.payment.paymentStatus==="Paid")){
+                                  %>
+                                    <form action="/orders/cancel/<%= item._id %>" method="get">
+                                      <button type="submit" class="btn-cancel-item">Cancel Item</button>
+                                    </form>
+                                    <% } %>
+                              </div>
+                              <% } %>
+                  </div>
+                  <% } %>
+              </div>
+            </section>
+            <% }) %>
+
+              <% if (!isPendingPayment) { %>
+                <% const stages=[ { label: 'Ordered' , icon: 'check' }, { label: 'Processed' , icon: 'package' }, {
+                  label: 'Shipped' , icon: 'truck' }, { label: 'Delivered' , icon: 'home' } ]; const
+                  statusProgress={ 'Confirmed' : 1, 'Processing' : 2, 'Shipped' : 3, 'Out for Delivery' : 3, 'Delivered'
+                  : 4 }; const progress=statusProgress[order.orderStatus] ?? 0; const timeline=stages.map((stage,
+                  index)=> ({
+                  ...stage,
+                  complete: index < progress })); %>
+
+                    <!-- Shipment Progress -->
+                    <section class="panel">
+                      <h2 class="panel-title">Shipment Progress</h2>
+
+                      <div class="timeline">
+                        <% timeline.forEach(function(step, i) { %>
+                          <div class="timeline-step <%= step.complete ? 'complete' : '' %>">
+                            <div class="timeline-node">
+                              <% if (step.icon==='check' ) { %>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                  stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                  <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                                <% } else if (step.icon==='package' ) { %>
+                                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 8 12 3 3 8l9 5 9-5Z" />
+                                    <path d="M3 8v8l9 5 9-5V8" />
+                                    <path d="M12 13v8" />
+                                  </svg>
+                                  <% } else if (step.icon==='truck' ) { %>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                      stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                      <rect x="1" y="6" width="14" height="11" rx="1" />
+                                      <path d="M15 10h4l3 3v4h-7z" />
+                                      <circle cx="6" cy="19" r="2" />
+                                      <circle cx="17.5" cy="19" r="2" />
+                                    </svg>
+                                    <% } else if (step.icon==='home' ) { %>
+                                      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M3 11 12 4l9 7" />
+                                        <path d="M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10" />
+                                      </svg>
+                                      <% } %>
+                            </div>
+
+                            <span class="timeline-label">
+                              <%= step.label %>
                             </span>
                           </div>
-                        <% } %>
-                      </div>
-                    <% } else if (item.cancellationDetails.cancelStatus !=="Not Requested" ) { %>
-                      <div class="cancel-status">
-                        <span class="cancel-status-dot"></span>
-                        <span>
-                          <%= item.cancellationDetails.cancelStatus %>
-                        </span>
-                      </div>
 
-                      <% if (order.payment.paymentMethod !=="COD" ) { %>
-                        <div class="refund-details">
-                          <h4>Refund Details</h4>
-
-                          <div class="refund-row">
-                            <span>Refund Amount:</span>
-                            <strong>
-                              ₹<%= item.cancellationDetails.refundAmount.toLocaleString('en-IN') %>
-                            </strong>
-                          </div>
-
-                          <% if (item.cancellationDetails.refundStatus) { %>
-                            <div class="refund-row">
-                              <span>Refund Status:</span>
-                              <span class="refund-status refund-status-<%= item.returnDetails.refundStatus %>">
-                                <%= item.returnDetails.refundStatus %>
-                              </span>
+                          <% if (i < timeline.length - 1) { %>
+                            <div
+                              class="timeline-connector <%= (step.complete && timeline[i + 1].complete) ? 'complete' : '' %>">
                             </div>
-                          <% } %>
-                        </div>
-                      <% } %>
-                    <% } else { %>
-                      <div class="action-buttons">
-                        <% if (order.orderStatus==="Delivered" ) { %>
-                          <form action="/orders/return/<%= item._id %>" method="get">
-                            <button type="submit" class="btn-return">Return Item</button>
-                          </form>
-                        <% } else if (order.orderStatus !=="Out for Delivery" && order.orderStatus !=="Delivered" ) { %>
-                          <form action="/orders/cancel/<%= item._id %>" method="get">
-                            <button type="submit" class="btn-cancel-item">Cancel Item</button>
-                          </form>
-                        <% } %>
+                            <% } %>
+                              <% }); %>
                       </div>
+                    </section>
                     <% } %>
-                  </div>
-                <% } %>
-              </div>
-            </section>
-          <% }) %>
-
-          <% if (!isPendingPayment) { %>
-            <%
-              const stages = [
-                { label: 'Ordered', icon: 'check' },
-                { label: 'Processed', icon: 'package' },
-                { label: 'Shipped', icon: 'truck' },
-                { label: 'Delivered', icon: 'home' }
-              ];
-              const statusProgress = {
-                'Confirmed': 1,
-                'Processing': 2,
-                'Shipped': 3,
-                'Out for Delivery': 3,
-                'Delivered': 4
-              };
-              const progress = statusProgress[order.orderStatus] ?? 0;
-              const timeline = stages.map((stage, index) => ({
-                ...stage,
-                complete: index < progress
-              }));
-            %>
-
-            <!-- Shipment Progress -->
-            <section class="panel">
-              <h2 class="panel-title">Shipment Progress</h2>
-
-              <div class="timeline">
-                <% timeline.forEach(function(step, i) { %>
-                  <div class="timeline-step <%= step.complete ? 'complete' : '' %>">
-                    <div class="timeline-node">
-                      <% if (step.icon === 'check') { %>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                          stroke-linecap="round" stroke-linejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      <% } else if (step.icon === 'package') { %>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                          stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M21 8 12 3 3 8l9 5 9-5Z" />
-                          <path d="M3 8v8l9 5 9-5V8" />
-                          <path d="M12 13v8" />
-                        </svg>
-                      <% } else if (step.icon === 'truck') { %>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                          stroke-linecap="round" stroke-linejoin="round">
-                          <rect x="1" y="6" width="14" height="11" rx="1" />
-                          <path d="M15 10h4l3 3v4h-7z" />
-                          <circle cx="6" cy="19" r="2" />
-                          <circle cx="17.5" cy="19" r="2" />
-                        </svg>
-                      <% } else if (step.icon === 'home') { %>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                          stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M3 11 12 4l9 7" />
-                          <path d="M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10" />
-                        </svg>
-                      <% } %>
-                    </div>
-
-                    <span class="timeline-label">
-                      <%= step.label %>
-                    </span>
-                  </div>
-
-                  <% if (i < timeline.length - 1) { %>
-                    <div class="timeline-connector <%= (step.complete && timeline[i + 1].complete) ? 'complete' : '' %>">
-                    </div>
-                  <% } %>
-                <% }); %>
-              </div>
-            </section>
-          <% } %>
 
 
         </div>
@@ -305,7 +295,7 @@
                       <%= `${item.productName} (x${item.quantity})` %>
                     </span>
                     <span class="summary-value">₹<%= (item.orderedPrice * item.quantity).toLocaleString('en-IN') %>
-                        </span>
+                    </span>
                   </div>
                   <% } %>
 
@@ -344,13 +334,9 @@
                           <div class="summary-row">
                             <span>Payment Method</span>
                             <span class="summary-value">
-                              <%= order.payment && order.payment.paymentMethod
-                                ? (order.payment.paymentMethod === 'COD'
-                                  ? 'Cash on Delivery (COD)'
-                                  : (order.payment.paymentMethod === 'Wallet'
-                                    ? 'Voltiq Wallet'
-                                    : order.payment.paymentMethod))
-                                : 'N/A' %>
+                              <%= order.payment && order.payment.paymentMethod ? (order.payment.paymentMethod==='COD'
+                                ? 'Cash on Delivery (COD)' : (order.payment.paymentMethod==='Wallet' ? 'Voltiq Wallet' :
+                                order.payment.paymentMethod)) : 'N/A' %>
                             </span>
                           </div>
 
@@ -360,7 +346,7 @@
                               Retry Payment
                             </a>
 
-                          <% } %>
+                            <% } %>
 
           </section>
 
