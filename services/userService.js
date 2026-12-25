@@ -509,19 +509,46 @@ exports.editAddress = async (addressId, body, session) => {
 }
 
 
-exports.deleteAddress = async (addressId, session) => {
+exports.deleteAddress = async (addressId, userId) => {
 
-    const result = await Address.deleteOne({ _id: addressId, userId: session.user.id });
+    const session = await mongoose.startSession();
 
-    if (result.deletedCount === 0) {
-        return {
-            success: false,
-            message: "Address not found."
-        }
+    try {
+        const result = await session.withTransaction(async () => {
+
+            const deletedAddress = await Address.findOneAndDelete(
+                { _id: addressId, userId },
+                { session }
+            );
+
+            if (!deletedAddress) {
+                return {
+                    success: false,
+                    message: "Address not found."
+                }
+            }
+
+            if (deletedAddress.isDefault) {
+                await Address.findOneAndUpdate(
+                    { userId },
+                    { $set: { isDefault: true } },
+                    {
+                        sort: { _id: 1 },
+                        session
+                    }
+                );
+            }
+
+            return {
+                success: true,
+                message: "Address deleted successfully."
+            };
+        });
+
+        return result;
     }
-
-    return {
-        success: true
+    finally {
+        await session.endSession();
     }
 }
 

@@ -636,12 +636,18 @@ exports.patchEditAddress = async (req, res) => {
 exports.deleteAddress = async (req, res) => {
 
     try {
+        const userId = req.session.user.id;
 
-        const result = await userService.deleteAddress(req.params.id, req.session);
+        const result = await userService.deleteAddress(req.params.id, userId);
 
-        if (result.success) {
-            return res.redirect('/address');
+        if (!result.success) {
+            req.session.error = result.message;
         }
+        else {
+            req.session.message = "Address deleted successfully."
+        }
+
+        return res.redirect('/address');
     }
     catch (err) {
         console.log(err);
@@ -1351,7 +1357,7 @@ exports.postReturnItem = async (req, res) => {
         const { orderItemId } = req.params;
         const userId = req.session.user.id;
 
-        const result = await userService.postReturnItem(orderId, userId, orderItemId, reason, additionalDetails );
+        const result = await userService.postReturnItem(orderId, userId, orderItemId, reason, additionalDetails);
 
         console.log("Return request result:", result);
 
