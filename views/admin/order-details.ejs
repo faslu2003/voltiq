@@ -64,18 +64,22 @@
   const returnRefundAmount = summary ? amount(summary.returnRefundAmount) : 0;
   const totalRefundAmount = summary ? amount(summary.totalRefundAmount) : 0;
 
-  const hasCancellation = cancelledAmount > 0;
+  const shippingWaived = summary ? amount(summary.cancelledShippingCharge) : 0;
+  const codWaived = summary ? amount(summary.cancelledCodCharge) : 0;
+
+  // Waived charges count as an adjustment even when the cancelled item amount is zero
+  const hasCancellationAdjustment = cancelledAmount > 0 || shippingWaived > 0 || codWaived > 0;
   const hasReturnRefund = returnRefundAmount > 0;
-  const hasAdjustments = hasCancellation || hasReturnRefund || totalRefundAmount > 0;
+  const hasAdjustments = hasCancellationAdjustment || hasReturnRefund || totalRefundAmount > 0;
 
   // ---------- Item-level badges ----------
   const RETURN_BADGES = {
-    'Requested': { label: 'Return Requested', cls: 'status-badge-shipped' },
-    'Approved': { label: 'Return Approved', cls: 'status-badge-out-for-delivery' },
-    'Rejected': { label: 'Return Rejected', cls: 'status-badge-cancelled' },
-    'Picked Up': { label: 'Return Picked Up', cls: 'status-badge-confirmed' },
-    'Received': { label: 'Return Received', cls: 'status-badge-processing' },
-    'Completed': { label: 'Return Completed', cls: 'status-badge-delivered' }
+    'Requested': { label: 'Return Requested', cls: 'badge-soft-amber' },
+    'Approved': { label: 'Return Approved', cls: 'badge-soft-blue' },
+    'Rejected': { label: 'Return Rejected', cls: 'badge-soft-red' },
+    'Picked Up': { label: 'Return Picked Up', cls: 'badge-soft-purple' },
+    'Received': { label: 'Return Received', cls: 'badge-soft-teal' },
+    'Completed': { label: 'Return Completed', cls: 'badge-soft-green' }
   };
 
   // Refunds only ever go to the VOLTIQ Wallet (there is no refundMethod field in the schema)
@@ -83,9 +87,9 @@
     const value = amount(refundAmount);
     if (!(value > 0)) return null;
     if (refundStatus === 'Completed') {
-      return { cls: 'is-completed', text: inr(value) + ' refunded to VOLTIQ Wallet' };
+      return { cls: 'badge-soft-green', label: 'Refund Completed', text: inr(value) + ' to VOLTIQ Wallet' };
     }
-    return { cls: 'is-pending', text: 'Refund of ' + inr(value) + ' pending to VOLTIQ Wallet' };
+    return { cls: 'badge-soft-amber', label: 'Refund Pending', text: inr(value) + ' to VOLTIQ Wallet' };
   };
 
   const shipping = order.shippingAddress || {};
@@ -178,7 +182,7 @@
 
                   const isCancelled = cancel.cancelStatus === 'Cancelled';
                   const returnStatus = (!isCancelled && ret.returnStatus && ret.returnStatus !== 'Not Requested') ? ret.returnStatus : null;
-                  const returnBadge = returnStatus ? (RETURN_BADGES[returnStatus] || { label: 'Return ' + returnStatus, cls: 'status-badge-confirmed' }) : null;
+                  const returnBadge = returnStatus ? (RETURN_BADGES[returnStatus] || { label: 'Return ' + returnStatus, cls: 'badge-soft-purple' }) : null;
 
                   let reasonText = '';
                   let detailsText = '';
@@ -212,7 +216,7 @@
 
                         <% if (isCancelled || returnStatus) { %>
                           <div class="item-status-block">
-                            <span class="order-status-badge item-status-badge <%= isCancelled ? 'status-badge-cancelled' : returnBadge.cls %>">
+                            <span class="item-status-badge <%= isCancelled ? 'badge-soft-red' : returnBadge.cls %>">
                               <span class="status-bullet-dot"></span>
                               <span><%= isCancelled ? 'Cancelled' : returnBadge.label %></span>
                             </span>
@@ -223,7 +227,13 @@
                               <span class="item-detail-note"><span class="item-note-key">Details:</span> <%= detailsText %></span>
                             <% } %>
                             <% if (refundNote) { %>
-                              <span class="item-refund-note <%= refundNote.cls %>"><%= refundNote.text %></span>
+                              <span class="item-refund-note">
+                                <span class="item-status-badge <%= refundNote.cls %>">
+                                  <span class="status-bullet-dot"></span>
+                                  <span><%= refundNote.label %></span>
+                                </span>
+                                <span class="item-refund-amount"><%= refundNote.text %></span>
+                              </span>
                             <% } %>
                           </div>
                         <% } %>
@@ -265,7 +275,7 @@
 
                 <% if (amount(order.discountAmount) > 0) { %>
                   <div class="summary-data-line">
-                    <span class="summary-label">Discount</span>
+                    <span class="summary-label">Coupon Discount</span>
                     <span class="summary-figure is-positive">-<%= inr(order.discountAmount) %></span>
                   </div>
                 <% } %>
@@ -289,14 +299,28 @@
                     <span class="summary-figure"><%= inr(order.totalPrice) %></span>
                   </div>
 
-                  <% if (hasCancellation) { %>
+                  <% if (cancelledAmount > 0) { %>
                     <div class="summary-data-line">
                       <span class="summary-label">Cancelled Item Amount</span>
                       <span class="summary-figure is-negative">-<%= inr(cancelledAmount) %></span>
                     </div>
                   <% } %>
 
-                  <% if (hasCancellation && hasReturnRefund) { %>
+                  <% if (shippingWaived > 0) { %>
+                    <div class="summary-data-line">
+                      <span class="summary-label">Shipping Charge Waived</span>
+                      <span class="summary-figure is-negative">-<%= inr(shippingWaived) %></span>
+                    </div>
+                  <% } %>
+
+                  <% if (codWaived > 0) { %>
+                    <div class="summary-data-line">
+                      <span class="summary-label">COD Charge Waived</span>
+                      <span class="summary-figure is-negative">-<%= inr(codWaived) %></span>
+                    </div>
+                  <% } %>
+
+                  <% if (hasCancellationAdjustment && hasReturnRefund) { %>
                     <div class="summary-data-line is-strong">
                       <span class="summary-label">Adjusted Order Total</span>
                       <span class="summary-figure"><%= inr(summary.adjustedOrderTotal) %></span>

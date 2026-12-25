@@ -8,14 +8,15 @@ const Offer = require('../src/models/Offer');
 const Coupon = require('../src/models/Coupon');
 const CouponUsage = require('../src/models/CouponUsage');
 const Order = require('../src/models/Order');
-
-const mongoose = require('mongoose');
 const Wallet = require('../src/models/Wallet');
 const WalletTransaction = require('../src/models/WalletTransaction');
+
+const mongoose = require('mongoose');
 
 const razorpay = require('../config/razorpay');
 
 const { getBulkApplicableOffers, getBestOffer, getApplicableOffers } = require('../utils/offerUtils');
+const orderUtils = require('../utils/orderUtils');
 
 const addressService = require('./addressService');
 
@@ -1506,9 +1507,12 @@ exports.getOrder = async (orderId, userId) => {
         }
     }
 
+    const orderSummary = orderUtils.calculateOrderSummary(order);
+
     return {
         success: true,
-        order
+        order,
+        orderSummary
     };
 }
 
@@ -1588,11 +1592,11 @@ exports.postReturnItem = async (orderId, userId, orderItemId, reason, additional
 
     const sevenDays = 7 * 24 * 60 * 60 * 1000;
 
-    if (Date.now() > order.deliveredAt?.getTime() + sevenDays) {
+    if (!order.deliveredAt || Date.now() > order.deliveredAt.getTime() + sevenDays) {
         return {
             success: false,
-            message: "The return window has expired."
-        }
+            message: "The return window has expired or is unavailable."
+        };
     }
 
     if (!['Damaged or Defective', 'Received Incorrect Item', 'Performance Issues', 'Changed My Mind'].includes(reason)) {
@@ -1721,11 +1725,23 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
 
             let refundAmount = 0;
 
+            const nonCancelledItems = order.orderItems.filter((item) => {
+                return item.cancellationDetails?.cancelStatus !== "Cancelled";
+            });
+
+            const isLastNonCancelledItem = nonCancelledItems.length === 1;
+
             const paymentMethod = order.payment.paymentMethod;
 
             if (paymentMethod !== "COD") {
                 const itemPrice = orderItem.orderedPrice * orderItem.quantity;
-                refundAmount = Number((itemPrice - orderItem.discountAllocated).toFixed(2));
+                refundAmount = itemPrice - (orderItem.discountAllocated ?? 0);
+
+                if (isLastNonCancelledItem && paymentMethod !== "COD") {
+                    refundAmount += order.shippingCharge ?? 0;
+                }
+
+                refundAmount = Number(refundAmount.toFixed(2));
             }
 
             orderItem.cancellationDetails = {

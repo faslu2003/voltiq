@@ -604,9 +604,62 @@ body {
   margin-top: 4px;
 }
 
-.order-status-badge.item-status-badge {
-  padding: 3px 10px;
-  font-size: 11.5px;
+/* Item-level status badges: muted pastel backgrounds with darker readable text.
+   Colour values match the user-side Order Details page so the same status looks the same on both. */
+.item-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.item-status-badge .status-bullet-dot {
+  width: 7px;
+  height: 7px;
+  background-color: currentColor;
+}
+
+.badge-soft-red {
+  background-color: #fdecec;
+  border-color: #f5cccc;
+  color: #b42318;
+}
+
+.badge-soft-amber {
+  background-color: #fdf4dc;
+  border-color: #f2e0ae;
+  color: #9a6412;
+}
+
+.badge-soft-blue {
+  background-color: #e3eef5;
+  border-color: #c8deed;
+  color: #3d6b8f;
+}
+
+.badge-soft-purple {
+  background-color: #efeafd;
+  border-color: #e3dbf5;
+  color: #694CAC;
+}
+
+.badge-soft-teal {
+  background-color: #e3f5f3;
+  border-color: #c2e8e3;
+  color: #18766e;
+}
+
+.badge-soft-green {
+  background-color: #e7f6ec;
+  border-color: #c5e8d0;
+  color: #247a43;
 }
 
 .item-detail-note {
@@ -622,16 +675,16 @@ body {
 }
 
 .item-refund-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.item-refund-amount {
   font-size: 12.5px;
   font-weight: 600;
-}
-
-.item-refund-note.is-completed {
-  color: #16A34A;
-}
-
-.item-refund-note.is-pending {
-  color: #D97706;
+  color: var(--text-secondary);
 }
 
 /* Order Timeline Card */

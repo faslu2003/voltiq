@@ -1303,36 +1303,9 @@ exports.getOrderDetails = async (req, res) => {
             return res.redirect('/orders');
         }
 
-        const order = result.order;
+        const { order, orderSummary } = result;
 
-        let totalDiscount = order.discountAmount;
-        let totalPrice = order.totalPrice;
-
-        order.orderItems.forEach((orderItem) => {
-            if (orderItem.cancellationDetails.cancelStatus === "Cancelled") {
-                totalDiscount -= orderItem.discountAllocated;
-                totalPrice = totalPrice - (orderItem.orderedPrice * orderItem.quantity) + orderItem.discountAllocated;
-            }
-        });
-
-        let shipping;
-        let cod;
-
-        const hasValidOrder = order.orderItems.some((orderItem) => {
-            return orderItem.cancellationDetails.cancelStatus === "Not Requested";
-        });
-
-        if (hasValidOrder) {
-            shipping = order.shippingCharge;
-            cod = order.codCharge;
-        }
-        else {
-            shipping = 0;
-            cod = 0;
-            totalPrice = 0;
-        }
-
-        return res.render('user/order-item-details', { order, totalDiscount, totalPrice, shipping, cod });
+        return res.render('user/order-item-details', { order, orderSummary });
     }
     catch (err) {
         console.log(err);

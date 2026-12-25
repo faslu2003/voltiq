@@ -7,8 +7,10 @@ const WalletTransaction = require('../src/models/WalletTransaction');
 const Offer = require('../src/models/Offer');
 const Coupon = require('../src/models/Coupon');
 const CouponUsage = require('../src/models/CouponUsage');
-
+const Brand = require('../src/models/Brand');
 const SequenceCounter = require('../src/models/Counter');
+
+const orderUtils = require('../utils/orderUtils');
 
 const bcrypt = require('bcrypt');
 
@@ -16,7 +18,6 @@ const fs = require('fs');
 const path = require('path');
 
 const mongoose = require('mongoose');
-const Brand = require('../src/models/Brand');
 
 
 
@@ -924,49 +925,7 @@ exports.getOrder = async (orderId) => {
         }
     }
 
-    const cancelledItems = order.orderItems.filter((item) => {
-        return item.cancellationDetails?.cancelStatus === "Cancelled";
-    });
-
-    const activeItems = order.orderItems.filter((item) => {
-        return item.cancellationDetails?.cancelStatus !== "Cancelled";
-    });
-
-    let cancelledAmount = 0;
-    let cancellationRefundAmount = 0;
-    let returnRefundAmount = 0;
-
-    cancelledItems.forEach((item) => {
-        cancelledAmount += (item.orderedPrice * item.quantity) - (item.discountAllocated ?? 0);
-        if (item.cancellationDetails.refundStatus === "Completed") {
-            cancellationRefundAmount += item.cancellationDetails.refundAmount ?? 0;
-        }
-    });
-
-    activeItems.forEach((item) => {
-        if (item.returnDetails?.returnStatus === "Completed" &&
-            item.returnDetails?.refundStatus === "Completed"
-        ) {
-            returnRefundAmount += item.returnDetails.refundAmount ?? 0;
-        }
-    });
-
-    const allItemsCancelled = activeItems.length === 0;
-
-    const totalRefundAmount = cancellationRefundAmount + returnRefundAmount;
-
-    const adjustedOrderTotal = order.totalPrice - cancelledAmount;
-    const netOrderAmount = adjustedOrderTotal - returnRefundAmount;
-
-    const orderSummary = {
-        cancelledAmount: Number(cancelledAmount.toFixed(2)),
-        cancellationRefundAmount: Number(cancellationRefundAmount.toFixed(2)),
-        returnRefundAmount: Number(returnRefundAmount.toFixed(2)),
-        totalRefundAmount: Number(totalRefundAmount.toFixed(2)),
-        adjustedOrderTotal: Number(adjustedOrderTotal.toFixed(2)),
-        netOrderAmount: Number(netOrderAmount.toFixed(2)),
-        allItemsCancelled
-    };
+    const orderSummary = orderUtils.calculateOrderSummary(order);
 
     return {
         success: true,

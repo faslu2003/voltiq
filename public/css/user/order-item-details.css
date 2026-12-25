@@ -287,6 +287,16 @@ ul {
   background: var(--blue);
 }
 
+/* Derived order badge when every item is cancelled (soft red, same palette as the cancel badge) */
+.status-pill.is-cancelled {
+  background: #fdecec;
+  color: #b42318;
+}
+
+.status-pill.is-cancelled .status-dot {
+  background: #b42318;
+}
+
 .item-actions {
   display: flex;
   flex-direction: column;
@@ -355,13 +365,16 @@ ul {
 .cancel-status {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 8px;
-  padding: 6px 12px;
-  border-radius: 20px;
+  padding: 9px 14px;
+  border: 1px solid #f5cccc;
+  border-radius: 999px;
   font-size: 13px;
-  font-weight: 500;
-  color: #b91c1c;
-  background: #fee2e2;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #b42318;
+  background: #fdecec;
 }
 
 .cancel-status-dot {
@@ -370,7 +383,6 @@ ul {
   border-radius: 50%;
   background: #b42318;
   flex-shrink: 0;
-  background: #b42318;
 }
 
 button:disabled {
@@ -464,6 +476,36 @@ button:disabled {
 .summary-value {
   font-weight: 600;
   color: var(--text);
+}
+
+.summary-row-strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* Cancelled amounts and waived charges reuse the cancelled-item red */
+.summary-value.is-deduction {
+  color: rgb(200, 85, 85);
+}
+
+.summary-row-muted {
+  margin-top: 4px;
+}
+
+.summary-value.is-refund {
+  color: #247a43;
+}
+
+.summary-note {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.return-window-note {
+  font-size: 13px;
+  color: var(--text-muted);
 }
 
 .summary-row-cancelled {
@@ -727,26 +769,26 @@ button:disabled {
   border-radius: 50%;
 }
 
-/* Requested — Violet */
+/* Requested — Muted amber */
 .return-status-Requested {
-  background: #efeafd;
-  border-color: #e3dbf5;
-  color: #694CAC;
+  background: #fdf4dc;
+  border-color: #f2e0ae;
+  color: #9a6412;
 }
 
 .return-status-dot-Requested {
-  background: #694CAC;
+  background: #c58a1a;
 }
 
-/* Approved — Green */
+/* Approved — Soft blue */
 .return-status-Approved {
-  background: #e7f6ec;
-  border-color: #c5e8d0;
-  color: #247a43;
+  background: #e3eef5;
+  border-color: #c8deed;
+  color: #3d6b8f;
 }
 
 .return-status-dot-Approved {
-  background: #247a43;
+  background: #3d6b8f;
 }
 
 /* Rejected — Red */
@@ -771,15 +813,15 @@ button:disabled {
   background: #8a8590;
 }
 
-/* Picked Up — Blue */
+/* Picked Up — Muted purple */
 .return-status-Picked.Up {
-  background: #e3eef5;
-  border-color: #c8deed;
-  color: #3d6b8f;
+  background: #efeafd;
+  border-color: #e3dbf5;
+  color: #694CAC;
 }
 
 .return-status-dot-Picked.Up {
-  background: #3d6b8f;
+  background: #694CAC;
 }
 
 /* Received — Teal */
@@ -836,23 +878,50 @@ button:disabled {
 }
 
 .refund-status {
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
+.refund-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+/* Pending — Soft amber */
 .refund-status-Pending {
-  color: #b7791f;
+  background: #fdf4dc;
+  border-color: #f2e0ae;
+  color: #9a6412;
 }
 
 .refund-status-Initiated {
-  color: #2563eb;
+  background: #e3eef5;
+  border-color: #c8deed;
+  color: #3d6b8f;
 }
 
+/* Completed — Muted green */
 .refund-status-Completed {
-  color: #15803d;
+  background: #e7f6ec;
+  border-color: #c5e8d0;
+  color: #247a43;
 }
 
 .refund-status-Failed {
-  color: #dc2626;
+  background: #fdecec;
+  border-color: #f5cccc;
+  color: #b42318;
 }
 
 
