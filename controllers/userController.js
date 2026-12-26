@@ -220,10 +220,9 @@ export const postForgotPassword = async (req, res) => {
 
 export const getResetPassword = async (req, res) => {
 
+    const { token } = req.params;
+
     try {
-
-        const { token } = req.params;
-
         const result = await authService.validateResetToken(token);
 
         if (!result.success) {
@@ -241,13 +240,10 @@ export const getResetPassword = async (req, res) => {
 
 export const postResetPassword = async (req, res) => {
 
+    const { token } = req.params;
+
     try {
-
-        console.log("POST RESET ROUTE HIT");
-
-        const result = await authService.resetPassword(req.params.token, req.body);
-
-        const { token } = req.params;
+        const result = await authService.resetPassword(token, req.body);
 
         if (!result.success) {
             return res.render("user/reset-password", {
@@ -944,9 +940,15 @@ export const removeCartItem = async (req, res) => {
 
         const result = await userService.removeCartItem(userId, variantId);
 
-        return res.json(result);
+        return res.status(STATUS_CODES.OK).json(result);
     }
-    catch (err) { }
+    catch (err) {
+        console.log(err);
+        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
+            success: false,
+            message: "Something went wrong. Please try again."
+        });
+    }
 }
 
 
@@ -1125,7 +1127,7 @@ export const postCheckout = async (req, res) => {
 
             const coupon = couponResult.coupon;
 
-            let discountResult = await userService.applyCoupon(coupon, userId);
+            const discountResult = await userService.applyCoupon(coupon, userId);
 
             if (!discountResult.success) {
                 return res.status(STATUS_CODES.BAD_REQUEST).json({

@@ -200,7 +200,8 @@ export const getSalesReport = async (period, fromDate, toDate, page = 1, paginat
         }
     ]);
 
-    let { summary, orders, revenueTrends } = reportData[0];
+    let { summary, revenueTrends } = reportData[0];
+    const { orders } = reportData[0];
 
     revenueTrends = revenueUtils.fillMissingIntervals(revenueTrends, startDate, endDate, groupingUnit);
 

@@ -574,7 +574,7 @@ export const getProducts = async (categoryId, search, sort, maxPrice, selectedBr
         };
     }
 
-    let sortOption = {};
+    let sortOption;
 
     switch (sort) {
         case 'a-z': {
@@ -787,7 +787,7 @@ export const getWishlist = async (userId) => {
 
     const wishlistItems = [];
 
-    for (let variantId of variantIds) {
+    for (const variantId of variantIds) {
 
         const product = await Product.findOne({ "variants._id": variantId });
 
@@ -968,7 +968,7 @@ export const getCart = async (userId) => {
 
     const cartItems = [];
 
-    for (let item of items) {
+    for (const item of items) {
         const variantId = item.variantId;
 
         const entry = variantMap.get(variantId.toString());
@@ -1348,7 +1348,7 @@ export const applyCoupon = async (coupon, userId) => {
 
     const couponCode = coupon.couponCode;
 
-    let discountAmount = 0;
+    let discountAmount;
 
     let subtotal = 0;
 
@@ -1380,12 +1380,12 @@ export const applyCoupon = async (coupon, userId) => {
         };
     }
 
-    for (let item of cartItems) {
+    for (const item of cartItems) {
         subtotal += item.variant.finalPrice * item.quantity;
     }
 
     if (subtotal < coupon.minimumPurchase) {
-        let remainingPurchase = coupon.minimumPurchase - subtotal;
+        const remainingPurchase = coupon.minimumPurchase - subtotal;
         return {
             success: false,
             message: `Purchase for ₹${remainingPurchase.toLocaleString('en-IN')} more to avail the coupon.`
@@ -1476,12 +1476,12 @@ export const validateCartItems = async (userId) => {
         };
     }
 
-    let orderItems = [];
+    const orderItems = [];
 
     let subtotal = 0;
     let totalOfferSavings = 0;
 
-    for (let item of cartItems) {
+    for (const item of cartItems) {
 
         const { product, variant } = item;
 
@@ -1998,7 +1998,7 @@ const createOrder = async (orderData, session) => {
 
 const updateStock = async (orderItems, session) => {
 
-    for (let item of orderItems) {
+    for (const item of orderItems) {
         if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
             throw new Error("Invalid quantity.");
         }
@@ -2466,7 +2466,7 @@ const validateRazorpayPayment = (order, razorpayPayment) => {
 
 const validateOrderStock = async (orderItems) => {
 
-    for (let item of orderItems) {
+    for (const item of orderItems) {
         const product = await Product.findOne({
             _id: item.productId,
             variants: {

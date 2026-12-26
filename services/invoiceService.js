@@ -30,7 +30,7 @@ export const getInvoice = async (orderId, userId) => {
 
     const includedItemIds = order.invoice.includedItemIds;
 
-    let invoiceItems = [];
+    const invoiceItems = [];
 
     for (const id of includedItemIds) {
         for (const item of order.orderItems) {

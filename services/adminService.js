@@ -80,7 +80,7 @@ export const signin = async (body) => {
 
 export const getCustomers = async (page = 1, search, status, registered) => {
 
-    let filter = { role: "user" };
+    const filter = { role: "user" };
 
     if (search) {
         filter.$or = [
@@ -800,7 +800,7 @@ export const deleteProduct = async (id) => {
 
 export const getOrders = async (search, status, dateRange, page) => {
 
-    let filter = {};
+    const filter = {};
 
     if (search) {
         filter.$or = [
