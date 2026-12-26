@@ -3,255 +3,261 @@
    Consistent across all Voltiq Admin Portal pages
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Kalnia:wght@500;700&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Kalnia:wght@500;700&display=swap");
 
 .admin-layout {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  min-height: 100vh;
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
 }
 
 aside.admin-sidebar {
-  width: 260px;
-  flex-shrink: 0;
-  background-color: #FAF8F5;
-  border-right: 1px solid #ECE7F2;
-  padding: 24px 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 0;
-  height: 100vh;
-  position: sticky;
-  top: 0;
-  overflow-y: auto;
-  z-index: 20;
+    width: 260px;
+    flex-shrink: 0;
+    background-color: #faf8f5;
+    border-right: 1px solid #ece7f2;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    overflow-y: auto;
+    z-index: 20;
 }
 
 aside.admin-sidebar,
 aside.admin-sidebar * {
-  box-sizing: border-box;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  -webkit-font-smoothing: antialiased;
+    box-sizing: border-box;
+    font-family:
+        "Plus Jakarta Sans",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
 
 aside.admin-sidebar .brand-wrapper {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px 24px 8px;
-  margin: 0;
-  text-decoration: none;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px 24px 8px;
+    margin: 0;
+    text-decoration: none;
 }
 
 aside.admin-sidebar .brand-bolt-icon {
-  width: 22px;
-  height: 22px;
-  color: #653BB6;
-  flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    color: #653bb6;
+    flex-shrink: 0;
 }
 
 aside.admin-sidebar .brand-text-block {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
 }
 
 aside.admin-sidebar .brand-title {
-  font-family: 'Kalnia', serif;
-  font-size: 20px;
-  font-weight: 700;
-  color: #653BB6;
-  letter-spacing: -0.3px;
+    font-family: "Kalnia", serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #653bb6;
+    letter-spacing: -0.3px;
 }
 
 aside.admin-sidebar .brand-subtitle {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.9px;
-  text-transform: uppercase;
-  color: #71717A;
-  margin-top: 2px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: #71717a;
+    margin-top: 2px;
 }
 
 aside.admin-sidebar .sidebar-logout-form {
-  margin: 0 0 18px 0;
-  padding: 0;
+    margin: 0 0 18px 0;
+    padding: 0;
 }
 
 aside.admin-sidebar .logout-btn {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  margin: 0;
-  border-radius: 10px;
-  border: 1px solid #ECE7F2;
-  background-color: #FFFFFF;
-  color: #3F3F46;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-  width: 100%;
-  transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    margin: 0;
+    border-radius: 10px;
+    border: 1px solid #ece7f2;
+    background-color: #ffffff;
+    color: #3f3f46;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s ease;
 }
 
 aside.admin-sidebar .logout-btn .icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
 }
 
 aside.admin-sidebar .logout-btn:hover {
-  background-color: #FEF2F2;
-  color: #DC2626;
-  border-color: #FECACA;
+    background-color: #fef2f2;
+    color: #dc2626;
+    border-color: #fecaca;
 }
 
 aside.admin-sidebar .sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
 }
 
 aside.admin-sidebar .nav-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 11px 14px;
-  margin: 0;
-  border: none;
-  border-right: none;
-  border-radius: 10px;
-  background-color: transparent;
-  text-decoration: none;
-  text-align: left;
-  color: #4A4A55;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.3;
-  transition: all 0.2s ease;
-  cursor: pointer;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    margin: 0;
+    border: none;
+    border-right: none;
+    border-radius: 10px;
+    background-color: transparent;
+    text-decoration: none;
+    text-align: left;
+    color: #4a4a55;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.3;
+    transition: all 0.2s ease;
+    cursor: pointer;
 }
 
 aside.admin-sidebar .nav-item:hover {
-  background-color: #F4EFFC;
-  color: #653BB6;
+    background-color: #f4effc;
+    color: #653bb6;
 }
 
 aside.admin-sidebar .nav-item.active {
-  background-color: #ECE6F8;
-  color: #653BB6;
-  font-weight: 700;
-  border-right: none;
+    background-color: #ece6f8;
+    color: #653bb6;
+    font-weight: 700;
+    border-right: none;
 }
 
 aside.admin-sidebar .nav-item-content {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
 }
 
 aside.admin-sidebar .nav-icon {
-  width: 18px;
-  height: 18px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: inherit;
-  flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    flex-shrink: 0;
 }
 
 aside.admin-sidebar .nav-chevron {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  transition: transform 0.2s ease;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
 }
 
 aside.admin-sidebar .nav-item[aria-expanded="true"] .nav-chevron {
-  transform: rotate(180deg);
+    transform: rotate(180deg);
 }
 
 aside.admin-sidebar .sub-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-left: 36px;
-  margin: 2px 0 6px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 36px;
+    margin: 2px 0 6px 0;
 }
 
 aside.admin-sidebar .sub-nav.collapsed {
-  display: none;
+    display: none;
 }
 
 aside.admin-sidebar .sub-nav-item {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  padding: 8px 12px;
-  margin: 0;
-  border-radius: 8px;
-  text-decoration: none;
-  color: #52525B;
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.3;
-  position: relative;
-  transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 8px 12px;
+    margin: 0;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #52525b;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    position: relative;
+    transition: all 0.15s ease;
 }
 
 aside.admin-sidebar .sub-nav-item .nav-icon {
-  width: 14px;
-  height: 14px;
+    width: 14px;
+    height: 14px;
 }
 
 aside.admin-sidebar .sub-nav-item:hover {
-  color: #653BB6;
-  background-color: rgba(239, 232, 254, 0.5);
+    color: #653bb6;
+    background-color: rgba(239, 232, 254, 0.5);
 }
 
 aside.admin-sidebar .sub-nav-item.active {
-  background-color: #EFE8FE;
-  color: #653BB6;
-  font-weight: 700;
+    background-color: #efe8fe;
+    color: #653bb6;
+    font-weight: 700;
 }
 
 aside.admin-sidebar .sub-nav-item.active::before {
-  content: '';
-  position: absolute;
-  left: -36px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 20px;
-  background-color: #653BB6;
-  border-radius: 0 4px 4px 0;
+    content: "";
+    position: absolute;
+    left: -36px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background-color: #653bb6;
+    border-radius: 0 4px 4px 0;
 }
 
 @media (max-width: 860px) {
-  .admin-layout {
-    grid-template-columns: 1fr;
-  }
+    .admin-layout {
+        grid-template-columns: 1fr;
+    }
 
-  .app {
-    flex-direction: column;
-  }
+    .app {
+        flex-direction: column;
+    }
 
-  aside.admin-sidebar {
-    display: flex;
-    width: 100%;
-    position: static;
-    height: auto;
-    border-right: none;
-    border-bottom: 1px solid #ECE7F2;
-  }
+    aside.admin-sidebar {
+        display: flex;
+        width: 100%;
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid #ece7f2;
+    }
 }

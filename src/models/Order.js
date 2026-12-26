@@ -1,10 +1,17 @@
-import mongoose from 'mongoose';
-
+import mongoose from "mongoose";
 
 const returnSchema = new mongoose.Schema({
     returnStatus: {
         type: String,
-        enum: ["Not Requested", "Requested", "Approved", "Rejected", "Picked Up", "Received", "Completed"],
+        enum: [
+            "Not Requested",
+            "Requested",
+            "Approved",
+            "Rejected",
+            "Picked Up",
+            "Received",
+            "Completed"
+        ],
         default: "Not Requested"
     },
     reason: {
@@ -26,7 +33,6 @@ const returnSchema = new mongoose.Schema({
     }
 });
 
-
 const cancelSchema = new mongoose.Schema({
     cancelStatus: {
         type: String,
@@ -47,13 +53,12 @@ const cancelSchema = new mongoose.Schema({
         type: String,
         enum: ["Not Applicable", "Pending", "Completed"]
     }
-})
-
+});
 
 const orderItemsSchema = new mongoose.Schema({
     productId: {
         type: mongoose.SchemaTypes.ObjectId,
-        ref: 'Product',
+        ref: "Product",
         required: true
     },
     variantId: {
@@ -110,7 +115,6 @@ const orderItemsSchema = new mongoose.Schema({
     }
 });
 
-
 const shippingAddressSchema = new mongoose.Schema({
     fullName: {
         type: String,
@@ -118,7 +122,7 @@ const shippingAddressSchema = new mongoose.Schema({
     },
     phoneNumber: {
         type: Number,
-        required: true,
+        required: true
     },
     houseName: {
         type: String,
@@ -149,7 +153,6 @@ const shippingAddressSchema = new mongoose.Schema({
     }
 });
 
-
 const paymentSchema = new mongoose.Schema({
     paymentMethod: {
         type: String,
@@ -159,8 +162,7 @@ const paymentSchema = new mongoose.Schema({
     transactionId: {
         type: String,
         required: function () {
-            return this.paymentMethod === "Razorpay"
-                && this.paymentStatus === "Paid";
+            return this.paymentMethod === "Razorpay" && this.paymentStatus === "Paid";
         }
     },
     razorpayOrderId: {
@@ -176,113 +178,119 @@ const paymentSchema = new mongoose.Schema({
     }
 });
 
-
-const invoiceSchema = new mongoose.Schema({
-    invoiceNumber: {
-        type: String,
-        required: true
-    },
-    issuedAt: {
-        type: Date,
-        required: true
-    },
-    includedItemIds: {
-        type: [mongoose.Schema.Types.ObjectId],
-        required: true
-    }
-}, { _id: false });
-
-
-
-const orderSchema = new mongoose.Schema({
-    orderId: {
-        type: String,
-        required: true,
-        unique: true
-    },
-    userId: {
-        type: mongoose.SchemaTypes.ObjectId,
-        ref: 'User',
-        required: true
-    },
-    orderItems: {
-        type: [orderItemsSchema],
-        required: true
-    },
-    subtotal: {
-        type: Number,
-        min: 0,
-        required: true
-    },
-    totalOfferSavings: {
-        type: Number,
-        min: 0,
-        default: 0
-    },
-    shippingCharge: {
-        type: Number,
-        default: 0
-    },
-    codCharge: {
-        type: Number
-    },
-    couponId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Coupon'
-    },
-    discountAmount: {
-        type: Number,
-        min: 0
-    },
-    totalPrice: {
-        type: Number,
-        min: 0,
-        required: true
-    },
-    shippingAddress: {
-        type: shippingAddressSchema,
-        required: true
-    },
-    payment: {
-        type: paymentSchema,
-        required: true
-    },
-    orderStatus: {
-        type: String,
-        enum: ["Pending", "Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered"],
-        default: function () {
-            if (this.payment?.paymentMethod === "Razorpay") {
-                return "Pending";
-            }
-            else {
-                return "Confirmed"
-            }
+const invoiceSchema = new mongoose.Schema(
+    {
+        invoiceNumber: {
+            type: String,
+            required: true
         },
-        required: true
-    },
-    deliveredAt: {
-        type: Date,
-        required: function () {
-            return this.orderStatus === "Delivered"
+        issuedAt: {
+            type: Date,
+            required: true
+        },
+        includedItemIds: {
+            type: [mongoose.Schema.Types.ObjectId],
+            required: true
         }
     },
-    // statusHistory: [{
-    //     status: String,
-    //     updatedAt: Date
-    // }],
-    estimatedDelivery: {
-        type: Date
+    { _id: false }
+);
+
+const orderSchema = new mongoose.Schema(
+    {
+        orderId: {
+            type: String,
+            required: true,
+            unique: true
+        },
+        userId: {
+            type: mongoose.SchemaTypes.ObjectId,
+            ref: "User",
+            required: true
+        },
+        orderItems: {
+            type: [orderItemsSchema],
+            required: true
+        },
+        subtotal: {
+            type: Number,
+            min: 0,
+            required: true
+        },
+        totalOfferSavings: {
+            type: Number,
+            min: 0,
+            default: 0
+        },
+        shippingCharge: {
+            type: Number,
+            default: 0
+        },
+        codCharge: {
+            type: Number
+        },
+        couponId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Coupon"
+        },
+        discountAmount: {
+            type: Number,
+            min: 0
+        },
+        totalPrice: {
+            type: Number,
+            min: 0,
+            required: true
+        },
+        shippingAddress: {
+            type: shippingAddressSchema,
+            required: true
+        },
+        payment: {
+            type: paymentSchema,
+            required: true
+        },
+        orderStatus: {
+            type: String,
+            enum: [
+                "Pending",
+                "Confirmed",
+                "Processing",
+                "Shipped",
+                "Out for Delivery",
+                "Delivered"
+            ],
+            default: function () {
+                if (this.payment?.paymentMethod === "Razorpay") {
+                    return "Pending";
+                } else {
+                    return "Confirmed";
+                }
+            },
+            required: true
+        },
+        deliveredAt: {
+            type: Date,
+            required: function () {
+                return this.orderStatus === "Delivered";
+            }
+        },
+        // statusHistory: [{
+        //     status: String,
+        //     updatedAt: Date
+        // }],
+        estimatedDelivery: {
+            type: Date
+        },
+        invoice: {
+            type: invoiceSchema,
+            default: null
+        }
     },
-    invoice: {
-        type: invoiceSchema,
-        default: null
-    }
-},
     {
         timestamps: true
     }
 );
-
 
 orderSchema.index(
     { "invoice.invoiceNumber": 1 },
@@ -294,9 +302,6 @@ orderSchema.index(
     }
 );
 
-
-const Order = mongoose.model('order', orderSchema);
-
-
+const Order = mongoose.model("order", orderSchema);
 
 export default Order;

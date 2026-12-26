@@ -1,31 +1,30 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
-
-const brandSchema = new mongoose.Schema({
-    name: {
-        type: String,
-        trim: true,
-        required: true
+const brandSchema = new mongoose.Schema(
+    {
+        name: {
+            type: String,
+            trim: true,
+            required: true
+        },
+        description: {
+            type: String,
+            trim: true
+        },
+        logoUrl: {
+            type: String,
+            required: true
+        },
+        isActive: {
+            type: Boolean,
+            default: true,
+            required: true
+        }
     },
-    description: {
-        type: String,
-        trim: true
-    },
-    logoUrl: {
-        type: String,
-        required: true
-    },
-    isActive: {
-        type: Boolean,
-        default: true,
-        required: true
+    {
+        timestamps: true
     }
-},
-{
-    timestamps: true
-}
 );
-
 
 brandSchema.index(
     { name: 1 },
@@ -38,8 +37,6 @@ brandSchema.index(
     }
 );
 
-
-const Brand = mongoose.model('Brand', brandSchema);
-
+const Brand = mongoose.model("Brand", brandSchema);
 
 export default Brand;

@@ -1,5 +1,4 @@
-import mongoose from 'mongoose';
-
+import mongoose from "mongoose";
 
 const variantSchema = new mongoose.Schema({
     color: {
@@ -36,47 +35,45 @@ const variantSchema = new mongoose.Schema({
     }
 });
 
-
-const productSchema = new mongoose.Schema({
-    name: {
-        type: String,
-        required: true
+const productSchema = new mongoose.Schema(
+    {
+        name: {
+            type: String,
+            required: true
+        },
+        description: {
+            type: String,
+            required: true
+        },
+        highlights: {
+            type: [String],
+            required: true
+        },
+        isActive: {
+            type: Boolean,
+            default: true,
+            required: true
+        },
+        brandId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Brand",
+            required: true
+        },
+        categoryId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Category",
+            required: true
+        },
+        variants: {
+            type: [variantSchema],
+            required: true
+        }
     },
-    description: {
-        type: String,
-        required: true
-    },
-    highlights: {
-        type: [String],
-        required: true
-    },
-    isActive: {
-        type: Boolean,
-        default: true,
-        required: true
-    },
-    brandId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Brand',
-        required: true
-    },
-    categoryId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Category',
-        required: true
-    },
-    variants: {
-        type: [variantSchema],
-        required: true
+    {
+        timestamps: true
     }
-},
-{
-    timestamps: true
-}
 );
 
-
-const Product = mongoose.model('Product', productSchema);
-
+const Product = mongoose.model("Product", productSchema);
 
 export default Product;

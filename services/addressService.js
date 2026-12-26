@@ -1,10 +1,10 @@
 export const validateAddress = async (body) => {
-
     const { houseName, locality, city, state, pincode } = body;
 
     const address = `${houseName}, ${locality}, ${city}, ${state}, ${pincode}, India`;
 
-    const url = `https://api.geoapify.com/v1/geocode/search` +
+    const url =
+        `https://api.geoapify.com/v1/geocode/search` +
         `?text=${encodeURIComponent(address)}` +
         `&filter=countrycode:in` +
         `&format=json` +
@@ -24,4 +24,4 @@ export const validateAddress = async (body) => {
     }
 
     return data;
-}
+};

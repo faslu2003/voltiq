@@ -1,8 +1,6 @@
-import Offer from '../src/models/Offer.js';
-
+import Offer from "../src/models/Offer.js";
 
 function calculateDiscount(price, offer) {
-
     if (!offer) {
         return 0;
     }
@@ -15,7 +13,6 @@ function calculateDiscount(price, offer) {
 }
 
 async function getApplicableOffers(productId, categoryId) {
-
     const now = new Date();
 
     const [productOffer, categoryOffer] = await Promise.all([
@@ -42,7 +39,6 @@ async function getApplicableOffers(productId, categoryId) {
 }
 
 function getBestOffer(price, productOffer, categoryOffer) {
-
     const productDiscount = calculateDiscount(price, productOffer);
     const categoryDiscount = calculateDiscount(price, categoryOffer);
 
@@ -55,7 +51,6 @@ function getBestOffer(price, productOffer, categoryOffer) {
     }
 
     if (categoryDiscount > productDiscount) {
-
         const finalPrice = price - categoryDiscount;
 
         return {
@@ -63,9 +58,7 @@ function getBestOffer(price, productOffer, categoryOffer) {
             discountAmount: categoryDiscount,
             finalPrice
         };
-    }
-    else {
-
+    } else {
         const finalPrice = price - productDiscount;
 
         return {
@@ -77,7 +70,6 @@ function getBestOffer(price, productOffer, categoryOffer) {
 }
 
 async function getBulkApplicableOffers(productIds, categoryIds) {
-
     const now = new Date();
 
     const [productOffers, categoryOffers] = await Promise.all([
@@ -101,17 +93,13 @@ async function getBulkApplicableOffers(productIds, categoryIds) {
     const categoryOfferMap = new Map();
 
     for (const offer of productOffers) {
-
         for (const productId of offer.productIds) {
-
             productOfferMap.set(productId.toString(), offer);
         }
     }
 
     for (const offer of categoryOffers) {
-
         for (const categoryId of offer.categoryIds) {
-
             categoryOfferMap.set(categoryId.toString(), offer);
         }
     }
@@ -122,10 +110,4 @@ async function getBulkApplicableOffers(productIds, categoryIds) {
     };
 }
 
-
-export {
-    calculateDiscount,
-    getApplicableOffers,
-    getBestOffer,
-    getBulkApplicableOffers
-};
+export { calculateDiscount, getApplicableOffers, getBestOffer, getBulkApplicableOffers };

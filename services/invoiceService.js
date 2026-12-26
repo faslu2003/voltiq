@@ -1,13 +1,11 @@
-import Order from '../src/models/Order.js';
+import Order from "../src/models/Order.js";
 
-import ejs from 'ejs';
-import path from 'node:path';
+import ejs from "ejs";
+import path from "node:path";
 
-import * as pdfGenerator from '../utils/pdfGenerator.js';
-
+import * as pdfGenerator from "../utils/pdfGenerator.js";
 
 export const getInvoice = async (orderId, userId) => {
-
     const filter = { orderId };
 
     if (userId) filter.userId = userId;
@@ -41,9 +39,7 @@ export const getInvoice = async (orderId, userId) => {
         }
     }
 
-    if (invoiceItems.length === 0 ||
-        invoiceItems.length !== includedItemIds.length
-    ) {
+    if (invoiceItems.length === 0 || invoiceItems.length !== includedItemIds.length) {
         return {
             success: false,
             message: "Invoice data is incomplete."
@@ -72,7 +68,6 @@ export const getInvoice = async (orderId, userId) => {
     const { invoiceNumber, issuedAt } = order.invoice;
     const { shippingAddress, payment } = order;
 
-
     return {
         success: true,
         invoice: {
@@ -91,18 +86,16 @@ export const getInvoice = async (orderId, userId) => {
             grandTotal
         }
     };
-}
-
+};
 
 export const generateInvoicePdf = async (orderId, userId) => {
-
     const result = await getInvoice(orderId, userId);
 
     if (!result.success) {
         return result;
     }
 
-    const templatePath = path.join(import.meta.dirname, '../views/shared/invoice.ejs');
+    const templatePath = path.join(import.meta.dirname, "../views/shared/invoice.ejs");
 
     const html = await ejs.renderFile(templatePath, {
         invoice: result.invoice
@@ -115,4 +108,4 @@ export const generateInvoicePdf = async (orderId, userId) => {
         pdf,
         invoiceNumber: result.invoice.invoiceNumber
     };
-}
+};

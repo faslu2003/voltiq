@@ -1,5 +1,4 @@
 export const calculateOrderSummary = (order) => {
-
     const cancelledItems = order.orderItems.filter((item) => {
         return item.cancellationDetails?.cancelStatus === "Cancelled";
     });
@@ -13,14 +12,15 @@ export const calculateOrderSummary = (order) => {
     let returnRefundAmount = 0;
 
     cancelledItems.forEach((item) => {
-        cancelledAmount += (item.orderedPrice * item.quantity) - (item.discountAllocated ?? 0);
+        cancelledAmount += item.orderedPrice * item.quantity - (item.discountAllocated ?? 0);
         if (item.cancellationDetails.refundStatus === "Completed") {
             cancellationRefundAmount += item.cancellationDetails.refundAmount ?? 0;
         }
     });
 
     nonCancelledItems.forEach((item) => {
-        if (item.returnDetails?.returnStatus === "Completed" &&
+        if (
+            item.returnDetails?.returnStatus === "Completed" &&
             item.returnDetails?.refundStatus === "Completed"
         ) {
             returnRefundAmount += item.returnDetails.refundAmount ?? 0;
@@ -29,19 +29,15 @@ export const calculateOrderSummary = (order) => {
 
     const allItemsCancelled = nonCancelledItems.length === 0;
 
-    const cancelledShippingCharge = allItemsCancelled
-    ? (order.shippingCharge ?? 0)
-    : 0;
+    const cancelledShippingCharge = allItemsCancelled ? (order.shippingCharge ?? 0) : 0;
 
-    const cancelledCodCharge = allItemsCancelled && 
-    order.payment.paymentMethod === "COD"
-    ? (order.codCharge ?? 0)
-    : 0;
+    const cancelledCodCharge =
+        allItemsCancelled && order.payment.paymentMethod === "COD" ? (order.codCharge ?? 0) : 0;
 
     const totalRefundAmount = cancellationRefundAmount + returnRefundAmount;
 
-    const adjustedOrderTotal = order.totalPrice - cancelledAmount
-    - cancelledShippingCharge - cancelledCodCharge;
+    const adjustedOrderTotal =
+        order.totalPrice - cancelledAmount - cancelledShippingCharge - cancelledCodCharge;
 
     const netOrderAmount = adjustedOrderTotal - returnRefundAmount;
 
@@ -56,4 +52,4 @@ export const calculateOrderSummary = (order) => {
         cancelledShippingCharge,
         cancelledCodCharge
     };
-}
+};

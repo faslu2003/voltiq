@@ -2,14 +2,9 @@ import js from "@eslint/js";
 import globals from "globals";
 import eslintConfigPrettier from "eslint-config-prettier/flat";
 
-
 export default [
     {
-        ignores: [
-            "node_modules/**",
-            "uploads/**",
-            "public/**"
-        ]
+        ignores: ["node_modules/**", "uploads/**", "public/**"]
     },
     js.configs.recommended,
     {

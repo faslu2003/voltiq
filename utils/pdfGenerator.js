@@ -1,10 +1,8 @@
 import puppeteer from "puppeteer";
 
-
 export const generatePDF = async (html, landscape = false) => {
-
     const browser = await puppeteer.launch({
-        headless: 'shell'
+        headless: "shell"
     });
 
     try {
@@ -13,15 +11,14 @@ export const generatePDF = async (html, landscape = false) => {
         await page.setContent(html);
 
         const pdf = await page.pdf({
-            format: 'A4',
+            format: "A4",
             landscape,
             printBackground: true,
             preferCSSPageSize: true
         });
 
         return pdf;
-    }
-    finally {
+    } finally {
         await browser.close();
     }
-}
+};

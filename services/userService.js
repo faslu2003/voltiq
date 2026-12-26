@@ -1,41 +1,36 @@
-import User from '../src/models/User.js';
-import Address from '../src/models/Address.js';
-import Product from '../src/models/Product.js';
-import Cart from '../src/models/Cart.js';
-import Wishlist from '../src/models/Wishlist.js';
-import Category from '../src/models/Category.js';
-import Offer from '../src/models/Offer.js';
-import Coupon from '../src/models/Coupon.js';
-import CouponUsage from '../src/models/CouponUsage.js';
-import Order from '../src/models/Order.js';
-import Wallet from '../src/models/Wallet.js';
-import WalletTransaction from '../src/models/WalletTransaction.js';
+import User from "../src/models/User.js";
+import Address from "../src/models/Address.js";
+import Product from "../src/models/Product.js";
+import Cart from "../src/models/Cart.js";
+import Wishlist from "../src/models/Wishlist.js";
+import Category from "../src/models/Category.js";
+import Offer from "../src/models/Offer.js";
+import Coupon from "../src/models/Coupon.js";
+import CouponUsage from "../src/models/CouponUsage.js";
+import Order from "../src/models/Order.js";
+import Wallet from "../src/models/Wallet.js";
+import WalletTransaction from "../src/models/WalletTransaction.js";
 
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
-import razorpay from '../config/razorpay.js';
+import razorpay from "../config/razorpay.js";
 
-import { getBulkApplicableOffers, getBestOffer, getApplicableOffers } from '../utils/offerUtils.js';
-import * as orderUtils from '../utils/orderUtils.js';
+import { getBulkApplicableOffers, getBestOffer, getApplicableOffers } from "../utils/offerUtils.js";
+import * as orderUtils from "../utils/orderUtils.js";
 
-import * as addressService from './addressService.js';
+import * as addressService from "./addressService.js";
 
-import bcrypt from 'bcrypt';
-import * as mailer from '../utils/mailer.js';
+import bcrypt from "bcrypt";
+import * as mailer from "../utils/mailer.js";
 
-import crypto from 'node:crypto';
-import Brand from '../src/models/Brand.js';
-
-
+import crypto from "node:crypto";
+import Brand from "../src/models/Brand.js";
 
 export const getUser = async (userId) => {
-
     return await User.findById(userId);
-}
-
+};
 
 export const editProfile = async (body, file, session) => {
-
     const { fullName, email, phoneNumber } = body;
 
     const id = session.user.id;
@@ -48,7 +43,7 @@ export const editProfile = async (body, file, session) => {
             return {
                 success: false,
                 message: "Please enter a valid name."
-            }
+            };
         }
         await User.updateOne({ _id: id }, { fullName });
     }
@@ -60,7 +55,7 @@ export const editProfile = async (body, file, session) => {
                 return {
                     success: false,
                     message: "Please enter a valid 10-digit phone number."
-                }
+                };
             }
         }
         await User.updateOne({ _id: id }, { phoneNumber });
@@ -70,9 +65,8 @@ export const editProfile = async (body, file, session) => {
 
     if (removeProfilePic) {
         await User.updateOne({ _id: id }, { $set: { profileImgUrl: null } });
-    }
-    else if (file) {
-        await User.updateOne({ _id: id }, { $set: { profileImgUrl: `/uploads/${file.filename}` } })
+    } else if (file) {
+        await User.updateOne({ _id: id }, { $set: { profileImgUrl: `/uploads/${file.filename}` } });
     }
 
     if (email !== user.email) {
@@ -81,24 +75,22 @@ export const editProfile = async (body, file, session) => {
             return {
                 success: false,
                 message: "Please enter a valid email address."
-            }
+            };
         }
         session.newEmail = email;
         return {
             success: true,
             requiresEmailVerification: true
-        }
+        };
     }
 
     return {
         success: true,
         message: "Edited successfully."
-    }
-}
-
+    };
+};
 
 export const verifyCurrentEmail = () => {
-
     function generateOTP() {
         return Math.floor(100000 + Math.random() * 900000).toString();
     }
@@ -111,35 +103,32 @@ export const verifyCurrentEmail = () => {
         otp,
         otpExpiry: Date.now() + 3 * 60 * 1000,
         resendOtpExpiry: Date.now() + 60 * 1000
-    }
-}
+    };
+};
 
 export const verifyOtp1 = (body, session) => {
-
     const enteredOTP = Object.values(body).join("");
 
     if (Date.now() > session.otpExpiry) {
         return {
             success: false,
             message: "OTP has expired."
-        }
+        };
     }
 
     if (enteredOTP !== session.otp) {
         return {
             success: false,
             message: "Entered OTP is invalid."
-        }
+        };
     }
 
     return {
         success: true
-    }
-}
-
+    };
+};
 
 export const verifyNewEmail = (body, session) => {
-
     function generateOTP() {
         return Math.floor(100000 + Math.random() * 900000).toString();
     }
@@ -153,26 +142,24 @@ export const verifyNewEmail = (body, session) => {
         otp,
         otpExpiry: Date.now() + 3 * 60 * 1000,
         resendOtpExpiry: Date.now() + 60 * 1000
-    }
-}
-
+    };
+};
 
 export const verifyOtp2 = async (body, session) => {
-
     const enteredOTP = Object.values(body).join("");
 
     if (Date.now() > session.otpExpiry) {
         return {
             success: false,
             message: "OTP has expired."
-        }
+        };
     }
 
     if (enteredOTP !== session.otp) {
         return {
             success: false,
             message: "Entered OTP is invalid."
-        }
+        };
     }
 
     await User.updateOne({ _id: session.user.id }, { email: session.newEmail });
@@ -184,12 +171,10 @@ export const verifyOtp2 = async (body, session) => {
     return {
         success: true,
         message: "Email updated successfully."
-    }
-}
-
+    };
+};
 
 export const resendOtp = async (session) => {
-
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const email = session.pendingUser.email;
 
@@ -204,11 +189,9 @@ export const resendOtp = async (session) => {
         success: true,
         resendSeconds: 60
     };
-}
-
+};
 
 export const changePassword = async (body, session) => {
-
     const { currentPassword, newPassword, confirmPassword } = body;
 
     const user = await User.findById(session.user.id);
@@ -217,7 +200,7 @@ export const changePassword = async (body, session) => {
         return {
             success: false,
             message: "Password cannot be changed for accounts created with Google."
-        }
+        };
     }
 
     const isMatch = await bcrypt.compare(currentPassword, user.password);
@@ -225,30 +208,32 @@ export const changePassword = async (body, session) => {
         return {
             success: false,
             message: "Please enter the correct password."
-        }
+        };
     }
 
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&^#()_\-+=])[A-Za-z\d@$!%*?&^#()_\-+=]{8,}$/;
+    const passwordRegex =
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&^#()_\-+=])[A-Za-z\d@$!%*?&^#()_\-+=]{8,}$/;
 
     if (!passwordRegex.test(newPassword)) {
         return {
             success: false,
-            message: "Password must be at least 8 characters long and include at least one uppercase letter, one lowercase letter, one number, and one special character."
-        }
+            message:
+                "Password must be at least 8 characters long and include at least one uppercase letter, one lowercase letter, one number, and one special character."
+        };
     }
 
     if (newPassword === currentPassword) {
         return {
             success: false,
             message: "New password cannot be the same as your current password."
-        }
+        };
     }
 
     if (newPassword !== confirmPassword) {
         return {
             success: false,
             message: "Passwords do not match."
-        }
+        };
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
@@ -258,9 +243,8 @@ export const changePassword = async (body, session) => {
     return {
         success: true,
         message: "Password changed successfully."
-    }
-}
-
+    };
+};
 
 function normalize(value) {
     return value
@@ -270,14 +254,32 @@ function normalize(value) {
 }
 
 export const addAddress = async (body, session) => {
+    const {
+        fullName,
+        phoneNumber,
+        pincode,
+        houseName,
+        locality,
+        landmark,
+        city,
+        state,
+        addressType
+    } = body;
 
-    const { fullName, phoneNumber, pincode, houseName, locality, landmark, city, state, addressType } = body;
-
-    if (!fullName || !phoneNumber || !pincode || !houseName || !locality || !city || !state || !addressType) {
+    if (
+        !fullName ||
+        !phoneNumber ||
+        !pincode ||
+        !houseName ||
+        !locality ||
+        !city ||
+        !state ||
+        !addressType
+    ) {
         return {
             success: false,
             message: "Please fill in all the fields."
-        }
+        };
     }
 
     const isDefault = body.isDefault === "true";
@@ -295,7 +297,7 @@ export const addAddress = async (body, session) => {
         return {
             success: false,
             message: "Please enter a valid name."
-        }
+        };
     }
 
     const phoneNumRegex = /^[6-9]\d{9}$/;
@@ -303,7 +305,7 @@ export const addAddress = async (body, session) => {
         return {
             success: false,
             message: "Please enter a valid 10-digit phone number."
-        }
+        };
     }
 
     const pincodeRegex = /^[1-9][0-9]{5}$/;
@@ -324,16 +326,12 @@ export const addAddress = async (body, session) => {
         };
     }
 
-    const isValidAddress = result.results.some(address => {
+    const isValidAddress = result.results.some((address) => {
+        const countryMatches = address.country_code?.toLowerCase() === "in";
 
-        const countryMatches =
-            address.country_code?.toLowerCase() === "in";
+        const pincodeMatches = address.postcode === pincode;
 
-        const pincodeMatches =
-            address.postcode === pincode;
-
-        const stateMatches =
-            address.state?.toLowerCase() === state.toLowerCase();
+        const stateMatches = address.state?.toLowerCase() === state.toLowerCase();
 
         const submittedLocality = normalize(locality);
         const submittedCity = normalize(city);
@@ -347,24 +345,20 @@ export const addAddress = async (body, session) => {
             address.suburb,
             address.county,
             address.county_district,
-            address.state_district,
+            address.state_district
         ].map(normalize);
 
-        const locationMatches = geoLocations.some(location =>
-            location === submittedLocality ||
-            location === submittedCity ||
-            location?.includes(submittedLocality) ||
-            submittedLocality.includes(location) ||
-            location?.includes(submittedCity) ||
-            submittedCity.includes(location)
+        const locationMatches = geoLocations.some(
+            (location) =>
+                location === submittedLocality ||
+                location === submittedCity ||
+                location?.includes(submittedLocality) ||
+                submittedLocality.includes(location) ||
+                location?.includes(submittedCity) ||
+                submittedCity.includes(location)
         );
 
-        return (
-            countryMatches &&
-            pincodeMatches &&
-            stateMatches &&
-            locationMatches
-        );
+        return countryMatches && pincodeMatches && stateMatches && locationMatches;
     });
 
     if (!isValidAddress) {
@@ -379,7 +373,7 @@ export const addAddress = async (body, session) => {
         return {
             success: false,
             message: "You can only add maximum 3 addresses"
-        }
+        };
     }
 
     await Address.create({
@@ -398,13 +392,21 @@ export const addAddress = async (body, session) => {
 
     return {
         success: true
-    }
-}
-
+    };
+};
 
 export const editAddress = async (addressId, body, session) => {
-
-    const { fullName, phoneNumber, pincode, houseName, locality, landmark, city, state, addressType } = body;
+    const {
+        fullName,
+        phoneNumber,
+        pincode,
+        houseName,
+        locality,
+        landmark,
+        city,
+        state,
+        addressType
+    } = body;
 
     const isDefault = body.isDefault === "true";
 
@@ -425,7 +427,7 @@ export const editAddress = async (addressId, body, session) => {
         return {
             success: false,
             message: "Please enter a valid name."
-        }
+        };
     }
 
     const phoneNumRegex = /^[6-9]\d{9}$/;
@@ -433,7 +435,7 @@ export const editAddress = async (addressId, body, session) => {
         return {
             success: false,
             message: "Please enter a valid 10-digit phone number."
-        }
+        };
     }
 
     const pincodeRegex = /^[1-9][0-9]{5}$/;
@@ -452,16 +454,12 @@ export const editAddress = async (addressId, body, session) => {
         };
     }
 
-    const isValidAddress = result.results.some(address => {
+    const isValidAddress = result.results.some((address) => {
+        const countryMatches = address.country_code?.toLowerCase() === "in";
 
-        const countryMatches =
-            address.country_code?.toLowerCase() === "in";
+        const pincodeMatches = address.postcode === pincode;
 
-        const pincodeMatches =
-            address.postcode === pincode;
-
-        const stateMatches =
-            address.state?.toLowerCase() === state.toLowerCase();
+        const stateMatches = address.state?.toLowerCase() === state.toLowerCase();
 
         const submittedLocality = normalize(locality);
         const submittedCity = normalize(city);
@@ -477,21 +475,17 @@ export const editAddress = async (addressId, body, session) => {
             address.county
         ].map(normalize);
 
-        const locationMatches = geoLocations.some(location =>
-            location === submittedLocality ||
-            location === submittedCity ||
-            location?.includes(submittedLocality) ||
-            submittedLocality.includes(location) ||
-            location?.includes(submittedCity) ||
-            submittedCity.includes(location)
+        const locationMatches = geoLocations.some(
+            (location) =>
+                location === submittedLocality ||
+                location === submittedCity ||
+                location?.includes(submittedLocality) ||
+                submittedLocality.includes(location) ||
+                location?.includes(submittedCity) ||
+                submittedCity.includes(location)
         );
 
-        return (
-            countryMatches &&
-            pincodeMatches &&
-            stateMatches &&
-            locationMatches
-        );
+        return countryMatches && pincodeMatches && stateMatches && locationMatches;
     });
 
     if (!isValidAddress) {
@@ -501,21 +495,34 @@ export const editAddress = async (addressId, body, session) => {
         };
     }
 
-    await Address.updateOne({ _id: addressId, userId: session.user.id }, { $set: { fullName, phoneNumber, pincode, houseName, locality, landmark, city, state, addressType, isDefault } });
+    await Address.updateOne(
+        { _id: addressId, userId: session.user.id },
+        {
+            $set: {
+                fullName,
+                phoneNumber,
+                pincode,
+                houseName,
+                locality,
+                landmark,
+                city,
+                state,
+                addressType,
+                isDefault
+            }
+        }
+    );
 
     return {
         success: true
-    }
-}
-
+    };
+};
 
 export const deleteAddress = async (addressId, userId) => {
-
     const session = await mongoose.startSession();
 
     try {
         const result = await session.withTransaction(async () => {
-
             const deletedAddress = await Address.findOneAndDelete(
                 { _id: addressId, userId },
                 { session }
@@ -525,7 +532,7 @@ export const deleteAddress = async (addressId, userId) => {
                 return {
                     success: false,
                     message: "Address not found."
-                }
+                };
             }
 
             if (deletedAddress.isDefault) {
@@ -546,16 +553,21 @@ export const deleteAddress = async (addressId, userId) => {
         });
 
         return result;
-    }
-    finally {
+    } finally {
         await session.endSession();
     }
-}
+};
 
-
-
-export const getProducts = async (categoryId, search, sort, maxPrice, selectedBrands, page, limit, userId) => {
-
+export const getProducts = async (
+    categoryId,
+    search,
+    sort,
+    maxPrice,
+    selectedBrands,
+    page,
+    limit,
+    userId
+) => {
     const query = {
         categoryId,
         isActive: true
@@ -564,7 +576,7 @@ export const getProducts = async (categoryId, search, sort, maxPrice, selectedBr
     if (search) {
         query.name = {
             $regex: search,
-            $options: 'i'
+            $options: "i"
         };
     }
 
@@ -577,66 +589,68 @@ export const getProducts = async (categoryId, search, sort, maxPrice, selectedBr
     let sortOption;
 
     switch (sort) {
-        case 'a-z': {
+        case "a-z": {
             sortOption = { name: 1 };
             break;
         }
-        case 'z-a': {
+        case "z-a": {
             sortOption = { name: -1 };
             break;
         }
-        case 'newest': default:
+        case "newest":
+        default:
             sortOption = { createdAt: -1 };
             break;
     }
 
-    const products = await Product.find(query).sort(sortOption)
+    const products = await Product.find(query)
+        .sort(sortOption)
         .populate({
-            path: 'categoryId',
+            path: "categoryId",
             match: { isActive: true }
         })
         .populate({
-            path: 'brandId',
+            path: "brandId",
             match: { isActive: true }
         })
         .lean();
 
     const activeProducts = products.filter((product) => {
-
-        const hasActiveVariant = product.variants.some(variant => variant.isActive);
+        const hasActiveVariant = product.variants.some((variant) => variant.isActive);
 
         return product.categoryId && product.brandId && hasActiveVariant;
     });
 
-    const productIds = activeProducts.map(product => product._id);
+    const productIds = activeProducts.map((product) => product._id);
 
-    const categoryIds = activeProducts.map(product => product.categoryId._id.toString());
+    const categoryIds = activeProducts.map((product) => product.categoryId._id.toString());
     const uniqueCategoryIds = [...new Set(categoryIds)];
 
     const { productOfferMap, categoryOfferMap } = await getBulkApplicableOffers(
-        productIds, uniqueCategoryIds
+        productIds,
+        uniqueCategoryIds
     );
 
     for (const product of activeProducts) {
-
         const productOffer = productOfferMap.get(product._id.toString());
         const categoryOffer = categoryOfferMap.get(product.categoryId._id.toString());
 
         for (const variant of product.variants) {
-
-            const { bestOffer, discountAmount, finalPrice } = getBestOffer(variant.price, productOffer, categoryOffer);
+            const { bestOffer, discountAmount, finalPrice } = getBestOffer(
+                variant.price,
+                productOffer,
+                categoryOffer
+            );
 
             variant.bestOffer = bestOffer;
             variant.discountAmount = discountAmount;
             variant.finalPrice = finalPrice;
         }
 
-        const activeVariants = product.variants.filter(variant => variant.isActive);
+        const activeVariants = product.variants.filter((variant) => variant.isActive);
 
         const cheapestVariant = activeVariants.reduce((cheapest, current) => {
-
             return current.finalPrice < cheapest.finalPrice ? current : cheapest;
-
         }, activeVariants[0]);
 
         product.displayVariant = cheapestVariant;
@@ -646,7 +660,6 @@ export const getProducts = async (categoryId, search, sort, maxPrice, selectedBr
 
     if (maxPrice) {
         filteredProducts = activeProducts.filter((product) => {
-
             return product.displayVariant.finalPrice <= maxPrice;
         });
     }
@@ -655,8 +668,7 @@ export const getProducts = async (categoryId, search, sort, maxPrice, selectedBr
         filteredProducts.sort((a, b) => {
             return a.displayVariant.finalPrice - b.displayVariant.finalPrice;
         });
-    }
-    else if (sort === "price-high") {
+    } else if (sort === "price-high") {
         filteredProducts.sort((a, b) => {
             return b.displayVariant.finalPrice - a.displayVariant.finalPrice;
         });
@@ -680,18 +692,16 @@ export const getProducts = async (categoryId, search, sort, maxPrice, selectedBr
         totalProducts,
         wishlistVariantIds
     };
-}
-
+};
 
 export const getProductDetails = async (productId, variantId) => {
-
     const product = await Product.findById(productId).lean();
 
     if (!product) {
         return {
             success: false,
             message: "Product not found."
-        }
+        };
     }
 
     const categoryId = product.categoryId;
@@ -699,15 +709,18 @@ export const getProductDetails = async (productId, variantId) => {
     const { productOffer, categoryOffer } = await getApplicableOffers(product._id, categoryId);
 
     for (const variant of product.variants) {
-
-        const { bestOffer, discountAmount, finalPrice } = getBestOffer(variant.price, productOffer, categoryOffer);
+        const { bestOffer, discountAmount, finalPrice } = getBestOffer(
+            variant.price,
+            productOffer,
+            categoryOffer
+        );
 
         variant.bestOffer = bestOffer;
         variant.discountAmount = discountAmount;
         variant.finalPrice = finalPrice;
     }
 
-    const activeVariants = product.variants.filter(variant => variant.isActive);
+    const activeVariants = product.variants.filter((variant) => variant.isActive);
 
     let selectedVariant;
 
@@ -718,11 +731,8 @@ export const getProductDetails = async (productId, variantId) => {
     }
 
     if (!selectedVariant && activeVariants.length > 0) {
-
         selectedVariant = activeVariants.reduce((cheapest, current) => {
-
             return current.finalPrice < cheapest.finalPrice ? current : cheapest;
-
         }, activeVariants[0]);
     }
 
@@ -734,7 +744,7 @@ export const getProductDetails = async (productId, variantId) => {
         isActive: true
     });
 
-    let categoryName = '';
+    let categoryName = "";
     if (category) categoryName = category.categoryName;
 
     const isCategoryActive = category?.isActive === true;
@@ -752,10 +762,7 @@ export const getProductDetails = async (productId, variantId) => {
     });
 
     const isProductAvailable =
-        product.isActive &&
-        isCategoryActive &&
-        isBrandActive &&
-        activeVariants.length > 0;
+        product.isActive && isCategoryActive && isBrandActive && activeVariants.length > 0;
 
     return {
         success: true,
@@ -768,19 +775,16 @@ export const getProductDetails = async (productId, variantId) => {
         isBrandActive,
         isProductAvailable
     };
-}
-
-
+};
 
 export const getWishlist = async (userId) => {
-
     const wishlist = await Wishlist.findOne({ userId });
 
     if (!wishlist) {
         return {
             success: true,
             wishlistItems: []
-        }
+        };
     }
 
     const variantIds = wishlist.variants;
@@ -788,7 +792,6 @@ export const getWishlist = async (userId) => {
     const wishlistItems = [];
 
     for (const variantId of variantIds) {
-
         const product = await Product.findOne({ "variants._id": variantId });
 
         if (!product) continue;
@@ -808,25 +811,23 @@ export const getWishlist = async (userId) => {
         success: true,
         wishlistItems
     };
-}
-
+};
 
 export const addToWishlist = async (userId, variantId) => {
-
     const product = await Product.findOne({ "variants._id": variantId });
 
     if (!product) {
         return {
             success: false,
             message: "Product not found."
-        }
+        };
     }
 
     if (!product.isActive) {
         return {
             success: false,
             message: "This product is unavailable."
-        }
+        };
     }
 
     const variant = product.variants.find((variant) => {
@@ -844,14 +845,14 @@ export const addToWishlist = async (userId, variantId) => {
         return {
             sucess: false,
             message: "This product variant is unavailable."
-        }
+        };
     }
 
     if (variant.stock === 0) {
         return {
             success: false,
             message: "This product is out of stock."
-        }
+        };
     }
 
     const wishlist = await Wishlist.findOne({ userId });
@@ -865,9 +866,8 @@ export const addToWishlist = async (userId, variantId) => {
         return {
             success: true,
             message: "Added to wishlist."
-        }
-    }
-    else {
+        };
+    } else {
         const alreadyExists = wishlist.variants.some((id) => {
             return id.toString() === variantId;
         });
@@ -876,9 +876,8 @@ export const addToWishlist = async (userId, variantId) => {
             return {
                 success: false,
                 message: "This item is already in your wishlist."
-            }
-        }
-        else {
+            };
+        } else {
             wishlist.variants.push(variant._id);
             await wishlist.save();
         }
@@ -886,61 +885,59 @@ export const addToWishlist = async (userId, variantId) => {
 
     return {
         success: true,
-        "message": "Added to wishlist."
-    }
-}
-
+        message: "Added to wishlist."
+    };
+};
 
 export const removeFromWishlist = async (userId, variantId) => {
-
     const wishlist = await Wishlist.findOne({ userId });
 
     if (!wishlist) {
         return {
             success: true,
             wishlistItems: []
-        }
+        };
     }
 
     const varId = wishlist.variants.find((variant) => {
-        return variant.toString() === variantId
+        return variant.toString() === variantId;
     });
 
     if (!varId) {
         return {
             success: false,
             message: "Variant not found in wishlist."
-        }
+        };
     }
 
-    await Wishlist.updateOne({ userId }, {
-        $pull: {
-            variants: varId
+    await Wishlist.updateOne(
+        { userId },
+        {
+            $pull: {
+                variants: varId
+            }
         }
-    });
+    );
 
     return {
         success: true,
         message: "Product variant removed from wishlist."
     };
-}
-
-
+};
 
 export const getCart = async (userId) => {
-
     const cart = await Cart.findOne({ userId });
 
     if (!cart) {
         return {
             success: true,
             cartItems: []
-        }
+        };
     }
 
     const items = cart.items;
 
-    const variantIds = items.map(item => item.variantId);
+    const variantIds = items.map((item) => item.variantId);
 
     const products = await Product.find({
         "variants._id": { $in: variantIds }
@@ -951,20 +948,22 @@ export const getCart = async (userId) => {
     const variantMap = new Map();
 
     for (const product of products) {
-
         for (const variant of product.variants) {
-
             variantMap.set(variant._id.toString(), { product, variant });
         }
     }
 
-    const productIds = products.map(product => product._id);
+    const productIds = products.map((product) => product._id);
 
-    const categoryIds = products.map(product => product.categoryId?._id.toString())
-        .filter(id => id !== undefined);
+    const categoryIds = products
+        .map((product) => product.categoryId?._id.toString())
+        .filter((id) => id !== undefined);
     const uniqueCategoryIds = [...new Set(categoryIds)];
 
-    const { productOfferMap, categoryOfferMap } = await getBulkApplicableOffers(productIds, uniqueCategoryIds);
+    const { productOfferMap, categoryOfferMap } = await getBulkApplicableOffers(
+        productIds,
+        uniqueCategoryIds
+    );
 
     const cartItems = [];
 
@@ -980,13 +979,19 @@ export const getCart = async (userId) => {
         const productOffer = productOfferMap.get(product._id.toString());
         const categoryOffer = categoryOfferMap.get(product.categoryId?._id.toString());
 
-        const { bestOffer, discountAmount, finalPrice } = getBestOffer(variant.price, productOffer, categoryOffer);
+        const { bestOffer, discountAmount, finalPrice } = getBestOffer(
+            variant.price,
+            productOffer,
+            categoryOffer
+        );
 
         variant.bestOffer = bestOffer;
         variant.discountAmount = discountAmount;
         variant.finalPrice = finalPrice;
 
-        const isActive = Boolean(product.isActive && variant.isActive && product.categoryId?.isActive);
+        const isActive = Boolean(
+            product.isActive && variant.isActive && product.categoryId?.isActive
+        );
 
         cartItems.push({
             product,
@@ -1000,25 +1005,23 @@ export const getCart = async (userId) => {
         success: true,
         cartItems
     };
-}
-
+};
 
 export const addToCart = async (userId, variantId) => {
-
     const product = await Product.findOne({ "variants._id": variantId });
 
     if (!product) {
         return {
             success: false,
             message: "Product not found."
-        }
+        };
     }
 
     if (!product.isActive) {
         return {
             success: false,
             message: "This product is unavaiable."
-        }
+        };
     }
 
     const variant = product.variants.find((variant) => {
@@ -1029,21 +1032,21 @@ export const addToCart = async (userId, variantId) => {
         return {
             success: false,
             message: "Product variant not found."
-        }
+        };
     }
 
     if (!variant.isActive) {
         return {
             success: false,
             message: "The product variant is unavailable."
-        }
+        };
     }
 
     if (variant.stock === 0) {
         return {
             success: false,
             message: "The product is out of stock."
-        }
+        };
     }
 
     const cart = await Cart.findOne({ userId });
@@ -1062,9 +1065,8 @@ export const addToCart = async (userId, variantId) => {
         return {
             success: true,
             message: "Product added to cart successfully."
-        }
-    }
-    else {
+        };
+    } else {
         const item = cart.items.find((item) => {
             return item.variantId.toString() === variantId;
         });
@@ -1076,13 +1078,12 @@ export const addToCart = async (userId, variantId) => {
             });
 
             await cart.save();
-        }
-        else {
+        } else {
             if (item.quantity >= variant.stock) {
                 return {
                     success: false,
                     message: "The required quantity exceeds the stock."
-                }
+                };
             }
 
             item.quantity += 1;
@@ -1094,12 +1095,10 @@ export const addToCart = async (userId, variantId) => {
     return {
         success: true,
         message: "Product added to cart successfully."
-    }
-}
-
+    };
+};
 
 export const updateCart = async (userId, variantId, quantity) => {
-
     if (!Number.isInteger(quantity) || quantity <= 0) {
         return {
             success: false,
@@ -1127,8 +1126,7 @@ export const updateCart = async (userId, variantId, quantity) => {
         };
     }
 
-    const product = await Product.findOne({ "variants._id": variantId })
-        .populate("categoryId");
+    const product = await Product.findOne({ "variants._id": variantId }).populate("categoryId");
 
     if (!product) {
         return {
@@ -1171,18 +1169,16 @@ export const updateCart = async (userId, variantId, quantity) => {
         success: true,
         message: "Updated quantity successfully."
     };
-}
-
+};
 
 export const removeCartItem = async (userId, variantId) => {
-
     const cart = await Cart.findOne({ userId });
 
     if (!cart) {
         return {
             success: false,
             message: "Cart not found."
-        }
+        };
     }
 
     const index = cart.items.findIndex((item) => {
@@ -1193,7 +1189,7 @@ export const removeCartItem = async (userId, variantId) => {
         return {
             success: false,
             message: "Product variant not found."
-        }
+        };
     }
 
     cart.items.splice(index, 1);
@@ -1204,12 +1200,9 @@ export const removeCartItem = async (userId, variantId) => {
         success: true,
         message: "Item removed from cart successfully."
     };
-}
-
-
+};
 
 export const getCheckout = async (userId) => {
-
     const addresses = await Address.find({ userId }).sort({ isDefault: -1 });
 
     const result = await getCart(userId);
@@ -1222,7 +1215,7 @@ export const getCheckout = async (userId) => {
         };
     }
 
-    const hasInactiveItems = cartItems.some(item => !item.isActive);
+    const hasInactiveItems = cartItems.some((item) => !item.isActive);
 
     if (hasInactiveItems) {
         return {
@@ -1231,7 +1224,7 @@ export const getCheckout = async (userId) => {
         };
     }
 
-    const hasInsufficientStock = cartItems.some(item => item.quantity > item.variant.stock);
+    const hasInsufficientStock = cartItems.some((item) => item.quantity > item.variant.stock);
 
     if (hasInsufficientStock) {
         return {
@@ -1245,10 +1238,7 @@ export const getCheckout = async (userId) => {
     const coupons = await Coupon.find({
         isActive: true,
         startDate: { $lte: now },
-        $or: [
-            { expiryDate: null },
-            { expiryDate: { $gt: now } }
-        ],
+        $or: [{ expiryDate: null }, { expiryDate: { $gt: now } }],
         $expr: {
             $or: [
                 { $eq: [{ $ifNull: ["$usageLimit", null] }, null] },
@@ -1266,25 +1256,23 @@ export const getCheckout = async (userId) => {
         coupons,
         offers
     };
-}
-
+};
 
 export const validateCoupon = async (couponId, userId) => {
-
     const coupon = await Coupon.findById(couponId);
 
     if (!coupon) {
         return {
             success: false,
             message: "The coupon is invalid or has expired."
-        }
+        };
     }
 
     if (!coupon.isActive) {
         return {
             success: false,
             message: "The coupon is invalid or has expired."
-        }
+        };
     }
 
     const currentDate = Date.now();
@@ -1301,7 +1289,7 @@ export const validateCoupon = async (couponId, userId) => {
             return {
                 success: false,
                 message: "The coupon has expired."
-            }
+            };
         }
     }
 
@@ -1311,14 +1299,13 @@ export const validateCoupon = async (couponId, userId) => {
         return {
             success: false,
             message: "You have reached the usage limit for this coupon."
-        }
+        };
     }
 
     if ((coupon.usedCount ?? 0) >= (coupon.usageLimit ?? Infinity)) {
         return {
             success: false,
             message: "This coupon has reached its maximum usage limit."
-
         };
     }
 
@@ -1336,16 +1323,13 @@ export const validateCoupon = async (couponId, userId) => {
         }
     }
 
-
     return {
         success: true,
         coupon
     };
-}
-
+};
 
 export const applyCoupon = async (coupon, userId) => {
-
     const couponCode = coupon.couponCode;
 
     let discountAmount;
@@ -1362,7 +1346,7 @@ export const applyCoupon = async (coupon, userId) => {
         };
     }
 
-    const hasInactiveItems = cartItems.some(item => !item.isActive);
+    const hasInactiveItems = cartItems.some((item) => !item.isActive);
 
     if (hasInactiveItems) {
         return {
@@ -1371,7 +1355,7 @@ export const applyCoupon = async (coupon, userId) => {
         };
     }
 
-    const hasInsufficientStock = cartItems.some(item => item.quantity > item.variant.stock);
+    const hasInsufficientStock = cartItems.some((item) => item.quantity > item.variant.stock);
 
     if (hasInsufficientStock) {
         return {
@@ -1388,16 +1372,16 @@ export const applyCoupon = async (coupon, userId) => {
         const remainingPurchase = coupon.minimumPurchase - subtotal;
         return {
             success: false,
-            message: `Purchase for ₹${remainingPurchase.toLocaleString('en-IN')} more to avail the coupon.`
-        }
+            message: `Purchase for ₹${remainingPurchase.toLocaleString("en-IN")} more to avail the coupon.`
+        };
     }
 
     if (coupon.discountType === "percentage") {
         discountAmount = Math.round((subtotal * coupon.discountValue) / 100);
 
-        if (coupon.maximumDiscount && discountAmount > coupon.maximumDiscount) discountAmount = coupon.maximumDiscount;
-    }
-    else {
+        if (coupon.maximumDiscount && discountAmount > coupon.maximumDiscount)
+            discountAmount = coupon.maximumDiscount;
+    } else {
         discountAmount = coupon.discountValue;
     }
 
@@ -1408,38 +1392,29 @@ export const applyCoupon = async (coupon, userId) => {
         couponCode,
         discountAmount
     };
-}
-
+};
 
 export const generateOrderId = () => {
-
-    return `VTQ-${crypto.randomUUID()
-        .replace(/-/g, '')
-        .slice(0, 12)
-        .toUpperCase()}`;
-}
-
+    return `VTQ-${crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
+};
 
 export const validateAddress = async (addressId, userId) => {
-
     const address = await Address.findOne({ _id: addressId, userId });
 
     if (!address) {
         return {
             success: false,
             message: "Please select a valid address."
-        }
+        };
     }
 
     return {
         success: true,
         address
-    }
-}
-
+    };
+};
 
 export const validateCartItems = async (userId) => {
-
     const result = await getCart(userId);
     const { cartItems } = result;
 
@@ -1450,7 +1425,7 @@ export const validateCartItems = async (userId) => {
         };
     }
 
-    const hasInactiveItems = cartItems.some(item => !item.isActive);
+    const hasInactiveItems = cartItems.some((item) => !item.isActive);
     if (hasInactiveItems) {
         return {
             success: false,
@@ -1458,7 +1433,7 @@ export const validateCartItems = async (userId) => {
         };
     }
 
-    const hasInsufficientStock = cartItems.some(item => item.quantity > item.variant.stock);
+    const hasInsufficientStock = cartItems.some((item) => item.quantity > item.variant.stock);
     if (hasInsufficientStock) {
         return {
             success: false,
@@ -1482,7 +1457,6 @@ export const validateCartItems = async (userId) => {
     let totalOfferSavings = 0;
 
     for (const item of cartItems) {
-
         const { product, variant } = item;
 
         orderItems.push({
@@ -1495,7 +1469,7 @@ export const validateCartItems = async (userId) => {
             imgUrl: variant.imgUrls[0],
             originalPrice: variant.price,
             offerDiscount: variant.discountAmount,
-            orderedPrice: variant.finalPrice,
+            orderedPrice: variant.finalPrice
         });
 
         subtotal += variant.finalPrice * item.quantity;
@@ -1508,30 +1482,24 @@ export const validateCartItems = async (userId) => {
         subtotal,
         totalOfferSavings
     };
-}
-
+};
 
 export const totalOrders = async (userId) => {
-
     return await Order.countDocuments({ userId });
-}
-
+};
 
 export const getOrders = async (userId, skip, limit) => {
-
     return await Order.find({ userId }).skip(skip).limit(limit).sort({ createdAt: -1 });
-}
-
+};
 
 export const getOrder = async (orderId, userId) => {
-
     const order = await Order.findOne({ orderId, userId });
 
     if (!order) {
         return {
             success: false,
             message: "Order not found."
-        }
+        };
     }
 
     const orderSummary = orderUtils.calculateOrderSummary(order);
@@ -1541,48 +1509,16 @@ export const getOrder = async (orderId, userId) => {
         order,
         orderSummary
     };
-}
-
+};
 
 export const getOrderItem = async (orderItemId, userId) => {
-
     const order = await Order.findOne({ "orderItems._id": orderItemId, userId });
 
     if (!order) {
         return {
             success: false,
             message: "Order not found."
-        }
-    }
-
-    const orderItem = order.orderItems.find((orderItem) => {
-        return orderItem._id.toString() === orderItemId.toString();
-    })
-
-    if (!orderItem) {
-        return {
-            success: false,
-            message: "Order item not found."
-        }
-    }
-
-    return {
-        success: true,
-        order,
-        orderItem
-    };
-}
-
-
-export const postReturnItem = async (orderId, userId, orderItemId, reason, additionalDetails) => {
-
-    const order = await Order.findOne({ _id: orderId, userId });
-
-    if (!order) {
-        return {
-            success: false,
-            message: "Order not found."
-        }
+        };
     }
 
     const orderItem = order.orderItems.find((orderItem) => {
@@ -1593,14 +1529,42 @@ export const postReturnItem = async (orderId, userId, orderItemId, reason, addit
         return {
             success: false,
             message: "Order item not found."
-        }
+        };
+    }
+
+    return {
+        success: true,
+        order,
+        orderItem
+    };
+};
+
+export const postReturnItem = async (orderId, userId, orderItemId, reason, additionalDetails) => {
+    const order = await Order.findOne({ _id: orderId, userId });
+
+    if (!order) {
+        return {
+            success: false,
+            message: "Order not found."
+        };
+    }
+
+    const orderItem = order.orderItems.find((orderItem) => {
+        return orderItem._id.toString() === orderItemId.toString();
+    });
+
+    if (!orderItem) {
+        return {
+            success: false,
+            message: "Order item not found."
+        };
     }
 
     if (order.orderStatus !== "Delivered") {
         return {
             success: false,
             message: "Return is not available for undelivered items."
-        }
+        };
     }
 
     if (orderItem.cancellationDetails?.cancelStatus === "Cancelled") {
@@ -1614,7 +1578,7 @@ export const postReturnItem = async (orderId, userId, orderItemId, reason, addit
         return {
             success: false,
             message: "A return has been already requested for the item."
-        }
+        };
     }
 
     const sevenDays = 7 * 24 * 60 * 60 * 1000;
@@ -1626,11 +1590,18 @@ export const postReturnItem = async (orderId, userId, orderItemId, reason, addit
         };
     }
 
-    if (!['Damaged or Defective', 'Received Incorrect Item', 'Performance Issues', 'Changed My Mind'].includes(reason)) {
+    if (
+        ![
+            "Damaged or Defective",
+            "Received Incorrect Item",
+            "Performance Issues",
+            "Changed My Mind"
+        ].includes(reason)
+    ) {
         return {
             success: false,
             message: "The reason for return is not valid."
-        }
+        };
     }
 
     const itemPrice = orderItem.orderedPrice * orderItem.quantity;
@@ -1643,7 +1614,7 @@ export const postReturnItem = async (orderId, userId, orderItemId, reason, addit
         requestedAt: new Date(),
         refundAmount,
         refundStatus: "Pending"
-    }
+    };
 
     await order.save();
 
@@ -1651,18 +1622,16 @@ export const postReturnItem = async (orderId, userId, orderItemId, reason, addit
         success: true,
         message: "Your return request has been submitted."
     };
-}
-
+};
 
 export const getCancelItem = async (orderItemId, userId) => {
-
     const order = await Order.findOne({ "orderItems._id": orderItemId, userId });
 
     if (!order) {
         return {
             success: false,
             message: "Order not found."
-        }
+        };
     }
 
     const orderItem = order.orderItems.find((orderItem) => {
@@ -1673,7 +1642,7 @@ export const getCancelItem = async (orderItemId, userId) => {
         return {
             success: false,
             message: "Order item not found"
-        }
+        };
     }
 
     return {
@@ -1681,18 +1650,15 @@ export const getCancelItem = async (orderItemId, userId) => {
         order,
         orderItem
     };
-}
-
+};
 
 export const postCancelItem = async (orderId, userId, orderItemId, reason) => {
-
     const session = await mongoose.startSession();
 
     try {
         let result;
 
         await session.withTransaction(async () => {
-
             const order = await Order.findOne({ _id: orderId, userId }).session(session);
 
             if (!order) {
@@ -1723,9 +1689,7 @@ export const postCancelItem = async (orderId, userId, orderItemId, reason) => {
                 return;
             }
 
-            if (order.payment.paymentMethod !== "COD" &&
-                order.payment.paymentStatus !== "Paid"
-            ) {
+            if (order.payment.paymentMethod !== "COD" && order.payment.paymentStatus !== "Paid") {
                 result = {
                     success: false,
                     message: "Only paid online orders can be cancelled."
@@ -1741,7 +1705,13 @@ export const postCancelItem = async (orderId, userId, orderItemId, reason) => {
                 return;
             }
 
-            const validReasons = ['Ordered by Mistake', 'Found a Better Price Elsewhere', 'Delivery Is Taking Too Long', 'Want to Change Color or Storage', 'Changed My Mind'];
+            const validReasons = [
+                "Ordered by Mistake",
+                "Found a Better Price Elsewhere",
+                "Delivery Is Taking Too Long",
+                "Want to Change Color or Storage",
+                "Changed My Mind"
+            ];
             if (!validReasons.includes(reason)) {
                 result = {
                     success: false,
@@ -1777,7 +1747,7 @@ export const postCancelItem = async (orderId, userId, orderItemId, reason) => {
                 requestedAt: new Date(),
                 refundAmount,
                 refundStatus: paymentMethod === "COD" ? "Not Applicable" : "Completed"
-            }
+            };
 
             await order.save({ session });
 
@@ -1812,15 +1782,18 @@ export const postCancelItem = async (orderId, userId, orderItemId, reason) => {
 
                 await wallet.save({ session });
 
-                await WalletTransaction.create([{
-                    walletId: wallet._id,
-                    userId,
-                    type: "Credit",
-                    amount: refundAmount,
-                    source: "Refund",
-                    description: "Cancellation Refund",
-                    status: "Completed"
-                }],
+                await WalletTransaction.create(
+                    [
+                        {
+                            walletId: wallet._id,
+                            userId,
+                            type: "Credit",
+                            amount: refundAmount,
+                            source: "Refund",
+                            description: "Cancellation Refund",
+                            status: "Completed"
+                        }
+                    ],
                     { session }
                 );
             }
@@ -1832,41 +1805,30 @@ export const postCancelItem = async (orderId, userId, orderItemId, reason) => {
         });
 
         return result;
-    }
-    finally {
+    } finally {
         await session.endSession();
     }
-}
-
+};
 
 export const wishlistLength = async (userId) => {
-
     const wishlist = await Wishlist.findOne({ userId });
     return wishlist?.variants?.length ?? 0;
-}
-
+};
 
 export const cartLength = async (userId) => {
-
     const cart = await Cart.findOne({ userId });
     return cart?.items?.length ?? 0;
-}
-
+};
 
 export const getWallet = async (userId) => {
-
     return await Wallet.findOne({ userId });
-}
-
+};
 
 export const getWalletTransactions = async (walletId, userId) => {
-
     return await WalletTransaction.find({ walletId, userId }).sort({ createdAt: -1 });
-}
-
+};
 
 const redeemCoupon = async (couponId, userId, order_id, session, checkAvailability = true) => {
-
     const filter = {
         _id: couponId,
         $expr: {
@@ -1875,17 +1837,14 @@ const redeemCoupon = async (couponId, userId, order_id, session, checkAvailabili
                 { $lt: [{ $ifNull: ["$usedCount", 0] }, "$usageLimit"] }
             ]
         }
-    }
+    };
 
     if (checkAvailability) {
         const now = new Date();
 
         filter.isActive = true;
         filter.startDate = { $lte: now };
-        filter.$or = [
-            { expiryDate: null },
-            { expiryDate: { $gt: now } }
-        ]
+        filter.$or = [{ expiryDate: null }, { expiryDate: { $gt: now } }];
     }
 
     const coupon = await Coupon.findOneAndUpdate(
@@ -1913,30 +1872,30 @@ const redeemCoupon = async (couponId, userId, order_id, session, checkAvailabili
                 orderStatus: { $ne: "Pending" }
             }).session(session);
 
-            if (existingOrder) throw new Error("This coupon is only applicable for your first order.");
+            if (existingOrder)
+                throw new Error("This coupon is only applicable for your first order.");
         }
     }
 
-    await CouponUsage.create([{
-        couponId,
-        userId,
-        orderId: order_id
-    }],
+    await CouponUsage.create(
+        [
+            {
+                couponId,
+                userId,
+                orderId: order_id
+            }
+        ],
         { session }
     );
-}
-
+};
 
 export const placeOrder = async (orderData) => {
-
     const { discountAmount, couponId, userId, orderItems, totalPrice, paymentMethod } = orderData;
 
     const session = await mongoose.startSession();
 
     try {
-
         const order = await session.withTransaction(async () => {
-
             const order = await createOrder(orderData, session);
 
             if (couponId && discountAmount > 0) {
@@ -1959,45 +1918,55 @@ export const placeOrder = async (orderData) => {
         });
 
         return order;
-    }
-    finally {
+    } finally {
         await session.endSession();
     }
-}
-
+};
 
 const createOrder = async (orderData, session) => {
-
-    const { userId, orderItems, subtotal, totalOfferSavings, shippingAddress, shippingCharge, codCharge, discountAmount, totalPrice, paymentMethod, couponId, razorpayOrderId } = orderData;
+    const {
+        userId,
+        orderItems,
+        subtotal,
+        totalOfferSavings,
+        shippingAddress,
+        shippingCharge,
+        codCharge,
+        discountAmount,
+        totalPrice,
+        paymentMethod,
+        couponId,
+        razorpayOrderId
+    } = orderData;
 
     const [order] = await Order.create(
-        [{
-            orderId: generateOrderId(),
-            userId,
-            orderItems,
-            subtotal,
-            totalOfferSavings,
-            shippingCharge,
-            codCharge,
-            couponId,
-            discountAmount,
-            totalPrice,
-            shippingAddress,
-            payment: {
-                paymentMethod,
-                paymentStatus: paymentMethod === "Wallet" ? "Paid" : "Pending",
-                razorpayOrderId
+        [
+            {
+                orderId: generateOrderId(),
+                userId,
+                orderItems,
+                subtotal,
+                totalOfferSavings,
+                shippingCharge,
+                codCharge,
+                couponId,
+                discountAmount,
+                totalPrice,
+                shippingAddress,
+                payment: {
+                    paymentMethod,
+                    paymentStatus: paymentMethod === "Wallet" ? "Paid" : "Pending",
+                    razorpayOrderId
+                }
             }
-        }],
+        ],
         { session }
     );
 
     return order;
-}
-
+};
 
 const updateStock = async (orderItems, session) => {
-
     for (const item of orderItems) {
         if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
             throw new Error("Invalid quantity.");
@@ -2023,11 +1992,9 @@ const updateStock = async (orderItems, session) => {
             throw new Error("Insufficient stock.");
         }
     }
-}
-
+};
 
 const processWalletPayment = async (userId, totalPrice, orderId, session) => {
-
     const wallet = await Wallet.findOne({ userId }).session(session);
 
     if (!wallet) {
@@ -2067,11 +2034,9 @@ const processWalletPayment = async (userId, totalPrice, orderId, session) => {
         ],
         { session }
     );
-}
-
+};
 
 export const createRazorpayOrder = async (totalPrice) => {
-
     if (!Number.isFinite(totalPrice) || totalPrice <= 0) {
         throw new Error("Invalid payment amount.");
     }
@@ -2086,11 +2051,9 @@ export const createRazorpayOrder = async (totalPrice) => {
     const razorpayOrder = await razorpay.orders.create(options);
 
     return razorpayOrder;
-}
-
+};
 
 export const createPendingOrder = async (orderData) => {
-
     const { totalPrice } = orderData;
 
     const razorpayOrder = await createRazorpayOrder(totalPrice);
@@ -2102,11 +2065,9 @@ export const createPendingOrder = async (orderData) => {
     const order = await createOrder(orderData);
 
     return { order, razorpayOrder };
-}
-
+};
 
 export const verifyPayment = async (paymentData) => {
-
     const { userId, razorpay_payment_id, razorpay_order_id, razorpay_signature } = paymentData;
 
     const order = await Order.findOne({
@@ -2119,33 +2080,31 @@ export const verifyPayment = async (paymentData) => {
         return {
             success: false,
             message: "Order not found."
-        }
+        };
     }
 
     const expectedSignature = crypto
-        .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+        .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
         .update(`${order.payment.razorpayOrderId}|${razorpay_payment_id}`)
-        .digest('hex');
+        .digest("hex");
 
-    if (typeof razorpay_signature !== "string"
-        || !/^[a-fA-F0-9]{64}$/.test(razorpay_signature)
-    ) {
+    if (typeof razorpay_signature !== "string" || !/^[a-fA-F0-9]{64}$/.test(razorpay_signature)) {
         return {
             success: false,
             message: "Invalid payment signature."
-        }
+        };
     }
 
     const isValidSignature = crypto.timingSafeEqual(
-        Buffer.from(expectedSignature, 'hex'),
-        Buffer.from(razorpay_signature, 'hex')
+        Buffer.from(expectedSignature, "hex"),
+        Buffer.from(razorpay_signature, "hex")
     );
 
     if (!isValidSignature) {
         return {
             success: false,
             message: "Payment verification failed."
-        }
+        };
     }
 
     const razorpayPayment = await razorpay.payments.fetch(razorpay_payment_id);
@@ -2161,26 +2120,23 @@ export const verifyPayment = async (paymentData) => {
             return {
                 success: false,
                 message: "Payment ID mismatch."
-            }
+            };
         }
 
         return {
             success: true,
             orderId: order.orderId
-        }
+        };
     }
 
     return await finalizeRazorpayOrder(order, razorpay_payment_id);
-}
-
+};
 
 const finalizeRazorpayOrder = async (order, paymentId) => {
-
     const session = await mongoose.startSession();
 
     try {
         const result = await session.withTransaction(async () => {
-
             const updateResult = await Order.updateOne(
                 {
                     _id: order._id,
@@ -2198,7 +2154,6 @@ const finalizeRazorpayOrder = async (order, paymentId) => {
             );
 
             if (updateResult.modifiedCount === 0) {
-
                 const existingOrder = await Order.findById(order._id).session(session);
 
                 if (
@@ -2208,7 +2163,7 @@ const finalizeRazorpayOrder = async (order, paymentId) => {
                     return {
                         success: true,
                         orderId: existingOrder.orderId
-                    }
+                    };
                 }
 
                 throw new Error("Unable to finalize the order.");
@@ -2229,15 +2184,12 @@ const finalizeRazorpayOrder = async (order, paymentId) => {
         });
 
         return result;
-    }
-    finally {
+    } finally {
         await session.endSession();
     }
-}
-
+};
 
 const removePurchasedCartItems = async (userId, orderItems, session) => {
-
     const cart = await Cart.findOne({ userId }).session(session);
 
     if (!cart) {
@@ -2261,11 +2213,9 @@ const removePurchasedCartItems = async (userId, orderItems, session) => {
     });
 
     await cart.save({ session });
-}
-
+};
 
 export const validatePendingOrder = async (userId, orderId) => {
-
     const order = await Order.findOne({
         userId,
         orderId,
@@ -2276,7 +2226,7 @@ export const validatePendingOrder = async (userId, orderId) => {
         return {
             success: false,
             message: "Order not found."
-        }
+        };
     }
 
     if (order.payment.paymentStatus === "Paid") {
@@ -2284,25 +2234,23 @@ export const validatePendingOrder = async (userId, orderId) => {
             success: false,
             alreadyPaid: true,
             message: "Payment is already completed."
-        }
+        };
     }
 
     if (order.orderStatus !== "Pending" || order.payment.paymentStatus !== "Pending") {
         return {
             success: false,
             message: "This order is not eligible for payment retry."
-        }
+        };
     }
 
     return {
         success: true,
         order
     };
-}
-
+};
 
 export const retryPayment = async (userId, orderId) => {
-
     const result = await validatePendingOrder(userId, orderId);
 
     if (!result.success) {
@@ -2323,7 +2271,7 @@ export const retryPayment = async (userId, orderId) => {
         return {
             success: false,
             message: "A previous payment has been refunded. Please contact support."
-        }
+        };
     }
 
     const capturedPayment = razorpayPayments.items.find((item) => {
@@ -2342,7 +2290,7 @@ export const retryPayment = async (userId, orderId) => {
         return {
             ...finalizationResult,
             paymentRecovered: finalizationResult.success === true
-        }
+        };
     }
 
     const hasPendingPayment = razorpayPayments.items.some((item) => {
@@ -2353,7 +2301,7 @@ export const retryPayment = async (userId, orderId) => {
         return {
             success: false,
             message: "A previous payment is still being processed. Please try again later."
-        }
+        };
     }
 
     const expectedAmount = Math.round(order.totalPrice * 100);
@@ -2362,42 +2310,42 @@ export const retryPayment = async (userId, orderId) => {
         return {
             success: false,
             message: "Razorpay order mismatch."
-        }
+        };
     }
 
     if (razorpayOrder.amount !== expectedAmount) {
         return {
             success: false,
             message: "Order amount mismatch."
-        }
+        };
     }
 
     if (razorpayOrder.currency !== "INR") {
         return {
             success: false,
             message: "Invalid order currency."
-        }
+        };
     }
 
     if (razorpayOrder.status !== "created" && razorpayOrder.status !== "attempted") {
         return {
             success: false,
             message: "This payment is not eligible for retry."
-        }
+        };
     }
 
     if (razorpayOrder.amount_paid !== 0) {
         return {
             success: false,
             message: "A payment has already been made for this order."
-        }
+        };
     }
 
     if (razorpayOrder.amount_due !== expectedAmount) {
         return {
             success: false,
             message: "Outstanding payment amount mismatch."
-        }
+        };
     }
 
     const stockResult = await validateOrderStock(order.orderItems);
@@ -2420,52 +2368,48 @@ export const retryPayment = async (userId, orderId) => {
         amount: razorpayOrder.amount,
         currency: razorpayOrder.currency
     };
-}
-
+};
 
 const validateRazorpayPayment = (order, razorpayPayment) => {
-
     if (razorpayPayment.order_id !== order.payment.razorpayOrderId) {
         return {
             success: false,
             message: "Payment order mismatch."
-        }
+        };
     }
 
     if (razorpayPayment.amount !== Math.round(order.totalPrice * 100)) {
         return {
             success: false,
             message: "Payment amount mismatch."
-        }
+        };
     }
 
     if (razorpayPayment.currency !== "INR") {
         return {
             success: false,
             message: "Invalid payment currency."
-        }
+        };
     }
 
     if (razorpayPayment.status !== "captured") {
         return {
             success: false,
             message: "Payment has not been captured."
-        }
+        };
     }
 
     if (razorpayPayment.amount_refunded > 0) {
         return {
             success: false,
             message: "Payment has already been partially or fully refunded."
-        }
+        };
     }
 
     return { success: true };
-}
-
+};
 
 const validateOrderStock = async (orderItems) => {
-
     for (const item of orderItems) {
         const product = await Product.findOne({
             _id: item.productId,
@@ -2481,9 +2425,9 @@ const validateOrderStock = async (orderItems) => {
             return {
                 success: false,
                 message: `Insufficient stock for ${item.productName}.`
-            }
+            };
         }
     }
 
     return { success: true };
-}
+};

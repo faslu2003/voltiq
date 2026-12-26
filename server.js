@@ -1,9 +1,9 @@
-import 'dotenv/config';
+import "dotenv/config";
 
 process.env.TZ = "Asia/Kolkata";
 
-const { default: app } = await import('./src/app.js');
-const { default: connectDB } = await import('./src/db/database.js');
+const { default: app } = await import("./src/app.js");
+const { default: connectDB } = await import("./src/db/database.js");
 
 connectDB();
 

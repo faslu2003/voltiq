@@ -1,5 +1,4 @@
-import nodemailer from 'nodemailer';
-
+import nodemailer from "nodemailer";
 
 const transporter = nodemailer.createTransport({
     service: "Gmail",
@@ -10,17 +9,15 @@ const transporter = nodemailer.createTransport({
 });
 
 const sendOTP = async (email, otp) => {
-
     await transporter.sendMail({
         from: `"voltiq" <${process.env.EMAIL_USER}>`,
         to: email,
         subject: "Your voltiq verification code",
         text: `Your voltiq verification code is ${otp}. It expires in 3 minutes.`
     });
-}
+};
 
 const sendPasswordResetLink = async (email, resetLink) => {
-
     console.time("sendEmail");
 
     await transporter.sendMail({
@@ -37,10 +34,9 @@ const sendPasswordResetLink = async (email, resetLink) => {
         <p>This link will expire in 15 minutes.</p>
         <p>If you didn't request this, you can safely ignore this email.</p>
         `
-    })
+    });
 
     console.timeEnd("sendEmail");
-}
-
+};
 
 export { sendOTP, sendPasswordResetLink };

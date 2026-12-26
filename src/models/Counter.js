@@ -1,5 +1,4 @@
-import mongoose from 'mongoose';
-
+import mongoose from "mongoose";
 
 const counterSchema = new mongoose.Schema({
     _id: {
@@ -14,10 +13,6 @@ const counterSchema = new mongoose.Schema({
     }
 });
 
-
-
-const SequenceCounter = mongoose.model('Counter', counterSchema);
-
-
+const SequenceCounter = mongoose.model("Counter", counterSchema);
 
 export default SequenceCounter;

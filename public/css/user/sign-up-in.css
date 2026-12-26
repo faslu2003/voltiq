@@ -1,14 +1,14 @@
 body {
     margin: 0;
     min-height: 100vh;
-    background: linear-gradient(180deg,#f8f3ff,#ffffff);
+    background: linear-gradient(180deg, #f8f3ff, #ffffff);
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
 #logo {
-    color:#694CAC;
+    color: #694cac;
     font-family: kalnia;
 }
 
@@ -19,26 +19,26 @@ body {
     padding: 35px;
     border: solid 0px;
     border-radius: 12px;
-    box-shadow:0 8px 25px rgba(0,0,0,.08);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
 }
 
-.alert{
-  width:100%;
-  font-size:13.5px;
-  font-weight:500;
-  padding:11px 14px;
-  border-radius:10px;
-  margin-bottom:18px;
+.alert {
+    width: 100%;
+    font-size: 13.5px;
+    font-weight: 500;
+    padding: 11px 14px;
+    border-radius: 10px;
+    margin-bottom: 18px;
 }
-.alert-error{
+.alert-error {
     background: #e6484f;
     color: #fdeceb;
     text-align: center;
 }
-.alert-success{
-    background:#e8f7ee;
-    color:#0f7b3b;
-    border:1px solid #b7e4c7;
+.alert-success {
+    background: #e8f7ee;
+    color: #0f7b3b;
+    border: 1px solid #b7e4c7;
     text-align: center;
 }
 
@@ -55,7 +55,7 @@ form label {
     margin-bottom: 8px;
     font-family: hanken grotesk;
     font-size: 15px;
-    color:#444;
+    color: #444;
 }
 
 .password-wrapper {
@@ -85,7 +85,7 @@ form label {
 }
 
 .toggle-password-btn:hover {
-    color: #694CAC;
+    color: #694cac;
 }
 
 form input {
@@ -106,7 +106,7 @@ form input::placeholder {
     border: none;
     border-radius: 8px;
     margin-top: 20px;
-    background:#694CAC;
+    background: #694cac;
     color: white;
     font-size: 16px;
     font-family: hanken grotesk;
@@ -150,10 +150,8 @@ form input::placeholder {
 
 #signin a {
     text-decoration: none;
-    color: #694CAC;
+    color: #694cac;
 }
-
-
 
 /* SIGN IN */
 
@@ -162,7 +160,7 @@ form input::placeholder {
     height: 50px;
     border: none;
     border-radius: 8px;
-    background:#694CAC;
+    background: #694cac;
     color: white;
     font-size: 16px;
     font-family: hanken grotesk;
@@ -182,7 +180,7 @@ form input::placeholder {
 
 #signup a {
     text-decoration: none;
-    color: #694CAC;
+    color: #694cac;
 }
 
 #welcome-msg {
@@ -197,7 +195,7 @@ form input::placeholder {
     text-align: right;
     text-decoration: none;
     font-size: 12px;
-    color: #694CAC;
+    color: #694cac;
 }
 
 #forgot-password {

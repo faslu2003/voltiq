@@ -1,10 +1,8 @@
-import * as salesReportService from './salesReportService.js';
+import * as salesReportService from "./salesReportService.js";
 
-import Order from '../src/models/Order.js';
-
+import Order from "../src/models/Order.js";
 
 export const getDashboard = async (period = "monthly") => {
-
     const result = await salesReportService.getSalesReport(period);
 
     if (!result.success) {
@@ -88,14 +86,8 @@ export const getDashboard = async (period = "monthly") => {
                     "$eligibleItems.productId",
                     "$eligibleItems.productName"
                 ),
-                topCategories: getRankingStages(
-                    "$category._id", 
-                    "$category.categoryName"
-                ),
-                topBrands: getRankingStages(
-                    "$brand._id", 
-                    "$brand.name"
-                )
+                topCategories: getRankingStages("$category._id", "$category.categoryName"),
+                topBrands: getRankingStages("$brand._id", "$brand.name")
             }
         }
     ]);
@@ -103,10 +95,18 @@ export const getDashboard = async (period = "monthly") => {
     const { topProducts, topCategories, topBrands } = rankings[0];
 
     const recentOrders = await Order.find()
-    .sort({ createdAt: -1, _id: -1 })
-    .limit(5)
-    .select({ _id: 0, orderId: 1, "shippingAddress.fullName": 1, totalPrice: 1, orderStatus: 1, createdAt: 1, "payment.paymentMethod": 1 })
-    .lean();
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(5)
+        .select({
+            _id: 0,
+            orderId: 1,
+            "shippingAddress.fullName": 1,
+            totalPrice: 1,
+            orderStatus: 1,
+            createdAt: 1,
+            "payment.paymentMethod": 1
+        })
+        .lean();
 
     return {
         success: true,
@@ -117,8 +117,7 @@ export const getDashboard = async (period = "monthly") => {
         topBrands,
         recentOrders
     };
-}
-
+};
 
 const getRankingStages = (groupBy, nameField) => {
     return [
@@ -147,5 +146,5 @@ const getRankingStages = (groupBy, nameField) => {
                 unitsSold: 1
             }
         }
-    ]
+    ];
 };

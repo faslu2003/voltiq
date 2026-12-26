@@ -1,24 +1,21 @@
-import User from '../src/models/User.js';
-import Address from '../src/models/Address.js';
-import Category from '../src/models/Category.js';
-import Brand from '../src/models/Brand.js';
-import Order from '../src/models/Order.js';
+import User from "../src/models/User.js";
+import Address from "../src/models/Address.js";
+import Category from "../src/models/Category.js";
+import Brand from "../src/models/Brand.js";
+import Order from "../src/models/Order.js";
 
-import * as authService from '../services/authService.js';
-import * as userService from '../services/userService.js';
+import * as authService from "../services/authService.js";
+import * as userService from "../services/userService.js";
 
-import * as invoiceService from '../services/invoiceService.js';
+import * as invoiceService from "../services/invoiceService.js";
 
-import STATUS_CODES from '../constants/statusCode.js';
-
-
+import STATUS_CODES from "../constants/statusCode.js";
 
 // SIGN UP
 
 export const getSignup = (req, res) => {
-
     if (req.session.user) {
-        return res.redirect('/home');
+        return res.redirect("/home");
     }
 
     const error = req.session.error || null;
@@ -27,13 +24,11 @@ export const getSignup = (req, res) => {
     const data = req.session.data || {};
     req.session.data = null;
 
-    res.render('user/signup', { error, data });
-}
+    res.render("user/signup", { error, data });
+};
 
 export const postSignup = async (req, res) => {
-
     try {
-
         const result = await authService.signup(req.body);
 
         if (!result.success) {
@@ -43,7 +38,7 @@ export const postSignup = async (req, res) => {
                 email: req.body.email,
                 phoneNumber: req.body.phoneNumber
             };
-            return res.redirect('/signup');
+            return res.redirect("/signup");
         }
 
         if (result.success) {
@@ -52,60 +47,49 @@ export const postSignup = async (req, res) => {
             req.session.otpExpiry = result.otpExpiry;
             req.session.resendOtpExpiry = result.resendOtpExpiry;
 
-            return res.redirect('/signup/verification');
+            return res.redirect("/signup/verification");
         }
-    }
-
-    catch (err) {
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again";
-        res.redirect('/signup');
+        res.redirect("/signup");
     }
-}
-
+};
 
 export const getSignupVerification = (req, res) => {
-
     const error = req.session.error || null;
     req.session.error = null;
 
     const resendSeconds = Math.max(0, Math.ceil((req.session.resendOtpExpiry - Date.now()) / 1000));
 
-    res.render('user/signup-verification', { error, resendSeconds });
-}
+    res.render("user/signup-verification", { error, resendSeconds });
+};
 
 export const postSignupVerification = async (req, res) => {
-
     try {
-
         const result = await authService.signupVerification(req.body, req.session);
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/signup/verification');
+            return res.redirect("/signup/verification");
         }
 
         if (result.success) {
             req.session.message = result.message;
-            return res.redirect('/signin');
+            return res.redirect("/signin");
         }
-    }
-
-    catch (err) {
+    } catch (err) {
         console.error(err);
         req.session.error = "Something went wrong. Please try again";
-        return res.redirect('/signup');
+        return res.redirect("/signup");
     }
-}
-
-
+};
 
 // SIGN IN
 
 export const getSignin = (req, res) => {
-
     if (req.session.user) {
-        return res.redirect('/home');
+        return res.redirect("/home");
     }
 
     const message = req.session.message || null;
@@ -117,13 +101,11 @@ export const getSignin = (req, res) => {
     const data = req.session.data || {};
     req.session.data = null;
 
-    res.render('user/signin', { error, message, data });
-}
+    res.render("user/signin", { error, message, data });
+};
 
 export const postSignin = async (req, res) => {
-
     try {
-
         const result = await authService.signin(req.body);
 
         if (!result.success) {
@@ -131,7 +113,7 @@ export const postSignin = async (req, res) => {
             req.session.data = {
                 email: req.body.email
             };
-            return res.redirect('/signin');
+            return res.redirect("/signin");
         }
 
         const user = result.user;
@@ -139,107 +121,94 @@ export const postSignin = async (req, res) => {
         if (result.success) {
             req.session.user = {
                 id: user._id
-            }
+            };
 
-            return res.redirect('/home');
+            return res.redirect("/home");
         }
-    }
-
-    catch (err) {
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again";
 
-        return res.redirect('/signin');
+        return res.redirect("/signin");
     }
-}
-
+};
 
 export const googleAuth = async (req, res) => {
-
     try {
-
         const googleUser = await authService.googleAuth(req.body.credential);
 
         const result = await authService.googleSignin(googleUser);
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/signin');
+            return res.redirect("/signin");
         }
 
         req.session.user = {
             id: result.user._id
-        }
+        };
 
-        return res.redirect('/home');
-    }
-    catch (err) {
-
+        return res.redirect("/home");
+    } catch (err) {
         console.log(err);
         req.session.error = "Google authentication failed. Please try again.";
 
-        return res.redirect('/signin');
+        return res.redirect("/signin");
     }
-}
-
+};
 
 export const getForgotPassword = (req, res) => {
-
     const error = req.session.error || null;
     req.session.error = null;
 
     const message = req.session.message || null;
     req.session.message = null;
 
-    res.render('user/forgot-password', { error, message });
-}
+    res.render("user/forgot-password", { error, message });
+};
 
 export const postForgotPassword = async (req, res) => {
-
     try {
-
         const result = await authService.forgotPassword(req.body);
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/signin/password/forgot');
+            return res.redirect("/signin/password/forgot");
         }
 
         if (result.success) {
             req.session.message = result.message;
-            return res.redirect('/signin/password/forgot');
+            return res.redirect("/signin/password/forgot");
         }
-    }
-
-    catch (err) {
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again";
-        return res.redirect('/signin/password/forgot');
+        return res.redirect("/signin/password/forgot");
     }
-}
+};
 
 export const getResetPassword = async (req, res) => {
-
     const { token } = req.params;
 
     try {
         const result = await authService.validateResetToken(token);
 
         if (!result.success) {
-            return res.render('user/reset-password', { error: result.message, token });
+            return res.render("user/reset-password", { error: result.message, token });
         }
 
-        return res.render('user/reset-password', { error: null, token });
-    }
-    catch (err) {
+        return res.render("user/reset-password", { error: null, token });
+    } catch (err) {
         console.log(err);
 
-        return res.render('user/reset-password', { error: "Something went wrong. Please try again.", token });
+        return res.render("user/reset-password", {
+            error: "Something went wrong. Please try again.",
+            token
+        });
     }
-}
+};
 
 export const postResetPassword = async (req, res) => {
-
     const { token } = req.params;
 
     try {
@@ -252,9 +221,8 @@ export const postResetPassword = async (req, res) => {
             });
         }
 
-        return res.redirect('/signin');
-    }
-    catch (err) {
+        return res.redirect("/signin");
+    } catch (err) {
         console.error(err);
 
         return res.render("user/reset-password", {
@@ -262,38 +230,31 @@ export const postResetPassword = async (req, res) => {
             token
         });
     }
-}
-
-
+};
 
 // HOME
 
 export const getHome = async (req, res) => {
-
     const userId = req.session.user.id;
 
     const cartLength = await userService.cartLength(userId);
     const wishlistLength = await userService.wishlistLength(userId);
 
-    res.render('user/home', { cartLength, wishlistLength });
-}
-
-
+    res.render("user/home", { cartLength, wishlistLength });
+};
 
 // PROFILE
 
 export const getProfile = async (req, res) => {
-
     const user = await User.findById(req.session.user.id);
 
     const message = req.session.message || null;
     req.session.message = null;
 
-    res.render('user/profile', { user, message });
-}
+    res.render("user/profile", { user, message });
+};
 
 export const getEditProfile = async (req, res) => {
-
     const user = await User.findById(req.session.user.id);
 
     const error = req.session.error || null;
@@ -302,56 +263,48 @@ export const getEditProfile = async (req, res) => {
     const data = req.session.data || {};
     req.session.data = null;
 
-    res.render('user/edit-profile', { user, error, data });
-}
+    res.render("user/edit-profile", { user, error, data });
+};
 
 export const patchEditProfile = async (req, res) => {
-
     try {
-
         const result = await userService.editProfile(req.body, req.file, req.session);
 
         if (!result.success) {
             req.session.error = result.message;
             req.session.data = req.body;
-            return res.redirect('/profile/edit');
+            return res.redirect("/profile/edit");
         }
 
         if (result.success && result.requiresEmailVerification) {
-            return res.redirect('/email/verify-current');
+            return res.redirect("/email/verify-current");
         }
 
         if (result.success) {
             req.session.message = result.message;
-            return res.redirect('/profile');
+            return res.redirect("/profile");
         }
-    }
-
-    catch (err) {
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again";
 
-        res.redirect('/profile/edit');
+        res.redirect("/profile/edit");
     }
-}
+};
 
-
-// EMAIL 
+// EMAIL
 
 export const getVerifyCurrentEmail = async (req, res) => {
-
     const user = await User.findById(req.session.user.id);
 
     const error = req.session.error || null;
-    req.session.error = null
+    req.session.error = null;
 
-    res.render('user/verify-current-email', { user, error });
-}
+    res.render("user/verify-current-email", { user, error });
+};
 
 export const postVerifyCurrentEmail = (req, res) => {
-
     try {
-
         const result = userService.verifyCurrentEmail();
 
         if (result.success) {
@@ -359,73 +312,62 @@ export const postVerifyCurrentEmail = (req, res) => {
             req.session.otpExpiry = result.otpExpiry;
             req.session.resendOtpExpiry = result.resendOtpExpiry;
 
-            return res.redirect('/email/verify-otp-1');
+            return res.redirect("/email/verify-otp-1");
         }
-    }
-
-    catch (err) {
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again";
 
-        return res.redirect('/email/verify-current');
+        return res.redirect("/email/verify-current");
     }
-}
+};
 
 export const getVerifyOtp1 = (req, res) => {
-
     const error = req.session.error || null;
     req.session.error = null;
 
     const resendSeconds = Math.max(0, Math.ceil((req.session.resendOtpExpiry - Date.now()) / 1000));
 
-    res.render('user/verify-otp-1', { error, resendSeconds });
-}
+    res.render("user/verify-otp-1", { error, resendSeconds });
+};
 
 export const postVerifyOtp1 = async (req, res) => {
-
     try {
-
         const result = await userService.verifyOtp1(req.body, req.session);
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/email/verify-otp-1');
+            return res.redirect("/email/verify-otp-1");
         }
 
         if (result.success) {
-            return res.redirect('/email/verify-new');
+            return res.redirect("/email/verify-new");
         }
-    }
-
-    catch (err) {
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again";
 
-        res.redirect('/email/verify-otp-1');
+        res.redirect("/email/verify-otp-1");
     }
-}
-
+};
 
 export const getVerifyNewEmail = async (req, res) => {
-
     const user = await User.findById(req.session.user.id);
     const newEmail = req.session.newEmail;
 
     const error = req.session.error || null;
     req.session.error = null;
 
-    res.render('user/verify-new-email', { error, user, newEmail });
-}
+    res.render("user/verify-new-email", { error, user, newEmail });
+};
 
 export const postVerifyNewEmail = async (req, res) => {
-
     try {
-
         const result = await userService.verifyNewEmail(req.body, req.session);
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/email/verify-new');
+            return res.redirect("/email/verify-new");
         }
 
         if (result.success) {
@@ -434,112 +376,89 @@ export const postVerifyNewEmail = async (req, res) => {
             req.session.otpExpiry = result.otpExpiry;
             req.session.resendOtpExpiry = result.resendOtpExpiry;
 
-            return res.redirect('/email/verify-otp-2');
+            return res.redirect("/email/verify-otp-2");
         }
-    }
-
-    catch (err) {
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again";
 
-        res.redirect('/email/verify-new');
+        res.redirect("/email/verify-new");
     }
-}
+};
 
 export const getVerifyOtp2 = (req, res) => {
-
     const error = req.session.error || null;
     req.session.error = null;
 
     const resendSeconds = Math.max(0, Math.ceil((req.session.resendOtpExpiry - Date.now()) / 1000));
 
-    res.render('user/verify-otp-2', { error, resendSeconds });
-}
-
+    res.render("user/verify-otp-2", { error, resendSeconds });
+};
 
 export const postVerifyOtp2 = async (req, res) => {
-
     try {
-
         const result = await userService.verifyOtp2(req.body, req.session);
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/email/verify-otp-2');
+            return res.redirect("/email/verify-otp-2");
         }
 
         if (result.success) {
             req.session.message = result.message;
-            return res.redirect('/profile');
+            return res.redirect("/profile");
         }
-    }
-
-    catch (err) {
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again";
 
-        res.redirect('/email/verify-otp-1');
+        res.redirect("/email/verify-otp-1");
     }
-}
-
+};
 
 export const resendOtp = async (req, res) => {
-
     const result = await userService.resendOtp(req.session);
 
     return res.json(result);
-}
-
-
-
-
+};
 
 export const getChangePassword = (req, res) => {
-
     const error = req.session.error || null;
     req.session.error = null;
 
-    res.render('user/change-password', { error });
-}
+    res.render("user/change-password", { error });
+};
 
 export const patchChangePassword = async (req, res) => {
-
     try {
-
         const result = await userService.changePassword(req.body, req.session);
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/change-password');
+            return res.redirect("/change-password");
         }
 
         req.session.message = result.message;
-        return res.redirect('/profile');
-    }
-    catch (err) {
+        return res.redirect("/profile");
+    } catch (err) {
         console.log(err);
-        req.session.error = "Something went wrong. Please try again"
+        req.session.error = "Something went wrong. Please try again";
 
-        res.redirect('/change-password');
+        res.redirect("/change-password");
     }
-}
+};
 
-
-
-// ADDRESS 
+// ADDRESS
 
 export const getAddress = async (req, res) => {
-
     const user = await User.findById(req.session.user.id);
 
     const addresses = await Address.find({ userId: req.session.user.id });
 
-    res.render('user/address', { user, addresses });
-}
-
+    res.render("user/address", { user, addresses });
+};
 
 export const getAddAddress = async (req, res) => {
-
     const user = await User.findById(req.session.user.id);
 
     const error = req.session.error || null;
@@ -548,43 +467,38 @@ export const getAddAddress = async (req, res) => {
     const data = req.session.data || {};
     req.session.data = null;
 
-    const redirect = req.query.redirect || '';
+    const redirect = req.query.redirect || "";
 
-    res.render('user/add-address', { error, user, data, redirect });
-}
+    res.render("user/add-address", { error, user, data, redirect });
+};
 
 export const postAddAddress = async (req, res) => {
-
     try {
         const result = await userService.addAddress(req.body, req.session);
 
         if (!result.success) {
             req.session.error = result.message;
             req.session.data = req.body;
-            const redirect = req.body.redirect === "checkout" ? '?redirect=checkout' : '';
+            const redirect = req.body.redirect === "checkout" ? "?redirect=checkout" : "";
             return res.redirect(`/address/add${redirect}`);
         }
 
         if (result.success) {
             if (req.body.redirect === "checkout") {
-                return res.redirect('/checkout');
-            }
-            else {
-                return res.redirect('/address');
+                return res.redirect("/checkout");
+            } else {
+                return res.redirect("/address");
             }
         }
-    }
-    catch (err) {
+    } catch (err) {
         console.error(err);
         req.session.error = "Something went wrong. Please try again";
-        const redirect = req.body.redirect === "checkout" ? '?redirect=checkout' : '';
+        const redirect = req.body.redirect === "checkout" ? "?redirect=checkout" : "";
         return res.redirect(`/address/add${redirect}`);
     }
-}
-
+};
 
 export const getEditAddress = async (req, res) => {
-
     const address = await Address.findOne({ _id: req.params.id, userId: req.session.user.id });
 
     const error = req.session.error || null;
@@ -593,44 +507,38 @@ export const getEditAddress = async (req, res) => {
     const data = req.session.data || {};
     req.session.data = null;
 
-    const redirect = req.query.redirect || '';
+    const redirect = req.query.redirect || "";
 
-    res.render('user/edit-address', { address, error, data, redirect });
-}
+    res.render("user/edit-address", { address, error, data, redirect });
+};
 
 export const patchEditAddress = async (req, res) => {
-
     try {
-
-        const result = await userService.editAddress(req.params.id, req.body, req.session,);
+        const result = await userService.editAddress(req.params.id, req.body, req.session);
 
         if (!result.success) {
             req.session.error = result.message;
             req.session.data = req.body;
-            const redirect = req.body.redirect === "checkout" ? '?redirect=checkout' : '';
+            const redirect = req.body.redirect === "checkout" ? "?redirect=checkout" : "";
             return res.redirect(`/address/edit/${req.params.id}${redirect}`);
         }
 
         if (result.success) {
             if (req.body.redirect === "checkout") {
-                return res.redirect('/checkout');
-            }
-            else {
-                return res.redirect('/address');
+                return res.redirect("/checkout");
+            } else {
+                return res.redirect("/address");
             }
         }
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again";
-        const redirect = req.body.redirect === "checkout" ? '?redirect=checkout' : '';
+        const redirect = req.body.redirect === "checkout" ? "?redirect=checkout" : "";
         res.redirect(`/address/edit/${req.params.id}${redirect}`);
     }
-}
-
+};
 
 export const deleteAddress = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
 
@@ -638,25 +546,20 @@ export const deleteAddress = async (req, res) => {
 
         if (!result.success) {
             req.session.error = result.message;
-        }
-        else {
-            req.session.message = "Address deleted successfully."
+        } else {
+            req.session.message = "Address deleted successfully.";
         }
 
-        return res.redirect('/address');
-    }
-    catch (err) {
+        return res.redirect("/address");
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again";
 
-        res.redirect('/address');
+        res.redirect("/address");
     }
-}
-
-
+};
 
 export const getProducts = async (req, res) => {
-
     try {
         const categories = await Category.find({ isActive: true });
         const brands = await Brand.find({ isActive: true });
@@ -668,20 +571,23 @@ export const getProducts = async (req, res) => {
         let selectedCategoryId = req.params.categoryId;
 
         if (!selectedCategoryId) {
-            const smartphones = categories.find(category => category.categoryName === "Smartphones");
+            const smartphones = categories.find(
+                (category) => category.categoryName === "Smartphones"
+            );
 
             if (smartphones) {
                 selectedCategoryId = smartphones._id.toString();
-            }
-            else {
+            } else {
                 selectedCategoryId = categories[0]?._id.toString();
             }
         }
 
-        const selectedCategory = categories.find(category => category._id.toString() === selectedCategoryId);
+        const selectedCategory = categories.find(
+            (category) => category._id.toString() === selectedCategoryId
+        );
 
         if (req.params.categoryId && !selectedCategory) {
-            return res.redirect('/products');
+            return res.redirect("/products");
         }
 
         const search = req.query.search || "";
@@ -694,20 +600,29 @@ export const getProducts = async (req, res) => {
                 : [req.query.brands]
             : [];
 
-        const activeBrandIds = brands.map(brand => brand._id.toString());
+        const activeBrandIds = brands.map((brand) => brand._id.toString());
 
-        const validSelectedBrands = selectedBrands.filter(brandId =>
+        const validSelectedBrands = selectedBrands.filter((brandId) =>
             activeBrandIds.includes(brandId)
-        )
+        );
 
         const page = Math.max(1, Number(req.query.page) || 1);
         const limit = 6;
 
         const userId = req.session.user.id;
 
-        const result = await userService.getProducts(selectedCategoryId, search, sort, maxPrice, validSelectedBrands, page, limit, userId);
+        const result = await userService.getProducts(
+            selectedCategoryId,
+            search,
+            sort,
+            maxPrice,
+            validSelectedBrands,
+            page,
+            limit,
+            userId
+        );
 
-        const expanded = req.query.expanded === 'true';
+        const expanded = req.query.expanded === "true";
 
         const error = req.session.error || null;
         req.session.error = null;
@@ -719,7 +634,7 @@ export const getProducts = async (req, res) => {
         const wishlistLength = await userService.wishlistLength(userId);
         const cartLength = await userService.cartLength(userId);
 
-        return res.render('user/products', {
+        return res.render("user/products", {
             categories,
             brands,
             products: result.products,
@@ -737,16 +652,13 @@ export const getProducts = async (req, res) => {
             wishlistLength,
             cartLength
         });
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).send("Something went wrong.");
     }
-}
-
+};
 
 export const getProductDetails = async (req, res) => {
-
     try {
         const { productId } = req.params;
         const { variantId } = req.query;
@@ -755,28 +667,44 @@ export const getProductDetails = async (req, res) => {
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/products');
+            return res.redirect("/products");
         }
 
-        const { product, selectedVariant, ecosystemProducts, categoryId, categoryName, isCategoryActive, isBrandActive, isProductAvailable } = result;
+        const {
+            product,
+            selectedVariant,
+            ecosystemProducts,
+            categoryId,
+            categoryName,
+            isCategoryActive,
+            isBrandActive,
+            isProductAvailable
+        } = result;
 
         const userId = req.session.user.id;
         const cartLength = await userService.cartLength(userId);
         const wishlistLength = await userService.wishlistLength(userId);
 
-        return res.render('user/product-details', { product, selectedVariant, ecosystemProducts, categoryId, categoryName, isCategoryActive, isBrandActive, isProductAvailable, cartLength, wishlistLength });
-    }
-    catch (err) {
+        return res.render("user/product-details", {
+            product,
+            selectedVariant,
+            ecosystemProducts,
+            categoryId,
+            categoryName,
+            isCategoryActive,
+            isBrandActive,
+            isProductAvailable,
+            cartLength,
+            wishlistLength
+        });
+    } catch (err) {
         console.log(err);
-        req.session.error = "Something went wrong. Please try again."
-        return res.redirect('/products');
+        req.session.error = "Something went wrong. Please try again.";
+        return res.redirect("/products");
     }
-}
-
-
+};
 
 export const getWishlist = async (req, res) => {
-
     try {
         const userId = req.session?.user?.id;
 
@@ -790,18 +718,15 @@ export const getWishlist = async (req, res) => {
         const cartLength = await userService.cartLength(userId);
         const wishlistLength = await userService.wishlistLength(userId);
 
-        return res.render('user/wishlist', { wishlistItems, error, cartLength, wishlistLength });
-    }
-    catch (err) {
+        return res.render("user/wishlist", { wishlistItems, error, cartLength, wishlistLength });
+    } catch (err) {
         console.log(err);
-        req.session.error = "Something went wrong. Please try again."
-        return res.redirect('/home');
+        req.session.error = "Something went wrong. Please try again.";
+        return res.redirect("/home");
     }
-}
-
+};
 
 export const addToWishlist = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
         const { variantId } = req.body;
@@ -809,19 +734,16 @@ export const addToWishlist = async (req, res) => {
         const result = await userService.addToWishlist(userId, variantId);
 
         return res.json(result);
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Something went wrong. Please try again."
         });
     }
-}
-
+};
 
 export const moveToCart = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
         const { variantId } = req.body;
@@ -829,27 +751,22 @@ export const moveToCart = async (req, res) => {
         const firstResult = await userService.addToCart(userId, variantId);
 
         if (firstResult.success) {
-
             const secondResult = await userService.removeFromWishlist(userId, variantId);
 
             return res.json(secondResult);
-        }
-        else {
+        } else {
             return res.json(firstResult);
         }
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Something went wrong. Please try again."
         });
     }
-}
-
+};
 
 export const removeWishlistItem = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
         const { variantId } = req.body;
@@ -857,20 +774,16 @@ export const removeWishlistItem = async (req, res) => {
         const result = await userService.removeFromWishlist(userId, variantId);
 
         return res.json(result);
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Something went wrong. Please try again."
         });
     }
-}
-
-
+};
 
 export const getCart = async (req, res) => {
-
     try {
         const result = await userService.getCart(req.session.user.id);
 
@@ -882,18 +795,15 @@ export const getCart = async (req, res) => {
         const userId = req.session.user.id;
         const wishlistLength = await userService.wishlistLength(userId);
 
-        return res.render('user/cart', { cartItems, error, wishlistLength });
-    }
-    catch (err) {
+        return res.render("user/cart", { cartItems, error, wishlistLength });
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again.";
-        return res.redirect('/home');
+        return res.redirect("/home");
     }
-}
-
+};
 
 export const addToCart = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
         const { variantId } = req.body;
@@ -901,19 +811,16 @@ export const addToCart = async (req, res) => {
         const result = await userService.addToCart(userId, variantId);
 
         return res.json(result);
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Something went wrong. Please try again."
         });
     }
-}
-
+};
 
 export const updateCart = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
         const { variantId, quantity } = req.body;
@@ -921,19 +828,16 @@ export const updateCart = async (req, res) => {
         const result = await userService.updateCart(userId, variantId, quantity);
 
         return res.json(result);
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Something went wrong. Please try again."
         });
     }
-}
-
+};
 
 export const removeCartItem = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
         const { variantId } = req.body;
@@ -941,20 +845,16 @@ export const removeCartItem = async (req, res) => {
         const result = await userService.removeCartItem(userId, variantId);
 
         return res.status(STATUS_CODES.OK).json(result);
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Something went wrong. Please try again."
         });
     }
-}
-
-
+};
 
 export const getCheckout = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
 
@@ -962,7 +862,7 @@ export const getCheckout = async (req, res) => {
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/cart');
+            return res.redirect("/cart");
         }
 
         const addresses = result.addresses;
@@ -982,8 +882,7 @@ export const getCheckout = async (req, res) => {
             if (!validationResult.success) {
                 req.session.appliedCouponId = null;
                 appliedCouponId = null;
-            }
-            else {
+            } else {
                 const coupon = validationResult.coupon;
 
                 const result = await userService.applyCoupon(coupon, userId);
@@ -991,8 +890,7 @@ export const getCheckout = async (req, res) => {
                 if (!result.success) {
                     req.session.appliedCouponId = null;
                     appliedCouponId = null;
-                }
-                else {
+                } else {
                     discountAmount = result.discountAmount;
                     couponCode = result.couponCode;
                 }
@@ -1002,18 +900,24 @@ export const getCheckout = async (req, res) => {
         const error = req.session.error || null;
         req.session.error = null;
 
-        res.render('user/checkout', { addresses, cartItems, coupons, offers, appliedCouponId, couponCode, discountAmount, error });
-    }
-    catch (err) {
+        res.render("user/checkout", {
+            addresses,
+            cartItems,
+            coupons,
+            offers,
+            appliedCouponId,
+            couponCode,
+            discountAmount,
+            error
+        });
+    } catch (err) {
         console.log(err);
-        req.session.error = "Something went wrong. Please try again."
-        return res.redirect('/cart');
+        req.session.error = "Something went wrong. Please try again.";
+        return res.redirect("/cart");
     }
-}
-
+};
 
 export const applyCoupon = async (req, res) => {
-
     try {
         const { couponId } = req.body;
 
@@ -1035,38 +939,32 @@ export const applyCoupon = async (req, res) => {
 
         req.session.appliedCouponId = couponId;
         return res.json(result);
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Something went wrong. Please try again."
         });
     }
-}
-
+};
 
 export const removeCoupon = async (req, res) => {
-
     try {
         req.session.appliedCouponId = null;
 
         return res.json({
             success: true
         });
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Something went wrong. Please try again."
         });
     }
-}
-
+};
 
 export const postCheckout = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
 
@@ -1148,9 +1046,7 @@ export const postCheckout = async (req, res) => {
                 if (index === orderItems.length - 1) {
                     itemDiscount = discountAmount - allocatedDiscount;
                 } else {
-                    itemDiscount = Number(
-                        ((itemPrice / subtotal) * discountAmount).toFixed(2)
-                    );
+                    itemDiscount = Number(((itemPrice / subtotal) * discountAmount).toFixed(2));
 
                     allocatedDiscount += itemDiscount;
                 }
@@ -1173,7 +1069,7 @@ export const postCheckout = async (req, res) => {
             totalPrice,
             paymentMethod,
             couponId
-        }
+        };
 
         if (paymentMethod === "Razorpay") {
             const { order, razorpayOrder } = await userService.createPendingOrder(orderData);
@@ -1197,8 +1093,7 @@ export const postCheckout = async (req, res) => {
             success: true,
             redirectUrl: `order-success/${order.orderId}`
         });
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
 
         return res.status(STATUS_CODES.BAD_REQUEST).json({
@@ -1206,11 +1101,9 @@ export const postCheckout = async (req, res) => {
             message: err.message
         });
     }
-}
-
+};
 
 export const getOrderSuccess = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
         const { orderId } = req.params;
@@ -1218,17 +1111,15 @@ export const getOrderSuccess = async (req, res) => {
         const order = await Order.findOne({ orderId, userId });
 
         if (!order) {
-            return res.redirect('/orders');
+            return res.redirect("/orders");
         }
 
-        return res.render('user/order-success', { order });
-    }
-    catch (err) {
+        return res.render("user/order-success", { order });
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).send("Something went wrong.");
     }
-}
-
+};
 
 // Legacy handler previously shadowed by the active getOrderFailure export below.
 // const getOrderFailureLegacy = async (req, res) => {
@@ -1250,10 +1141,7 @@ export const getOrderSuccess = async (req, res) => {
 //     }
 // };
 
-
-
 export const getOrders = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
 
@@ -1276,7 +1164,7 @@ export const getOrders = async (req, res) => {
         const error = req.session.error || null;
         req.session.error = null;
 
-        return res.render('user/order-history', {
+        return res.render("user/order-history", {
             user,
             orders,
             pagination: {
@@ -1285,17 +1173,14 @@ export const getOrders = async (req, res) => {
             },
             error
         });
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
-        req.session.error = "Something went wrong."
+        req.session.error = "Something went wrong.";
         return;
     }
-}
-
+};
 
 export const getOrderDetails = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
 
@@ -1305,23 +1190,20 @@ export const getOrderDetails = async (req, res) => {
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/orders');
+            return res.redirect("/orders");
         }
 
         const { order, orderSummary } = result;
 
-        return res.render('user/order-item-details', { order, orderSummary });
-    }
-    catch (err) {
+        return res.render("user/order-item-details", { order, orderSummary });
+    } catch (err) {
         console.log(err);
-        req.session.error = "Something went wrong. Please try again."
-        return res.redirect('/orders');
+        req.session.error = "Something went wrong. Please try again.";
+        return res.redirect("/orders");
     }
-}
-
+};
 
 export const getReturnItem = async (req, res) => {
-
     try {
         const { orderItemId } = req.params;
         const userId = req.session.user.id;
@@ -1330,7 +1212,7 @@ export const getReturnItem = async (req, res) => {
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/orders');
+            return res.redirect("/orders");
         }
 
         const order = result.order;
@@ -1339,24 +1221,27 @@ export const getReturnItem = async (req, res) => {
         const error = req.session.error || null;
         req.session.error = null;
 
-        return res.render('user/return-item', { order, orderItem, error });
-    }
-    catch (err) {
+        return res.render("user/return-item", { order, orderItem, error });
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again.";
-        return res.redirect('/orders');
+        return res.redirect("/orders");
     }
-}
-
+};
 
 export const postReturnItem = async (req, res) => {
-
     try {
         const { reason, additionalDetails, orderId } = req.body;
         const { orderItemId } = req.params;
         const userId = req.session.user.id;
 
-        const result = await userService.postReturnItem(orderId, userId, orderItemId, reason, additionalDetails);
+        const result = await userService.postReturnItem(
+            orderId,
+            userId,
+            orderItemId,
+            reason,
+            additionalDetails
+        );
 
         console.log("Return request result:", result);
 
@@ -1366,19 +1251,16 @@ export const postReturnItem = async (req, res) => {
         }
 
         req.session.message = result.message;
-        return res.redirect('/orders');
-    }
-    catch (err) {
+        return res.redirect("/orders");
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again.";
         const { orderItemId } = req.params;
         return res.redirect(`/orders/return/${orderItemId}`);
     }
-}
-
+};
 
 export const getCancelItem = async (req, res) => {
-
     try {
         const { orderItemId } = req.params;
         const userId = req.session.user.id;
@@ -1387,7 +1269,7 @@ export const getCancelItem = async (req, res) => {
 
         if (!result.success) {
             req.session.error = result.message;
-            return res.redirect('/orders');
+            return res.redirect("/orders");
         }
 
         const order = result.order;
@@ -1396,21 +1278,18 @@ export const getCancelItem = async (req, res) => {
         const error = req.session.error || null;
         req.session.error = null;
 
-        return res.render('user/cancel-item', { order, orderItem, error });
-    }
-    catch (err) {
+        return res.render("user/cancel-item", { order, orderItem, error });
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again.";
-        return res.redirect('/orders');
+        return res.redirect("/orders");
     }
-}
-
+};
 
 export const postCancelItem = async (req, res) => {
-
     try {
         const { orderItemId } = req.params;
-        const { orderId, reason, } = req.body;
+        const { orderId, reason } = req.body;
         const userId = req.session.user.id;
 
         const result = await userService.postCancelItem(orderId, userId, orderItemId, reason);
@@ -1421,46 +1300,37 @@ export const postCancelItem = async (req, res) => {
         }
 
         req.session.message = result.message;
-        return res.redirect('/orders');
-    }
-    catch (err) {
+        return res.redirect("/orders");
+    } catch (err) {
         console.log(err);
         req.session.error = "Something went wrong. Please try again.";
         const { orderItemId } = req.params;
         return res.redirect(`/orders/cancel/${orderItemId}`);
     }
-}
-
-
+};
 
 export const getWallet = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
 
         const user = await userService.getUser(userId);
 
         const wallet = await userService.getWallet(userId);
-        const walletTransactions = wallet ? await userService.getWalletTransactions(wallet._id, userId) : [];
+        const walletTransactions = wallet
+            ? await userService.getWalletTransactions(wallet._id, userId)
+            : [];
 
-        res.render('user/wallet', { user, wallet, walletTransactions });
-    }
-    catch (err) {
+        res.render("user/wallet", { user, wallet, walletTransactions });
+    } catch (err) {
         console.log(err);
     }
-}
-
+};
 
 export const verifyPayment = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
 
-        const {
-            razorpay_payment_id,
-            razorpay_order_id,
-            razorpay_signature
-        } = req.body;
+        const { razorpay_payment_id, razorpay_order_id, razorpay_signature } = req.body;
 
         if (!razorpay_payment_id || !razorpay_order_id || !razorpay_signature) {
             return res.status(STATUS_CODES.BAD_REQUEST).json({
@@ -1469,7 +1339,12 @@ export const verifyPayment = async (req, res) => {
             });
         }
 
-        const result = await userService.verifyPayment({ userId, razorpay_payment_id, razorpay_order_id, razorpay_signature });
+        const result = await userService.verifyPayment({
+            userId,
+            razorpay_payment_id,
+            razorpay_order_id,
+            razorpay_signature
+        });
 
         if (!result.success) {
             return res.status(STATUS_CODES.BAD_REQUEST).json({
@@ -1480,13 +1355,11 @@ export const verifyPayment = async (req, res) => {
 
         req.session.appliedCouponId = null;
 
-
         return res.status(STATUS_CODES.OK).json({
             success: true,
             redirectUrl: `/order-success/${result.orderId}`
         });
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
 
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
@@ -1494,11 +1367,9 @@ export const verifyPayment = async (req, res) => {
             message: "Payment verification failed."
         });
     }
-}
-
+};
 
 export const getOrderFailure = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
         const { orderId } = req.params;
@@ -1510,20 +1381,17 @@ export const getOrderFailure = async (req, res) => {
         }
 
         if (!result.success) {
-            return res.redirect('/orders');
+            return res.redirect("/orders");
         }
 
-        return res.render('user/order-failure', { order: result.order });
-    }
-    catch (err) {
+        return res.render("user/order-failure", { order: result.order });
+    } catch (err) {
         console.log(err);
-        return res.redirect('/orders');
+        return res.redirect("/orders");
     }
-}
-
+};
 
 export const retryPayment = async (req, res) => {
-
     try {
         const userId = req.session.user.id;
         const { orderId } = req.params;
@@ -1556,19 +1424,16 @@ export const retryPayment = async (req, res) => {
             currency,
             keyId: process.env.RAZORPAY_KEY_ID
         });
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Unable to retry payment."
         });
     }
-}
-
+};
 
 export const downloadInvoice = async (req, res) => {
-
     try {
         const { orderId } = req.params;
         const userId = req.session?.user?.id;
@@ -1593,29 +1458,23 @@ export const downloadInvoice = async (req, res) => {
 
         const pdfBuffer = Buffer.from(pdf);
 
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename="${invoiceNumber}.pdf"`);
-        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader("Content-Type", "application/pdf");
+        res.setHeader("Content-Disposition", `attachment; filename="${invoiceNumber}.pdf"`);
+        res.setHeader("Cache-Control", "no-store");
 
         return res.status(STATUS_CODES.OK).send(pdfBuffer);
-    }
-    catch (err) {
+    } catch (err) {
         console.log(err);
         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).json({
             success: false,
             message: "Unable to download invoice. Please try again."
         });
     }
-}
-
-
-
-
+};
 
 // LOG OUT
 
 export const logout = (req, res) => {
-
     delete req.session.user;
     delete req.session.appliedCouponId;
 
@@ -1625,6 +1484,6 @@ export const logout = (req, res) => {
             return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).send("Logout failed.");
         }
 
-        return res.redirect('/signin');
+        return res.redirect("/signin");
     });
-}
+};

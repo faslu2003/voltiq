@@ -2,498 +2,403 @@
                     RESET
 ===================================================== */
 
-*{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
-:root{
+:root {
+    --primary: #694cac;
+    --primary-light: #f2ecff;
 
-    --primary:#694CAC;
-    --primary-light:#F2ECFF;
+    --text: #171717;
+    --secondary-text: #666666;
 
-    --text:#171717;
-    --secondary-text:#666666;
+    --card: #ffffff;
 
-    --card:#FFFFFF;
+    --border: #e6e3ed;
 
-    --border:#E6E3ED;
-
-    --background:#F6F3F2;
-
+    --background: #f6f3f2;
 }
-
 
 /* =====================================================
                     BODY
 ===================================================== */
 
-body{
+body {
+    min-height: 100vh;
 
-    min-height:100vh;
-
-    font-family:
-        Inter,
-        "Segoe UI",
-        sans-serif;
-
+    font-family: Inter, "Segoe UI", sans-serif;
 }
-
 
 /* =====================================================
                 BACKDROP
 ===================================================== */
 
-.overlay{
+.overlay {
+    min-height: 100vh;
 
-    min-height:100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
 
-    display:flex;
-    justify-content:center;
-    align-items:center;
-
-    padding:40px;
+    padding: 40px;
 
     background:
-        radial-gradient(
-            circle at 90% 0%,
-            rgba(186,166,241,.22),
-            transparent 25%
-        ),
-        rgba(0,0,0,.45);
+        radial-gradient(circle at 90% 0%, rgba(186, 166, 241, 0.22), transparent 25%),
+        rgba(0, 0, 0, 0.45);
 
-    backdrop-filter:blur(10px);
-
+    backdrop-filter: blur(10px);
 }
-
 
 /* =====================================================
                 CARD
 ===================================================== */
 
-.verification-card{
+.verification-card {
+    width: 450px;
+    max-width: 100%;
 
-    width:450px;
-    max-width:100%;
+    background: var(--card);
 
-    background:var(--card);
+    border-radius: 28px;
 
-    border-radius:28px;
+    padding: 40px 36px;
 
-    padding:40px 36px;
+    text-align: center;
 
-    text-align:center;
-
-    box-shadow:
-        0 24px 60px rgba(0,0,0,.12);
-
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.12);
 }
-
 
 /* =====================================================
                     ICON
 ===================================================== */
 
-.icon-wrapper{
+.icon-wrapper {
+    width: 82px;
+    height: 82px;
 
-    width:82px;
-    height:82px;
+    margin: auto;
+    margin-bottom: 28px;
 
-    margin:auto;
-    margin-bottom:28px;
+    border-radius: 50%;
 
-    border-radius:50%;
+    background: #f5f0ff;
 
-    background:#F5F0FF;
-
-    display:flex;
-    justify-content:center;
-    align-items:center;
-
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
-
 
 /* =====================================================
                     HEADING
 ===================================================== */
 
-.verification-card h1{
+.verification-card h1 {
+    font-size: 30px;
 
-    font-size:30px;
+    font-weight: 700;
 
-    font-weight:700;
+    color: var(--text);
 
-    color:var(--text);
-
-    margin-bottom:18px;
-
+    margin-bottom: 18px;
 }
-
 
 /* =====================================================
                 DESCRIPTION
 ===================================================== */
 
-.description{
+.description {
+    width: 90%;
 
-    width:90%;
+    margin: auto;
 
-    margin:auto;
+    color: var(--secondary-text);
 
-    color:var(--secondary-text);
+    line-height: 1.6;
 
-    line-height:1.6;
+    font-size: 15px;
 
-    font-size:15px;
-
-    margin-bottom:42px;
-
+    margin-bottom: 42px;
 }
 
+.description span {
+    color: var(--primary);
 
-.description span{
-
-    color:var(--primary);
-
-    font-weight:600;
-
+    font-weight: 600;
 }
 
-
-.alert{
-  width:100%;
-  font-size:13.5px;
-  font-weight:500;
-  padding:11px 14px;
-  border-radius:10px;
-  margin-bottom:18px;
+.alert {
+    width: 100%;
+    font-size: 13.5px;
+    font-weight: 500;
+    padding: 11px 14px;
+    border-radius: 10px;
+    margin-bottom: 18px;
 }
-.alert-error{
+.alert-error {
     background: #e6484f;
     color: #fdeceb;
 }
-
 
 /* =====================================================
                 FORM
 ===================================================== */
 
-form{
-
-    width:100%;
-
+form {
+    width: 100%;
 }
 
 /* =====================================================
                     OTP INPUTS
 ===================================================== */
 
-.otp-container{
+.otp-container {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
 
-    display:flex;
-    justify-content:center;
-    gap:14px;
-
-    margin-bottom:36px;
-
+    margin-bottom: 36px;
 }
 
-.otp-input{
+.otp-input {
+    width: 50px;
+    height: 56px;
 
-    width:50px;
-    height:56px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
 
-    border:1.5px solid var(--border);
-    border-radius:12px;
+    background: #ffffff;
 
-    background:#FFFFFF;
+    text-align: center;
 
-    text-align:center;
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text);
 
-    font-size:24px;
-    font-weight:600;
-    color:var(--text);
-
-    outline:none;
+    outline: none;
 
     transition:
-        border-color .25s,
-        box-shadow .25s,
-        transform .2s;
-
+        border-color 0.25s,
+        box-shadow 0.25s,
+        transform 0.2s;
 }
 
-.otp-input:focus{
+.otp-input:focus {
+    border-color: var(--primary);
 
-    border-color:var(--primary);
+    box-shadow: 0 0 0 4px rgba(105, 76, 172, 0.12);
 
-    box-shadow:
-        0 0 0 4px rgba(105,76,172,.12);
-
-    transform:translateY(-2px);
-
+    transform: translateY(-2px);
 }
 
-.otp-input:hover{
-
-    border-color:#C8B8F3;
-
+.otp-input:hover {
+    border-color: #c8b8f3;
 }
-
 
 /* =====================================================
                 VERIFY BUTTON
 ===================================================== */
 
-.verify-btn{
+.verify-btn {
+    width: 100%;
+    height: 58px;
 
-    width:100%;
-    height:58px;
+    border: none;
+    border-radius: 14px;
 
-    border:none;
-    border-radius:14px;
+    background: var(--primary);
+    color: #ffffff;
 
-    background:var(--primary);
-    color:#FFFFFF;
+    font-size: 17px;
+    font-weight: 600;
 
-    font-size:17px;
-    font-weight:600;
-
-    cursor:pointer;
+    cursor: pointer;
 
     transition:
-        background .25s,
-        transform .2s,
-        box-shadow .25s;
-
+        background 0.25s,
+        transform 0.2s,
+        box-shadow 0.25s;
 }
 
-.verify-btn:hover{
+.verify-btn:hover {
+    background: #5b4198;
 
-    background:#5B4198;
+    transform: translateY(-2px);
 
-    transform:translateY(-2px);
-
-    box-shadow:
-        0 12px 28px rgba(105,76,172,.25);
-
+    box-shadow: 0 12px 28px rgba(105, 76, 172, 0.25);
 }
 
-.verify-btn:active{
-
-    transform:translateY(0);
-
+.verify-btn:active {
+    transform: translateY(0);
 }
-
 
 /* =====================================================
                 RESEND TEXT
 ===================================================== */
 
-.timer{
+.timer {
+    margin-top: 30px;
 
-    margin-top:30px;
+    color: var(--secondary-text);
 
-    color:var(--secondary-text);
-
-    font-size:15px;
-
+    font-size: 15px;
 }
 
-.timer a{
+.timer a {
+    text-decoration: none;
 
-    text-decoration:none;
+    color: var(--primary);
 
-    color:var(--primary);
+    font-weight: 600;
 
-    font-weight:600;
-
-    margin-left:4px;
-
+    margin-left: 4px;
 }
 
-.timer a:hover{
-
-    text-decoration:underline;
-
+.timer a:hover {
+    text-decoration: underline;
 }
 
-.resend-line{
-  font-size:14.5px;
-  font-weight:500;
-  color:var(--text);
-  margin:26px 0 4px;
+.resend-line {
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--text);
+    margin: 26px 0 4px;
 }
 
-.resend-btn{
-  background:none;
-  border:none;
-  padding:0;
-  font-family:inherit;
-  font-size:14.5px;
-  font-weight:600;
-  color:var(--violet);
+.resend-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--violet);
 }
 
+.resend-btn:disabled {
+    color: #999;
 
-.resend-btn:disabled{
+    opacity: 0.55;
 
-  color:#999;
-
-  opacity:0.55;
-
-  cursor:default;
-
+    cursor: default;
 }
 
-.resend-btn:not(:disabled){
+.resend-btn:not(:disabled) {
+    color: #694cac;
 
-  color:#694CAC;
-
-  cursor:pointer;
-
+    cursor: pointer;
 }
 
-.resend-btn:not(:disabled):hover{
-
-  color:#694CAC;
-
+.resend-btn:not(:disabled):hover {
+    color: #694cac;
 }
 
-.resend-hint{
-  font-size:12.5px;
-  color:var(--text-faint);
-  margin:0;
+.resend-hint {
+    font-size: 12.5px;
+    color: var(--text-faint);
+    margin: 0;
 }
-
 
 /* =====================================================
                     DIVIDER
 ===================================================== */
 
-.divider{
+.divider {
+    display: flex;
+    align-items: center;
 
-    display:flex;
-    align-items:center;
-
-    margin:36px 0;
-
+    margin: 36px 0;
 }
 
-.divider span{
+.divider span {
+    flex: 1;
 
-    flex:1;
+    height: 1px;
 
-    height:1px;
-
-    background:#E8E5EF;
-
+    background: #e8e5ef;
 }
 
-.divider p{
+.divider p {
+    margin: 0 18px;
 
-    margin:0 18px;
+    color: #8d8d8d;
 
-    color:#8D8D8D;
-
-    font-size:14px;
-    font-weight:500;
-
+    font-size: 14px;
+    font-weight: 500;
 }
-
 
 /* =====================================================
                 BACK LINK
 ===================================================== */
 
-.back-link{
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 
-    display:inline-flex;
-    align-items:center;
-    gap:8px;
+    text-decoration: none;
 
-    text-decoration:none;
+    color: var(--primary);
 
-    color:var(--primary);
-
-    font-size:16px;
-    font-weight:600;
+    font-size: 16px;
+    font-weight: 600;
 
     transition:
-        transform .2s,
-        color .2s;
-
+        transform 0.2s,
+        color 0.2s;
 }
 
-.back-link:hover{
+.back-link:hover {
+    transform: translateX(-4px);
 
-    transform:translateX(-4px);
-
-    color:#563D94;
-
+    color: #563d94;
 }
-
 
 /* =====================================================
                 RESPONSIVE
 ===================================================== */
 
-@media(max-width:640px){
-
-    .overlay{
-
-        padding:20px;
-
+@media (max-width: 640px) {
+    .overlay {
+        padding: 20px;
     }
 
-    .verification-card{
+    .verification-card {
+        padding: 40px 24px;
 
-        padding:40px 24px;
-
-        border-radius:24px;
-
+        border-radius: 24px;
     }
 
-    .verification-card h1{
-
-        font-size:30px;
-
+    .verification-card h1 {
+        font-size: 30px;
     }
 
-    .description{
+    .description {
+        width: 100%;
 
-        width:100%;
+        font-size: 15px;
 
-        font-size:15px;
-
-        margin-bottom:32px;
-
+        margin-bottom: 32px;
     }
 
-    .otp-container{
+    .otp-container {
+        gap: 8px;
 
-        gap:8px;
-
-        flex-wrap:wrap;
-
+        flex-wrap: wrap;
     }
 
-    .otp-input{
+    .otp-input {
+        width: 48px;
+        height: 56px;
 
-        width:48px;
-        height:56px;
-
-        font-size:20px;
-
+        font-size: 20px;
     }
 
-    .verify-btn{
+    .verify-btn {
+        height: 54px;
 
-        height:54px;
-
-        font-size:16px;
-
+        font-size: 16px;
     }
-
 }

@@ -1,5 +1,4 @@
 export const getDateRange = (period, fromDate, toDate) => {
-
     const validPeriods = ["daily", "weekly", "monthly", "yearly", "custom"];
 
     if (!validPeriods.includes(period)) {
@@ -99,13 +98,10 @@ export const getDateRange = (period, fromDate, toDate) => {
         startDate,
         endDate
     };
-}
-
+};
 
 const isValidDate = (value) => {
-
-    if (typeof value !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
         return false;
     }
 

@@ -1,17 +1,15 @@
-import Order from '../src/models/Order.js';
+import Order from "../src/models/Order.js";
 
-import ejs from 'ejs';
-import path from 'node:path';
+import ejs from "ejs";
+import path from "node:path";
 
-import * as dateRange from '../utils/dateRange.js';
-import * as revenueUtils from '../utils/revenueUtils.js';
-import * as pdfGenerator from '../utils/pdfGenerator.js';
+import * as dateRange from "../utils/dateRange.js";
+import * as revenueUtils from "../utils/revenueUtils.js";
+import * as pdfGenerator from "../utils/pdfGenerator.js";
 
-import ExcelJS from 'exceljs';
-
+import ExcelJS from "exceljs";
 
 export const getSalesReport = async (period, fromDate, toDate, page = 1, paginate = true) => {
-
     const result = dateRange.getDateRange(period, fromDate, toDate);
 
     if (!result.success) {
@@ -39,19 +37,14 @@ export const getSalesReport = async (period, fromDate, toDate, page = 1, paginat
     const limit = 10;
     const skip = (page - 1) * limit;
 
-    const paginationStages = paginate
-        ? [
-            { $skip: skip },
-            { $limit: limit }
-        ]
-        : [];
+    const paginationStages = paginate ? [{ $skip: skip }, { $limit: limit }] : [];
 
     const reportData = await Order.aggregate([
         {
             $match: {
                 orderStatus: "Delivered",
                 "payment.paymentStatus": "Paid",
-                "deliveredAt": { $gte: startDate, $lt: endDate }
+                deliveredAt: { $gte: startDate, $lt: endDate }
             }
         },
         {
@@ -86,9 +79,12 @@ export const getSalesReport = async (period, fromDate, toDate, page = 1, paginat
                             input: "$eligibleItems",
                             as: "item",
                             in: {
-                                $multiply: [{
-                                    $ifNull: ["$$item.originalPrice", "$$item.orderedPrice"]
-                                }, "$$item.quantity"]
+                                $multiply: [
+                                    {
+                                        $ifNull: ["$$item.originalPrice", "$$item.orderedPrice"]
+                                    },
+                                    "$$item.quantity"
+                                ]
                             }
                         }
                     }
@@ -99,9 +95,12 @@ export const getSalesReport = async (period, fromDate, toDate, page = 1, paginat
                             input: "$eligibleItems",
                             as: "item",
                             in: {
-                                $multiply: [{
-                                    $ifNull: ["$$item.offerDiscount", 0]
-                                }, "$$item.quantity"]
+                                $multiply: [
+                                    {
+                                        $ifNull: ["$$item.offerDiscount", 0]
+                                    },
+                                    "$$item.quantity"
+                                ]
                             }
                         }
                     }
@@ -203,7 +202,12 @@ export const getSalesReport = async (period, fromDate, toDate, page = 1, paginat
     let { summary, revenueTrends } = reportData[0];
     const { orders } = reportData[0];
 
-    revenueTrends = revenueUtils.fillMissingIntervals(revenueTrends, startDate, endDate, groupingUnit);
+    revenueTrends = revenueUtils.fillMissingIntervals(
+        revenueTrends,
+        startDate,
+        endDate,
+        groupingUnit
+    );
 
     if (summary.length === 0) {
         summary = {
@@ -214,9 +218,8 @@ export const getSalesReport = async (period, fromDate, toDate, page = 1, paginat
             totalCouponDiscount: 0,
             overallDiscount: 0,
             totalNetSales: 0
-        }
-    }
-    else {
+        };
+    } else {
         summary = summary[0];
     }
 
@@ -232,11 +235,9 @@ export const getSalesReport = async (period, fromDate, toDate, page = 1, paginat
         startDate,
         endDate
     };
-}
-
+};
 
 export const generateSalesReportPDF = async (period, fromDate, toDate) => {
-
     const result = await getSalesReport(period, fromDate, toDate, 1, false);
 
     if (!result.success) {
@@ -245,7 +246,7 @@ export const generateSalesReportPDF = async (period, fromDate, toDate) => {
 
     const { startDate, endDate, summary, orders } = result;
 
-    const templatePath = path.join(import.meta.dirname, '../views/shared/sales-report.ejs');
+    const templatePath = path.join(import.meta.dirname, "../views/shared/sales-report.ejs");
 
     const html = await ejs.renderFile(templatePath, {
         period,
@@ -262,11 +263,9 @@ export const generateSalesReportPDF = async (period, fromDate, toDate) => {
         success: true,
         pdf
     };
-}
-
+};
 
 export const generateSalesReportExcel = async (period, fromDate, toDate) => {
-
     const result = await getSalesReport(period, fromDate, toDate, 1, false);
 
     if (!result.success) {
@@ -298,20 +297,31 @@ export const generateSalesReportExcel = async (period, fromDate, toDate) => {
         ["Period", period],
         ["From Date", formatDate(startDate)],
         ["To Date", formatDate(displayEndDate)],
-        ["Generated At", new Date().toLocaleString("en-IN", {
-            timeZone: "Asia/Kolkata",
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-            hour: "numeric",
-            minute: "2-digit",
-            hour12: true
-        }) + " IST"]
+        [
+            "Generated At",
+            new Date().toLocaleString("en-IN", {
+                timeZone: "Asia/Kolkata",
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+                hour12: true
+            }) + " IST"
+        ]
     ]);
 
     summarySheet.addRow([]);
 
-    const { totalOrders, totalItemsSold, totalOrderAmount, totalOfferDiscount, totalCouponDiscount, overallDiscount, totalNetSales } = summary;
+    const {
+        totalOrders,
+        totalItemsSold,
+        totalOrderAmount,
+        totalOfferDiscount,
+        totalCouponDiscount,
+        overallDiscount,
+        totalNetSales
+    } = summary;
 
     summarySheet.addRow(["Metric", "Value"]);
 
@@ -414,4 +424,4 @@ export const generateSalesReportExcel = async (period, fromDate, toDate) => {
         success: true,
         buffer
     };
-}
+};
