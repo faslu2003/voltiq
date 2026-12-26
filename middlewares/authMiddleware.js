@@ -1,8 +1,7 @@
-const User = require('../src/models/User');
+import User from '../src/models/User.js';
 
 
-
-exports.authenticateUser = async (req, res, next) => {
+export const authenticateUser = async (req, res, next) => {
 
     if (!req.session.user) {
         return res.redirect('/signin');
@@ -12,7 +11,7 @@ exports.authenticateUser = async (req, res, next) => {
 }
 
 
-exports.authenticateAdmin = async (req, res, next) => {
+export const authenticateAdmin = async (req, res, next) => {
 
     if (!req.session.admin) {
         return res.redirect('/admin/signin');
@@ -22,10 +21,9 @@ exports.authenticateAdmin = async (req, res, next) => {
 }
 
 
-exports.checkBlocked = async (req, res, next) => {
+export const checkBlocked = async (req, res, next) => {
 
     try {
-
         const user = await User.findById(req.session.user.id);
 
         if (user.isBlocked) {
@@ -44,7 +42,7 @@ exports.checkBlocked = async (req, res, next) => {
 }
 
 
-exports.trackActivity = async (req, res, next) => {
+export const trackActivity = async (req, res, next) => {
 
     try {
         const userId = req.session.user.id;

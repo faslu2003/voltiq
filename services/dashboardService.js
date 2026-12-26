@@ -1,8 +1,9 @@
-const salesReportService = require('./salesReportService');
-const Order = require('../src/models/Order');
+import * as salesReportService from './salesReportService.js';
+
+import Order from '../src/models/Order.js';
 
 
-exports.getDashboard = async (period = "monthly") => {
+export const getDashboard = async (period = "monthly") => {
 
     const result = await salesReportService.getSalesReport(period);
 

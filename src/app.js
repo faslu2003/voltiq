@@ -1,11 +1,11 @@
-require('dotenv').config();
+import 'dotenv/config';
 
-const express = require('express');
+import express from 'express';
 const app = express();
 
-const methodOverride = require('method-override');
+import methodOverride from 'method-override';
 
-const nocache = require('nocache');
+import nocache from 'nocache';
 app.use(nocache());
 
 app.use(express.static('public'));
@@ -19,7 +19,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static('uploads'));
 
 
-const session = require('express-session');
+import session from 'express-session';
 app.use(session({
     name: 'voltiq.sid',
     secret: process.env.SESSION_SECRET,
@@ -35,10 +35,10 @@ app.use(methodOverride('_method'));
 // }));
 
 
-const adminRoutes = require('../routes/adminRoutes');
+import adminRoutes from '../routes/adminRoutes.js';
 app.use('/admin', adminRoutes);
 
-const userRoutes = require('../routes/userRoutes');
+import userRoutes from '../routes/userRoutes.js';
 app.use('/', userRoutes);
 
 
@@ -46,4 +46,4 @@ app.use('/', userRoutes);
 
 
 
-module.exports = app;
+export default app;

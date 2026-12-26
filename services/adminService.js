@@ -1,27 +1,27 @@
-const User = require('../src/models/User');
-const Category = require('../src/models/Category');
-const Product = require('../src/models/Product');
-const Order = require('../src/models/Order');
-const Wallet = require('../src/models/Wallet');
-const WalletTransaction = require('../src/models/WalletTransaction');
-const Offer = require('../src/models/Offer');
-const Coupon = require('../src/models/Coupon');
-const CouponUsage = require('../src/models/CouponUsage');
-const Brand = require('../src/models/Brand');
-const SequenceCounter = require('../src/models/Counter');
+import User from '../src/models/User.js';
+import Category from '../src/models/Category.js';
+import Product from '../src/models/Product.js';
+import Order from '../src/models/Order.js';
+import Wallet from '../src/models/Wallet.js';
+import WalletTransaction from '../src/models/WalletTransaction.js';
+import Offer from '../src/models/Offer.js';
+import Coupon from '../src/models/Coupon.js';
+import CouponUsage from '../src/models/CouponUsage.js';
+import Brand from '../src/models/Brand.js';
+import SequenceCounter from '../src/models/Counter.js';
 
-const orderUtils = require('../utils/orderUtils');
+import * as orderUtils from '../utils/orderUtils.js';
 
-const bcrypt = require('bcrypt');
+import bcrypt from 'bcrypt';
 
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import path from 'node:path';
 
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 
 
-exports.signin = async (body) => {
+export const signin = async (body) => {
 
     const { email, password } = body;
 
@@ -78,7 +78,7 @@ exports.signin = async (body) => {
 }
 
 
-exports.getCustomers = async (page = 1, search, status, registered) => {
+export const getCustomers = async (page = 1, search, status, registered) => {
 
     let filter = { role: "user" };
 
@@ -176,7 +176,7 @@ exports.getCustomers = async (page = 1, search, status, registered) => {
     }
 }
 
-exports.updateCustomerStatus = async (userId, isBlocked) => {
+export const updateCustomerStatus = async (userId, isBlocked) => {
 
     await User.updateOne({ _id: userId }, { $set: { isBlocked: isBlocked } });
 
@@ -186,7 +186,7 @@ exports.updateCustomerStatus = async (userId, isBlocked) => {
 }
 
 
-exports.getCategories = async (page, limit) => {
+export const getCategories = async (page, limit) => {
 
     const skip = (page - 1) * limit;
 
@@ -197,7 +197,7 @@ exports.getCategories = async (page, limit) => {
     const activeCategories = await Category.countDocuments({ isActive: true });
     const inactiveCategories = await Category.countDocuments({ isActive: false });
 
-    for (category of categories) {
+    for (const category of categories) {
         category.productCount = await Product.countDocuments({ categoryId: category._id });
     }
 
@@ -213,7 +213,7 @@ exports.getCategories = async (page, limit) => {
     };
 }
 
-exports.AddCategory = async (body, file) => {
+export const AddCategory = async (body, file) => {
 
     const { name, description } = body;
 
@@ -266,7 +266,7 @@ exports.AddCategory = async (body, file) => {
     }
 }
 
-exports.editCategory = async (body, file) => {
+export const editCategory = async (body, file) => {
 
     const { id, name, description, isVisible } = body;
 
@@ -327,7 +327,7 @@ exports.editCategory = async (body, file) => {
     }
 }
 
-exports.toggleCategoryStatus = async (body) => {
+export const toggleCategoryStatus = async (body) => {
 
     const { id, isActive } = body;
 
@@ -340,7 +340,7 @@ exports.toggleCategoryStatus = async (body) => {
 }
 
 
-exports.getProducts = async (
+export const getProducts = async (
     page, limit, search, categoryFilter, statusFilter
 ) => {
 
@@ -414,7 +414,7 @@ exports.getProducts = async (
 }
 
 
-exports.addProducts = async (body, files) => {
+export const addProducts = async (body, files) => {
 
     const { name, description, highlights, categoryId, brandId, isActive } = body;
 
@@ -531,7 +531,7 @@ exports.addProducts = async (body, files) => {
 }
 
 
-exports.toggleVariantStatus = async (productId, variantId) => {
+export const toggleVariantStatus = async (productId, variantId) => {
 
     const product = await Product.findById(productId);
 
@@ -567,7 +567,7 @@ exports.toggleVariantStatus = async (productId, variantId) => {
 }
 
 
-exports.editProduct = async (body, files) => {
+export const editProduct = async (body, files) => {
 
     const { productId, name, description, highlights, categoryId, brandId, isActive } = body;
 
@@ -763,7 +763,7 @@ exports.editProduct = async (body, files) => {
 }
 
 
-exports.deleteProduct = async (id) => {
+export const deleteProduct = async (id) => {
 
     const product = await Product.findById(id);
 
@@ -786,7 +786,7 @@ exports.deleteProduct = async (id) => {
 
     imgUrls.forEach(imgUrl => {
         const fileName = path.basename(imgUrl);
-        const filePath = path.join(__dirname, '../uploads/', fileName);
+        const filePath = path.join(import.meta.dirname, '../uploads/', fileName);
 
         if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
     });
@@ -798,7 +798,7 @@ exports.deleteProduct = async (id) => {
 }
 
 
-exports.getOrders = async (search, status, dateRange, page) => {
+export const getOrders = async (search, status, dateRange, page) => {
 
     let filter = {};
 
@@ -914,7 +914,7 @@ exports.getOrders = async (search, status, dateRange, page) => {
 }
 
 
-exports.getOrder = async (orderId) => {
+export const getOrder = async (orderId) => {
 
     const order = await Order.findOne({ orderId });
 
@@ -935,7 +935,7 @@ exports.getOrder = async (orderId) => {
 }
 
 
-exports.generateInvoiceNumber = async (session) => {
+export const generateInvoiceNumber = async (session) => {
 
     const currentYear = new Date().getFullYear();
 
@@ -957,7 +957,7 @@ exports.generateInvoiceNumber = async (session) => {
 }
 
 
-exports.updateOrderStatus = async (orderId, newStatus) => {
+export const updateOrderStatus = async (orderId, newStatus) => {
 
     const session = await mongoose.startSession();
 
@@ -1022,7 +1022,7 @@ exports.updateOrderStatus = async (orderId, newStatus) => {
             if (newStatus === "Shipped" && !order.invoice) {
                 const includedItemIds = activeItems.map(item => item._id);
 
-                const invoiceNumber = await exports.generateInvoiceNumber(session);
+                const invoiceNumber = await generateInvoiceNumber(session);
 
                 order.invoice = {
                     invoiceNumber,
@@ -1056,7 +1056,7 @@ exports.updateOrderStatus = async (orderId, newStatus) => {
 }
 
 
-exports.getReturnOrders = async (
+export const getReturnOrders = async (
     search = "", status = "all", reason = "all", dateRange = "all", page = 1
 ) => {
 
@@ -1193,7 +1193,7 @@ exports.getReturnOrders = async (
 }
 
 
-exports.getReturnItem = async (itemId) => {
+export const getReturnItem = async (itemId) => {
 
     const order = await Order.findOne({ "orderItems._id": itemId }).populate("userId");
 
@@ -1223,7 +1223,7 @@ exports.getReturnItem = async (itemId) => {
 }
 
 
-exports.updateReturnStatus = async (itemId, status) => {
+export const updateReturnStatus = async (itemId, status) => {
 
     if (!["Approved", "Rejected", "Picked Up", "Received", "Completed"].includes(status)) {
         return {
@@ -1304,7 +1304,7 @@ exports.updateReturnStatus = async (itemId, status) => {
 }
 
 
-exports.updateRefundStatus = async (orderItemId, newStatus) => {
+export const updateRefundStatus = async (orderItemId, newStatus) => {
 
     const session = await mongoose.startSession();
 
@@ -1408,7 +1408,7 @@ exports.updateRefundStatus = async (orderItemId, newStatus) => {
 }
 
 
-exports.getOffers = async ({ search, type, status, page }) => {
+export const getOffers = async ({ search, type, status, page }) => {
 
     const filter = {};
 
@@ -1562,7 +1562,7 @@ async function validateOfferOverlap({
 }
 
 
-exports.createOffer = async ({
+export const createOffer = async ({
     offerName, description, offerType, productIds, categoryIds, discountValue, maximumDiscount, startDate, endDate, isActive
 }) => {
 
@@ -1848,7 +1848,7 @@ async function validateOffer({
 }
 
 
-exports.editOffer = async ({
+export const editOffer = async ({
     offerName, description, offerType, productIds, categoryIds, discountValue, maximumDiscount, startDate, endDate, isActive
 }, offerId) => {
 
@@ -1908,7 +1908,7 @@ exports.editOffer = async ({
 
 
 
-exports.toggleOfferStatus = async (offerId, isActive) => {
+export const toggleOfferStatus = async (offerId, isActive) => {
 
     if (!mongoose.isObjectIdOrHexString(offerId)) {
         return {
@@ -2012,7 +2012,7 @@ exports.toggleOfferStatus = async (offerId, isActive) => {
 }
 
 
-exports.deleteOffer = async (offerId) => {
+export const deleteOffer = async (offerId) => {
 
     if (!mongoose.isObjectIdOrHexString(offerId)) {
         return {
@@ -2035,7 +2035,7 @@ exports.deleteOffer = async (offerId) => {
 
 
 
-exports.searchOfferProducts = async (q, page) => {
+export const searchOfferProducts = async (q, page) => {
 
     const filter = { isActive: true };
 
@@ -2084,7 +2084,7 @@ exports.searchOfferProducts = async (q, page) => {
 }
 
 
-exports.getCoupons = async (search, status, type, page) => {
+export const getCoupons = async (search, status, type, page) => {
 
     const filter = {};
 
@@ -2361,7 +2361,7 @@ const validateCouponData = (data) => {
 }
 
 
-exports.createCoupon = async (data) => {
+export const createCoupon = async (data) => {
 
     const result = validateCouponData(data);
 
@@ -2408,7 +2408,7 @@ const formatDate = (date) => {
 }
 
 
-exports.editCoupon = async (couponId, data) => {
+export const editCoupon = async (couponId, data) => {
 
     if (!mongoose.isValidObjectId(couponId)) {
         return {
@@ -2523,7 +2523,7 @@ exports.editCoupon = async (couponId, data) => {
 }
 
 
-exports.toggleCouponStatus = async (couponId, isActive) => {
+export const toggleCouponStatus = async (couponId, isActive) => {
 
     if (!mongoose.isValidObjectId(couponId)) {
         return {
@@ -2557,7 +2557,7 @@ exports.toggleCouponStatus = async (couponId, isActive) => {
 }
 
 
-exports.deleteCoupon = async (couponId) => {
+export const deleteCoupon = async (couponId) => {
 
     if (!mongoose.isValidObjectId(couponId)) {
         return {
@@ -2614,7 +2614,7 @@ exports.deleteCoupon = async (couponId) => {
 }
 
 
-exports.getBrands = async (search, status, page) => {
+export const getBrands = async (search, status, page) => {
 
     const filter = {};
 
@@ -2734,7 +2734,7 @@ exports.getBrands = async (search, status, page) => {
 }
 
 
-exports.createBrand = async (body, file) => {
+export const createBrand = async (body, file) => {
 
     const { name, description = "" } = body;
 
@@ -2794,7 +2794,7 @@ exports.createBrand = async (body, file) => {
 }
 
 
-exports.editBrand = async (brandId, body, file) => {
+export const editBrand = async (brandId, body, file) => {
 
     if (!mongoose.isValidObjectId(brandId)) {
         return {
@@ -2869,7 +2869,7 @@ exports.editBrand = async (brandId, body, file) => {
 }
 
 
-exports.toggleBrandStatus = async (brandId, isActive) => {
+export const toggleBrandStatus = async (brandId, isActive) => {
 
     if (!mongoose.isValidObjectId(brandId)) {
         return {
@@ -2906,7 +2906,7 @@ exports.toggleBrandStatus = async (brandId, isActive) => {
 }
 
 
-exports.deleteBrand = async (brandId) => {
+export const deleteBrand = async (brandId) => {
 
     if (!mongoose.isValidObjectId(brandId)) {
         return {

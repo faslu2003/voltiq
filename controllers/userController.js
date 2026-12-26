@@ -1,21 +1,21 @@
-const User = require('../src/models/User');
-const Address = require('../src/models/Address');
-const Category = require('../src/models/Category');
-const Brand = require('../src/models/Brand');
-const Order = require('../src/models/Order');
+import User from '../src/models/User.js';
+import Address from '../src/models/Address.js';
+import Category from '../src/models/Category.js';
+import Brand from '../src/models/Brand.js';
+import Order from '../src/models/Order.js';
 
-const authService = require('../services/authService');
-const userService = require('../services/userService');
+import * as authService from '../services/authService.js';
+import * as userService from '../services/userService.js';
 
-const invoiceService = require('../services/invoiceService');
+import * as invoiceService from '../services/invoiceService.js';
 
-const STATUS_CODES = require('../constants/statusCode');
+import STATUS_CODES from '../constants/statusCode.js';
 
 
 
 // SIGN UP
 
-exports.getSignup = (req, res) => {
+export const getSignup = (req, res) => {
 
     if (req.session.user) {
         return res.redirect('/home');
@@ -30,7 +30,7 @@ exports.getSignup = (req, res) => {
     res.render('user/signup', { error, data });
 }
 
-exports.postSignup = async (req, res) => {
+export const postSignup = async (req, res) => {
 
     try {
 
@@ -64,7 +64,7 @@ exports.postSignup = async (req, res) => {
 }
 
 
-exports.getSignupVerification = (req, res) => {
+export const getSignupVerification = (req, res) => {
 
     const error = req.session.error || null;
     req.session.error = null;
@@ -74,7 +74,7 @@ exports.getSignupVerification = (req, res) => {
     res.render('user/signup-verification', { error, resendSeconds });
 }
 
-exports.postSignupVerification = async (req, res) => {
+export const postSignupVerification = async (req, res) => {
 
     try {
 
@@ -102,7 +102,7 @@ exports.postSignupVerification = async (req, res) => {
 
 // SIGN IN
 
-exports.getSignin = (req, res) => {
+export const getSignin = (req, res) => {
 
     if (req.session.user) {
         return res.redirect('/home');
@@ -120,7 +120,7 @@ exports.getSignin = (req, res) => {
     res.render('user/signin', { error, message, data });
 }
 
-exports.postSignin = async (req, res) => {
+export const postSignin = async (req, res) => {
 
     try {
 
@@ -154,7 +154,7 @@ exports.postSignin = async (req, res) => {
 }
 
 
-exports.googleAuth = async (req, res) => {
+export const googleAuth = async (req, res) => {
 
     try {
 
@@ -183,7 +183,7 @@ exports.googleAuth = async (req, res) => {
 }
 
 
-exports.getForgotPassword = (req, res) => {
+export const getForgotPassword = (req, res) => {
 
     const error = req.session.error || null;
     req.session.error = null;
@@ -194,7 +194,7 @@ exports.getForgotPassword = (req, res) => {
     res.render('user/forgot-password', { error, message });
 }
 
-exports.postForgotPassword = async (req, res) => {
+export const postForgotPassword = async (req, res) => {
 
     try {
 
@@ -218,7 +218,7 @@ exports.postForgotPassword = async (req, res) => {
     }
 }
 
-exports.getResetPassword = async (req, res) => {
+export const getResetPassword = async (req, res) => {
 
     try {
 
@@ -239,7 +239,7 @@ exports.getResetPassword = async (req, res) => {
     }
 }
 
-exports.postResetPassword = async (req, res) => {
+export const postResetPassword = async (req, res) => {
 
     try {
 
@@ -272,7 +272,7 @@ exports.postResetPassword = async (req, res) => {
 
 // HOME
 
-exports.getHome = async (req, res) => {
+export const getHome = async (req, res) => {
 
     const userId = req.session.user.id;
 
@@ -286,7 +286,7 @@ exports.getHome = async (req, res) => {
 
 // PROFILE
 
-exports.getProfile = async (req, res) => {
+export const getProfile = async (req, res) => {
 
     const user = await User.findById(req.session.user.id);
 
@@ -296,7 +296,7 @@ exports.getProfile = async (req, res) => {
     res.render('user/profile', { user, message });
 }
 
-exports.getEditProfile = async (req, res) => {
+export const getEditProfile = async (req, res) => {
 
     const user = await User.findById(req.session.user.id);
 
@@ -309,7 +309,7 @@ exports.getEditProfile = async (req, res) => {
     res.render('user/edit-profile', { user, error, data });
 }
 
-exports.patchEditProfile = async (req, res) => {
+export const patchEditProfile = async (req, res) => {
 
     try {
 
@@ -342,7 +342,7 @@ exports.patchEditProfile = async (req, res) => {
 
 // EMAIL 
 
-exports.getVerifyCurrentEmail = async (req, res) => {
+export const getVerifyCurrentEmail = async (req, res) => {
 
     const user = await User.findById(req.session.user.id);
 
@@ -352,7 +352,7 @@ exports.getVerifyCurrentEmail = async (req, res) => {
     res.render('user/verify-current-email', { user, error });
 }
 
-exports.postVerifyCurrentEmail = (req, res) => {
+export const postVerifyCurrentEmail = (req, res) => {
 
     try {
 
@@ -375,7 +375,7 @@ exports.postVerifyCurrentEmail = (req, res) => {
     }
 }
 
-exports.getVerifyOtp1 = (req, res) => {
+export const getVerifyOtp1 = (req, res) => {
 
     const error = req.session.error || null;
     req.session.error = null;
@@ -385,7 +385,7 @@ exports.getVerifyOtp1 = (req, res) => {
     res.render('user/verify-otp-1', { error, resendSeconds });
 }
 
-exports.postVerifyOtp1 = async (req, res) => {
+export const postVerifyOtp1 = async (req, res) => {
 
     try {
 
@@ -410,7 +410,7 @@ exports.postVerifyOtp1 = async (req, res) => {
 }
 
 
-exports.getVerifyNewEmail = async (req, res) => {
+export const getVerifyNewEmail = async (req, res) => {
 
     const user = await User.findById(req.session.user.id);
     const newEmail = req.session.newEmail;
@@ -421,7 +421,7 @@ exports.getVerifyNewEmail = async (req, res) => {
     res.render('user/verify-new-email', { error, user, newEmail });
 }
 
-exports.postVerifyNewEmail = async (req, res) => {
+export const postVerifyNewEmail = async (req, res) => {
 
     try {
 
@@ -450,7 +450,7 @@ exports.postVerifyNewEmail = async (req, res) => {
     }
 }
 
-exports.getVerifyOtp2 = (req, res) => {
+export const getVerifyOtp2 = (req, res) => {
 
     const error = req.session.error || null;
     req.session.error = null;
@@ -461,7 +461,7 @@ exports.getVerifyOtp2 = (req, res) => {
 }
 
 
-exports.postVerifyOtp2 = async (req, res) => {
+export const postVerifyOtp2 = async (req, res) => {
 
     try {
 
@@ -487,7 +487,7 @@ exports.postVerifyOtp2 = async (req, res) => {
 }
 
 
-exports.resendOtp = async (req, res) => {
+export const resendOtp = async (req, res) => {
 
     const result = await userService.resendOtp(req.session);
 
@@ -498,7 +498,7 @@ exports.resendOtp = async (req, res) => {
 
 
 
-exports.getChangePassword = (req, res) => {
+export const getChangePassword = (req, res) => {
 
     const error = req.session.error || null;
     req.session.error = null;
@@ -506,7 +506,7 @@ exports.getChangePassword = (req, res) => {
     res.render('user/change-password', { error });
 }
 
-exports.patchChangePassword = async (req, res) => {
+export const patchChangePassword = async (req, res) => {
 
     try {
 
@@ -532,7 +532,7 @@ exports.patchChangePassword = async (req, res) => {
 
 // ADDRESS 
 
-exports.getAddress = async (req, res) => {
+export const getAddress = async (req, res) => {
 
     const user = await User.findById(req.session.user.id);
 
@@ -542,7 +542,7 @@ exports.getAddress = async (req, res) => {
 }
 
 
-exports.getAddAddress = async (req, res) => {
+export const getAddAddress = async (req, res) => {
 
     const user = await User.findById(req.session.user.id);
 
@@ -557,7 +557,7 @@ exports.getAddAddress = async (req, res) => {
     res.render('user/add-address', { error, user, data, redirect });
 }
 
-exports.postAddAddress = async (req, res) => {
+export const postAddAddress = async (req, res) => {
 
     try {
         const result = await userService.addAddress(req.body, req.session);
@@ -587,7 +587,7 @@ exports.postAddAddress = async (req, res) => {
 }
 
 
-exports.getEditAddress = async (req, res) => {
+export const getEditAddress = async (req, res) => {
 
     const address = await Address.findOne({ _id: req.params.id, userId: req.session.user.id });
 
@@ -602,7 +602,7 @@ exports.getEditAddress = async (req, res) => {
     res.render('user/edit-address', { address, error, data, redirect });
 }
 
-exports.patchEditAddress = async (req, res) => {
+export const patchEditAddress = async (req, res) => {
 
     try {
 
@@ -633,7 +633,7 @@ exports.patchEditAddress = async (req, res) => {
 }
 
 
-exports.deleteAddress = async (req, res) => {
+export const deleteAddress = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -659,7 +659,7 @@ exports.deleteAddress = async (req, res) => {
 
 
 
-exports.getProducts = async (req, res) => {
+export const getProducts = async (req, res) => {
 
     try {
         const categories = await Category.find({ isActive: true });
@@ -749,7 +749,7 @@ exports.getProducts = async (req, res) => {
 }
 
 
-exports.getProductDetails = async (req, res) => {
+export const getProductDetails = async (req, res) => {
 
     try {
         const { productId } = req.params;
@@ -779,7 +779,7 @@ exports.getProductDetails = async (req, res) => {
 
 
 
-exports.getWishlist = async (req, res) => {
+export const getWishlist = async (req, res) => {
 
     try {
         const userId = req.session?.user?.id;
@@ -804,7 +804,7 @@ exports.getWishlist = async (req, res) => {
 }
 
 
-exports.addToWishlist = async (req, res) => {
+export const addToWishlist = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -824,7 +824,7 @@ exports.addToWishlist = async (req, res) => {
 }
 
 
-exports.moveToCart = async (req, res) => {
+export const moveToCart = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -852,7 +852,7 @@ exports.moveToCart = async (req, res) => {
 }
 
 
-exports.removeWishlistItem = async (req, res) => {
+export const removeWishlistItem = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -873,7 +873,7 @@ exports.removeWishlistItem = async (req, res) => {
 
 
 
-exports.getCart = async (req, res) => {
+export const getCart = async (req, res) => {
 
     try {
         const result = await userService.getCart(req.session.user.id);
@@ -896,7 +896,7 @@ exports.getCart = async (req, res) => {
 }
 
 
-exports.addToCart = async (req, res) => {
+export const addToCart = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -916,7 +916,7 @@ exports.addToCart = async (req, res) => {
 }
 
 
-exports.updateCart = async (req, res) => {
+export const updateCart = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -936,7 +936,7 @@ exports.updateCart = async (req, res) => {
 }
 
 
-exports.removeCartItem = async (req, res) => {
+export const removeCartItem = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -951,7 +951,7 @@ exports.removeCartItem = async (req, res) => {
 
 
 
-exports.getCheckout = async (req, res) => {
+export const getCheckout = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -1010,7 +1010,7 @@ exports.getCheckout = async (req, res) => {
 }
 
 
-exports.applyCoupon = async (req, res) => {
+export const applyCoupon = async (req, res) => {
 
     try {
         const { couponId } = req.body;
@@ -1044,7 +1044,7 @@ exports.applyCoupon = async (req, res) => {
 }
 
 
-exports.removeCoupon = async (req, res) => {
+export const removeCoupon = async (req, res) => {
 
     try {
         req.session.appliedCouponId = null;
@@ -1063,7 +1063,7 @@ exports.removeCoupon = async (req, res) => {
 }
 
 
-exports.postCheckout = async (req, res) => {
+export const postCheckout = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -1207,7 +1207,7 @@ exports.postCheckout = async (req, res) => {
 }
 
 
-exports.getOrderSuccess = async (req, res) => {
+export const getOrderSuccess = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -1228,32 +1228,29 @@ exports.getOrderSuccess = async (req, res) => {
 }
 
 
-exports.getOrderFailure = async (req, res) => {
-
-    try {
-        const userId = req.session.user.id;
-        const { orderId } = req.params;
-
-        const order = await Order.findOne({ orderId, userId });
-
-        if (!order) {
-            return res.redirect('/orders');
-        }
-
-        return res.render('user/order-failure', {
-            order,
-            keyId: process.env.RAZORPAY_KEY_ID
-        });
-    }
-    catch (err) {
-        console.log(err);
-        return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).send("Something went wrong.");
-    }
-}
+// Legacy handler previously shadowed by the active getOrderFailure export below.
+// const getOrderFailureLegacy = async (req, res) => {
+//     try {
+//         const userId = req.session.user.id;
+//         const { orderId } = req.params;
+//         const order = await Order.findOne({ orderId, userId });
+//         if (!order) {
+//             return res.redirect('/orders');
+//         }
+//         return res.render('user/order-failure', {
+//             order,
+//             keyId: process.env.RAZORPAY_KEY_ID
+//         });
+//     }
+//     catch (err) {
+//         console.log(err);
+//         return res.status(STATUS_CODES.INTERNAL_SERVER_ERROR).send("Something went wrong.");
+//     }
+// };
 
 
 
-exports.getOrders = async (req, res) => {
+export const getOrders = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -1295,7 +1292,7 @@ exports.getOrders = async (req, res) => {
 }
 
 
-exports.getOrderDetails = async (req, res) => {
+export const getOrderDetails = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -1321,7 +1318,7 @@ exports.getOrderDetails = async (req, res) => {
 }
 
 
-exports.getReturnItem = async (req, res) => {
+export const getReturnItem = async (req, res) => {
 
     try {
         const { orderItemId } = req.params;
@@ -1350,7 +1347,7 @@ exports.getReturnItem = async (req, res) => {
 }
 
 
-exports.postReturnItem = async (req, res) => {
+export const postReturnItem = async (req, res) => {
 
     try {
         const { reason, additionalDetails, orderId } = req.body;
@@ -1378,7 +1375,7 @@ exports.postReturnItem = async (req, res) => {
 }
 
 
-exports.getCancelItem = async (req, res) => {
+export const getCancelItem = async (req, res) => {
 
     try {
         const { orderItemId } = req.params;
@@ -1407,7 +1404,7 @@ exports.getCancelItem = async (req, res) => {
 }
 
 
-exports.postCancelItem = async (req, res) => {
+export const postCancelItem = async (req, res) => {
 
     try {
         const { orderItemId } = req.params;
@@ -1434,7 +1431,7 @@ exports.postCancelItem = async (req, res) => {
 
 
 
-exports.getWallet = async (req, res) => {
+export const getWallet = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -1452,7 +1449,7 @@ exports.getWallet = async (req, res) => {
 }
 
 
-exports.verifyPayment = async (req, res) => {
+export const verifyPayment = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -1498,7 +1495,7 @@ exports.verifyPayment = async (req, res) => {
 }
 
 
-exports.getOrderFailure = async (req, res) => {
+export const getOrderFailure = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -1523,7 +1520,7 @@ exports.getOrderFailure = async (req, res) => {
 }
 
 
-exports.retryPayment = async (req, res) => {
+export const retryPayment = async (req, res) => {
 
     try {
         const userId = req.session.user.id;
@@ -1568,7 +1565,7 @@ exports.retryPayment = async (req, res) => {
 }
 
 
-exports.downloadInvoice = async (req, res) => {
+export const downloadInvoice = async (req, res) => {
 
     try {
         const { orderId } = req.params;
@@ -1615,7 +1612,7 @@ exports.downloadInvoice = async (req, res) => {
 
 // LOG OUT
 
-exports.logout = (req, res) => {
+export const logout = (req, res) => {
 
     delete req.session.user;
     delete req.session.appliedCouponId;

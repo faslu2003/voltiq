@@ -1,11 +1,12 @@
-const Order = require('../src/models/Order');
-const ejs = require('ejs');
-const path = require('path');
-const pdfGenerator = require('../utils/pdfGenerator');
+import Order from '../src/models/Order.js';
+
+import ejs from 'ejs';
+import path from 'node:path';
+
+import * as pdfGenerator from '../utils/pdfGenerator.js';
 
 
-
-exports.getInvoice = async (orderId, userId) => {
+export const getInvoice = async (orderId, userId) => {
 
     const filter = { orderId };
 
@@ -93,15 +94,15 @@ exports.getInvoice = async (orderId, userId) => {
 }
 
 
-exports.generateInvoicePdf = async (orderId, userId) => {
+export const generateInvoicePdf = async (orderId, userId) => {
 
-    const result = await exports.getInvoice(orderId, userId);
+    const result = await getInvoice(orderId, userId);
 
     if (!result.success) {
         return result;
     }
 
-    const templatePath = path.join(__dirname, '../views/shared/invoice.ejs');
+    const templatePath = path.join(import.meta.dirname, '../views/shared/invoice.ejs');
 
     const html = await ejs.renderFile(templatePath, {
         invoice: result.invoice

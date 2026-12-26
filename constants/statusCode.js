@@ -9,4 +9,4 @@ const STATUS_CODES = {
 };
 
 
-module.exports = STATUS_CODES;
+export default STATUS_CODES;

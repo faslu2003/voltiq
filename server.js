@@ -1,8 +1,10 @@
+import 'dotenv/config';
+
 process.env.TZ = "Asia/Kolkata";
 
-const app = require('./src/app');
+const { default: app } = await import('./src/app.js');
+const { default: connectDB } = await import('./src/db/database.js');
 
-const connectDB = require('./src/db/database');
 connectDB();
 
 app.listen(3000, () => {

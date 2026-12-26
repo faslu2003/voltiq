@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 
 const walletTransactionSchema = new mongoose.Schema({
@@ -44,4 +44,4 @@ const walletTransactionSchema = new mongoose.Schema({
 const WalletTransaction = new mongoose.model('WalletTransaction', walletTransactionSchema);
 
 
-module.exports = WalletTransaction;
+export default WalletTransaction;

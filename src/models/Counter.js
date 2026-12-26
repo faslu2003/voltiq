@@ -1,5 +1,4 @@
-const mongoose = require('mongoose');
-
+import mongoose from 'mongoose';
 
 
 const counterSchema = new mongoose.Schema({
@@ -21,4 +20,4 @@ const SequenceCounter = mongoose.model('Counter', counterSchema);
 
 
 
-module.exports = SequenceCounter;
+export default SequenceCounter;

@@ -1,8 +1,7 @@
-const puppeteer = require('puppeteer');
+import puppeteer from "puppeteer";
 
 
-
-exports.generatePDF = async (html, landscape = false) => {
+export const generatePDF = async (html, landscape = false) => {
 
     const browser = await puppeteer.launch({
         headless: 'shell'

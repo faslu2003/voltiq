@@ -1,4 +1,4 @@
-exports.calculateOrderSummary = (order) => {
+export const calculateOrderSummary = (order) => {
 
     const cancelledItems = order.orderItems.filter((item) => {
         return item.cancellationDetails?.cancelStatus === "Cancelled";

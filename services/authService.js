@@ -1,14 +1,14 @@
-const User = require('../src/models/User');
+import User from '../src/models/User.js';
 
-const { OAuth2Client } = require('google-auth-library');
+import { OAuth2Client } from 'google-auth-library';
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-const bcrypt = require('bcrypt');
-const crypto = require('crypto');
-const mailer = require('../utils/mailer');
+import bcrypt from 'bcrypt';
+import crypto from 'node:crypto';
+import * as mailer from '../utils/mailer.js';
 
 
-exports.signup = async (body) => {
+export const signup = async (body) => {
 
     const { fullName, email, phoneNumber, password, confirmPassword } = body;
 
@@ -136,7 +136,7 @@ exports.signup = async (body) => {
 }
 
 
-exports.signupVerification = async (body, session) => {
+export const signupVerification = async (body, session) => {
 
     const enteredOTP = Object.values(body).join("");
 
@@ -181,7 +181,7 @@ exports.signupVerification = async (body, session) => {
 }
 
 
-exports.signin = async (body) => {
+export const signin = async (body) => {
 
     const { email, password } = body;
 
@@ -245,7 +245,7 @@ exports.signin = async (body) => {
 }
 
 
-exports.googleAuth = async (credential) => {
+export const googleAuth = async (credential) => {
 
     const ticket = await googleClient.verifyIdToken({
         idToken: credential,
@@ -276,7 +276,7 @@ exports.googleAuth = async (credential) => {
 }
 
 
-exports.googleSignin = async (googleUser) => {
+export const googleSignin = async (googleUser) => {
 
     const { googleId, email, fullName, profileImgUrl } = googleUser;
 
@@ -336,7 +336,7 @@ exports.googleSignin = async (googleUser) => {
 }
 
 
-exports.forgotPassword = async (body) => {
+export const forgotPassword = async (body) => {
 
     const { email } = body;
 
@@ -378,7 +378,7 @@ exports.forgotPassword = async (body) => {
     };
 }
 
-exports.validateResetToken = async (token) => {
+export const validateResetToken = async (token) => {
 
     const hashedToken = crypto
         .createHash("sha256")
@@ -402,7 +402,7 @@ exports.validateResetToken = async (token) => {
     };
 }
 
-exports.resetPassword = async (token, body) => {
+export const resetPassword = async (token, body) => {
 
     const { newPassword, confirmPassword } = body;
 

@@ -1,4 +1,4 @@
-exports.getDateRange = (period, fromDate, toDate) => {
+export const getDateRange = (period, fromDate, toDate) => {
 
     const validPeriods = ["daily", "weekly", "monthly", "yearly", "custom"];
 

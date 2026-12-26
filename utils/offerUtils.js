@@ -1,5 +1,4 @@
-const Offer = require('../src/models/Offer');
-
+import Offer from '../src/models/Offer.js';
 
 
 function calculateDiscount(price, offer) {
@@ -14,7 +13,6 @@ function calculateDiscount(price, offer) {
 
     return Math.floor(Math.min(discountAmount, maximumDiscount ?? Infinity));
 }
-
 
 async function getApplicableOffers(productId, categoryId) {
 
@@ -42,7 +40,6 @@ async function getApplicableOffers(productId, categoryId) {
         categoryOffer
     };
 }
-
 
 function getBestOffer(price, productOffer, categoryOffer) {
 
@@ -78,7 +75,6 @@ function getBestOffer(price, productOffer, categoryOffer) {
         };
     }
 }
-
 
 async function getBulkApplicableOffers(productIds, categoryIds) {
 
@@ -127,8 +123,7 @@ async function getBulkApplicableOffers(productIds, categoryIds) {
 }
 
 
-
-module.exports = {
+export {
     calculateDiscount,
     getApplicableOffers,
     getBestOffer,

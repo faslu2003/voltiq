@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 
 const returnSchema = new mongoose.Schema({
@@ -299,4 +299,4 @@ const Order = mongoose.model('order', orderSchema);
 
 
 
-module.exports = Order;
+export default Order;

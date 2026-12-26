@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 
 const walletSchema = new mongoose.Schema({
@@ -24,4 +24,4 @@ walletSchema.index({ userId: 1 }, { unique: true });
 const Wallet = new mongoose.model('Wallet', walletSchema);
 
 
-module.exports = Wallet;
+export default Wallet;

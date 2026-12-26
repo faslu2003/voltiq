@@ -1,5 +1,4 @@
-
-exports.fillMissingIntervals = (revenueTrends, startDate, endDate, groupingUnit) => {
+export const fillMissingIntervals = (revenueTrends, startDate, endDate, groupingUnit) => {
 
     if (!["hour", "day", "month"].includes(groupingUnit)) {
         throw new Error("Invalid grouping unit.");

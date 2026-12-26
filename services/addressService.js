@@ -1,6 +1,4 @@
-
-
-exports.validateAddress = async (body) => {
+export const validateAddress = async (body) => {
 
     const { houseName, locality, city, state, pincode } = body;
 

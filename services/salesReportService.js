@@ -1,16 +1,16 @@
-const dateRange = require('../utils/dateRange');
-const Order = require('../src/models/Order');
+import Order from '../src/models/Order.js';
 
-const revenueUtils = require('../utils/revenueUtils');
+import ejs from 'ejs';
+import path from 'node:path';
 
-const ejs = require('ejs');
-const path = require('path');
-const pdfGenerator = require('../utils/pdfGenerator');
+import * as dateRange from '../utils/dateRange.js';
+import * as revenueUtils from '../utils/revenueUtils.js';
+import * as pdfGenerator from '../utils/pdfGenerator.js';
 
-const ExcelJS = require('exceljs');
+import ExcelJS from 'exceljs';
 
 
-exports.getSalesReport = async (period, fromDate, toDate, page = 1, paginate = true) => {
+export const getSalesReport = async (period, fromDate, toDate, page = 1, paginate = true) => {
 
     const result = dateRange.getDateRange(period, fromDate, toDate);
 
@@ -234,9 +234,9 @@ exports.getSalesReport = async (period, fromDate, toDate, page = 1, paginate = t
 }
 
 
-exports.generateSalesReportPDF = async (period, fromDate, toDate) => {
+export const generateSalesReportPDF = async (period, fromDate, toDate) => {
 
-    const result = await exports.getSalesReport(period, fromDate, toDate, 1, false);
+    const result = await getSalesReport(period, fromDate, toDate, 1, false);
 
     if (!result.success) {
         return result;
@@ -244,7 +244,7 @@ exports.generateSalesReportPDF = async (period, fromDate, toDate) => {
 
     const { startDate, endDate, summary, orders } = result;
 
-    const templatePath = path.join(__dirname, '../views/shared/sales-report.ejs');
+    const templatePath = path.join(import.meta.dirname, '../views/shared/sales-report.ejs');
 
     const html = await ejs.renderFile(templatePath, {
         period,
@@ -264,9 +264,9 @@ exports.generateSalesReportPDF = async (period, fromDate, toDate) => {
 }
 
 
-exports.generateSalesReportExcel = async (period, fromDate, toDate) => {
+export const generateSalesReportExcel = async (period, fromDate, toDate) => {
 
-    const result = await exports.getSalesReport(period, fromDate, toDate, 1, false);
+    const result = await getSalesReport(period, fromDate, toDate, 1, false);
 
     if (!result.success) {
         return result;

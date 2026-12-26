@@ -1,40 +1,40 @@
-const User = require('../src/models/User');
-const Address = require('../src/models/Address');
-const Product = require('../src/models/Product');
-const Cart = require('../src/models/Cart');
-const Wishlist = require('../src/models/Wishlist');
-const Category = require('../src/models/Category');
-const Offer = require('../src/models/Offer');
-const Coupon = require('../src/models/Coupon');
-const CouponUsage = require('../src/models/CouponUsage');
-const Order = require('../src/models/Order');
-const Wallet = require('../src/models/Wallet');
-const WalletTransaction = require('../src/models/WalletTransaction');
+import User from '../src/models/User.js';
+import Address from '../src/models/Address.js';
+import Product from '../src/models/Product.js';
+import Cart from '../src/models/Cart.js';
+import Wishlist from '../src/models/Wishlist.js';
+import Category from '../src/models/Category.js';
+import Offer from '../src/models/Offer.js';
+import Coupon from '../src/models/Coupon.js';
+import CouponUsage from '../src/models/CouponUsage.js';
+import Order from '../src/models/Order.js';
+import Wallet from '../src/models/Wallet.js';
+import WalletTransaction from '../src/models/WalletTransaction.js';
 
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
-const razorpay = require('../config/razorpay');
+import razorpay from '../config/razorpay.js';
 
-const { getBulkApplicableOffers, getBestOffer, getApplicableOffers } = require('../utils/offerUtils');
-const orderUtils = require('../utils/orderUtils');
+import { getBulkApplicableOffers, getBestOffer, getApplicableOffers } from '../utils/offerUtils.js';
+import * as orderUtils from '../utils/orderUtils.js';
 
-const addressService = require('./addressService');
+import * as addressService from './addressService.js';
 
-const bcrypt = require('bcrypt');
-const mailer = require('../utils/mailer');
+import bcrypt from 'bcrypt';
+import * as mailer from '../utils/mailer.js';
 
-const crypto = require('node:crypto');
-const Brand = require('../src/models/Brand');
+import crypto from 'node:crypto';
+import Brand from '../src/models/Brand.js';
 
 
 
-exports.getUser = async (userId) => {
+export const getUser = async (userId) => {
 
     return await User.findById(userId);
 }
 
 
-exports.editProfile = async (body, file, session) => {
+export const editProfile = async (body, file, session) => {
 
     const { fullName, email, phoneNumber } = body;
 
@@ -97,7 +97,7 @@ exports.editProfile = async (body, file, session) => {
 }
 
 
-exports.verifyCurrentEmail = () => {
+export const verifyCurrentEmail = () => {
 
     function generateOTP() {
         return Math.floor(100000 + Math.random() * 900000).toString();
@@ -114,7 +114,7 @@ exports.verifyCurrentEmail = () => {
     }
 }
 
-exports.verifyOtp1 = (body, session) => {
+export const verifyOtp1 = (body, session) => {
 
     const enteredOTP = Object.values(body).join("");
 
@@ -138,7 +138,7 @@ exports.verifyOtp1 = (body, session) => {
 }
 
 
-exports.verifyNewEmail = (body, session) => {
+export const verifyNewEmail = (body, session) => {
 
     function generateOTP() {
         return Math.floor(100000 + Math.random() * 900000).toString();
@@ -157,7 +157,7 @@ exports.verifyNewEmail = (body, session) => {
 }
 
 
-exports.verifyOtp2 = async (body, session) => {
+export const verifyOtp2 = async (body, session) => {
 
     const enteredOTP = Object.values(body).join("");
 
@@ -188,7 +188,7 @@ exports.verifyOtp2 = async (body, session) => {
 }
 
 
-exports.resendOtp = async (session) => {
+export const resendOtp = async (session) => {
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const email = session.pendingUser.email;
@@ -207,7 +207,7 @@ exports.resendOtp = async (session) => {
 }
 
 
-exports.changePassword = async (body, session) => {
+export const changePassword = async (body, session) => {
 
     const { currentPassword, newPassword, confirmPassword } = body;
 
@@ -269,7 +269,7 @@ function normalize(value) {
         .trim();
 }
 
-exports.addAddress = async (body, session) => {
+export const addAddress = async (body, session) => {
 
     const { fullName, phoneNumber, pincode, houseName, locality, landmark, city, state, addressType } = body;
 
@@ -402,7 +402,7 @@ exports.addAddress = async (body, session) => {
 }
 
 
-exports.editAddress = async (addressId, body, session) => {
+export const editAddress = async (addressId, body, session) => {
 
     const { fullName, phoneNumber, pincode, houseName, locality, landmark, city, state, addressType } = body;
 
@@ -509,7 +509,7 @@ exports.editAddress = async (addressId, body, session) => {
 }
 
 
-exports.deleteAddress = async (addressId, userId) => {
+export const deleteAddress = async (addressId, userId) => {
 
     const session = await mongoose.startSession();
 
@@ -554,7 +554,7 @@ exports.deleteAddress = async (addressId, userId) => {
 
 
 
-exports.getProducts = async (categoryId, search, sort, maxPrice, selectedBrands, page, limit, userId) => {
+export const getProducts = async (categoryId, search, sort, maxPrice, selectedBrands, page, limit, userId) => {
 
     const query = {
         categoryId,
@@ -683,7 +683,7 @@ exports.getProducts = async (categoryId, search, sort, maxPrice, selectedBrands,
 }
 
 
-exports.getProductDetails = async (productId, variantId) => {
+export const getProductDetails = async (productId, variantId) => {
 
     const product = await Product.findById(productId).lean();
 
@@ -772,7 +772,7 @@ exports.getProductDetails = async (productId, variantId) => {
 
 
 
-exports.getWishlist = async (userId) => {
+export const getWishlist = async (userId) => {
 
     const wishlist = await Wishlist.findOne({ userId });
 
@@ -811,7 +811,7 @@ exports.getWishlist = async (userId) => {
 }
 
 
-exports.addToWishlist = async (userId, variantId) => {
+export const addToWishlist = async (userId, variantId) => {
 
     const product = await Product.findOne({ "variants._id": variantId });
 
@@ -891,7 +891,7 @@ exports.addToWishlist = async (userId, variantId) => {
 }
 
 
-exports.removeFromWishlist = async (userId, variantId) => {
+export const removeFromWishlist = async (userId, variantId) => {
 
     const wishlist = await Wishlist.findOne({ userId });
 
@@ -927,7 +927,7 @@ exports.removeFromWishlist = async (userId, variantId) => {
 
 
 
-exports.getCart = async (userId) => {
+export const getCart = async (userId) => {
 
     const cart = await Cart.findOne({ userId });
 
@@ -1003,7 +1003,7 @@ exports.getCart = async (userId) => {
 }
 
 
-exports.addToCart = async (userId, variantId) => {
+export const addToCart = async (userId, variantId) => {
 
     const product = await Product.findOne({ "variants._id": variantId });
 
@@ -1098,7 +1098,7 @@ exports.addToCart = async (userId, variantId) => {
 }
 
 
-exports.updateCart = async (userId, variantId, quantity) => {
+export const updateCart = async (userId, variantId, quantity) => {
 
     if (!Number.isInteger(quantity) || quantity <= 0) {
         return {
@@ -1174,7 +1174,7 @@ exports.updateCart = async (userId, variantId, quantity) => {
 }
 
 
-exports.removeCartItem = async (userId, variantId) => {
+export const removeCartItem = async (userId, variantId) => {
 
     const cart = await Cart.findOne({ userId });
 
@@ -1208,11 +1208,11 @@ exports.removeCartItem = async (userId, variantId) => {
 
 
 
-exports.getCheckout = async (userId) => {
+export const getCheckout = async (userId) => {
 
     const addresses = await Address.find({ userId }).sort({ isDefault: -1 });
 
-    const result = await exports.getCart(userId);
+    const result = await getCart(userId);
     const { cartItems } = result;
 
     if (cartItems.length === 0) {
@@ -1251,7 +1251,7 @@ exports.getCheckout = async (userId) => {
         ],
         $expr: {
             $or: [
-                { $eq: [{ ifNull: ["$usageLimit", null] }, null] },
+                { $eq: [{ $ifNull: ["$usageLimit", null] }, null] },
                 { $lt: [{ $ifNull: ["$usedCount", 0] }, "$usageLimit"] }
             ]
         }
@@ -1269,7 +1269,7 @@ exports.getCheckout = async (userId) => {
 }
 
 
-exports.validateCoupon = async (couponId, userId) => {
+export const validateCoupon = async (couponId, userId) => {
 
     const coupon = await Coupon.findById(couponId);
 
@@ -1314,7 +1314,7 @@ exports.validateCoupon = async (couponId, userId) => {
         }
     }
 
-    if (coupon.usedCount >= (coupon.usageLimit ?? null)) {
+    if ((coupon.usedCount ?? 0) >= (coupon.usageLimit ?? Infinity)) {
         return {
             success: false,
             message: "This coupon has reached its maximum usage limit."
@@ -1344,7 +1344,7 @@ exports.validateCoupon = async (couponId, userId) => {
 }
 
 
-exports.applyCoupon = async (coupon, userId) => {
+export const applyCoupon = async (coupon, userId) => {
 
     const couponCode = coupon.couponCode;
 
@@ -1352,7 +1352,7 @@ exports.applyCoupon = async (coupon, userId) => {
 
     let subtotal = 0;
 
-    const result = await exports.getCart(userId);
+    const result = await getCart(userId);
     const { cartItems } = result;
 
     if (cartItems.length === 0) {
@@ -1411,7 +1411,7 @@ exports.applyCoupon = async (coupon, userId) => {
 }
 
 
-exports.generateOrderId = () => {
+export const generateOrderId = () => {
 
     return `VTQ-${crypto.randomUUID()
         .replace(/-/g, '')
@@ -1420,7 +1420,7 @@ exports.generateOrderId = () => {
 }
 
 
-exports.validateAddress = async (addressId, userId) => {
+export const validateAddress = async (addressId, userId) => {
 
     const address = await Address.findOne({ _id: addressId, userId });
 
@@ -1438,9 +1438,9 @@ exports.validateAddress = async (addressId, userId) => {
 }
 
 
-exports.validateCartItems = async (userId) => {
+export const validateCartItems = async (userId) => {
 
-    const result = await exports.getCart(userId);
+    const result = await getCart(userId);
     const { cartItems } = result;
 
     if (cartItems.length === 0) {
@@ -1511,19 +1511,19 @@ exports.validateCartItems = async (userId) => {
 }
 
 
-exports.totalOrders = async (userId) => {
+export const totalOrders = async (userId) => {
 
     return await Order.countDocuments({ userId });
 }
 
 
-exports.getOrders = async (userId, skip, limit) => {
+export const getOrders = async (userId, skip, limit) => {
 
     return await Order.find({ userId }).skip(skip).limit(limit).sort({ createdAt: -1 });
 }
 
 
-exports.getOrder = async (orderId, userId) => {
+export const getOrder = async (orderId, userId) => {
 
     const order = await Order.findOne({ orderId, userId });
 
@@ -1544,7 +1544,7 @@ exports.getOrder = async (orderId, userId) => {
 }
 
 
-exports.getOrderItem = async (orderItemId, userId) => {
+export const getOrderItem = async (orderItemId, userId) => {
 
     const order = await Order.findOne({ "orderItems._id": orderItemId, userId });
 
@@ -1574,7 +1574,7 @@ exports.getOrderItem = async (orderItemId, userId) => {
 }
 
 
-exports.postReturnItem = async (orderId, userId, orderItemId, reason, additionalDetails) => {
+export const postReturnItem = async (orderId, userId, orderItemId, reason, additionalDetails) => {
 
     const order = await Order.findOne({ _id: orderId, userId });
 
@@ -1654,7 +1654,7 @@ exports.postReturnItem = async (orderId, userId, orderItemId, reason, additional
 }
 
 
-exports.getCancelItem = async (orderItemId, userId) => {
+export const getCancelItem = async (orderItemId, userId) => {
 
     const order = await Order.findOne({ "orderItems._id": orderItemId, userId });
 
@@ -1684,7 +1684,7 @@ exports.getCancelItem = async (orderItemId, userId) => {
 }
 
 
-exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
+export const postCancelItem = async (orderId, userId, orderItemId, reason) => {
 
     const session = await mongoose.startSession();
 
@@ -1839,27 +1839,27 @@ exports.postCancelItem = async (orderId, userId, orderItemId, reason) => {
 }
 
 
-exports.wishlistLength = async (userId) => {
+export const wishlistLength = async (userId) => {
 
     const wishlist = await Wishlist.findOne({ userId });
     return wishlist?.variants?.length ?? 0;
 }
 
 
-exports.cartLength = async (userId) => {
+export const cartLength = async (userId) => {
 
     const cart = await Cart.findOne({ userId });
     return cart?.items?.length ?? 0;
 }
 
 
-exports.getWallet = async (userId) => {
+export const getWallet = async (userId) => {
 
     return await Wallet.findOne({ userId });
 }
 
 
-exports.getWalletTransactions = async (walletId, userId) => {
+export const getWalletTransactions = async (walletId, userId) => {
 
     return await WalletTransaction.find({ walletId, userId }).sort({ createdAt: -1 });
 }
@@ -1927,7 +1927,7 @@ const redeemCoupon = async (couponId, userId, order_id, session, checkAvailabili
 }
 
 
-exports.placeOrder = async (orderData) => {
+export const placeOrder = async (orderData) => {
 
     const { discountAmount, couponId, userId, orderItems, totalPrice, paymentMethod } = orderData;
 
@@ -1972,7 +1972,7 @@ const createOrder = async (orderData, session) => {
 
     const [order] = await Order.create(
         [{
-            orderId: this.generateOrderId(),
+            orderId: generateOrderId(),
             userId,
             orderItems,
             subtotal,
@@ -2070,7 +2070,7 @@ const processWalletPayment = async (userId, totalPrice, orderId, session) => {
 }
 
 
-exports.createRazorpayOrder = async (totalPrice) => {
+export const createRazorpayOrder = async (totalPrice) => {
 
     if (!Number.isFinite(totalPrice) || totalPrice <= 0) {
         throw new Error("Invalid payment amount.");
@@ -2089,11 +2089,11 @@ exports.createRazorpayOrder = async (totalPrice) => {
 }
 
 
-exports.createPendingOrder = async (orderData) => {
+export const createPendingOrder = async (orderData) => {
 
     const { totalPrice } = orderData;
 
-    const razorpayOrder = await this.createRazorpayOrder(totalPrice);
+    const razorpayOrder = await createRazorpayOrder(totalPrice);
 
     const { id } = razorpayOrder;
 
@@ -2105,7 +2105,7 @@ exports.createPendingOrder = async (orderData) => {
 }
 
 
-exports.verifyPayment = async (paymentData) => {
+export const verifyPayment = async (paymentData) => {
 
     const { userId, razorpay_payment_id, razorpay_order_id, razorpay_signature } = paymentData;
 
@@ -2264,7 +2264,7 @@ const removePurchasedCartItems = async (userId, orderItems, session) => {
 }
 
 
-exports.validatePendingOrder = async (userId, orderId) => {
+export const validatePendingOrder = async (userId, orderId) => {
 
     const order = await Order.findOne({
         userId,
@@ -2301,9 +2301,9 @@ exports.validatePendingOrder = async (userId, orderId) => {
 }
 
 
-exports.retryPayment = async (userId, orderId) => {
+export const retryPayment = async (userId, orderId) => {
 
-    const result = await this.validatePendingOrder(userId, orderId);
+    const result = await validatePendingOrder(userId, orderId);
 
     if (!result.success) {
         return result;
@@ -2407,7 +2407,7 @@ exports.retryPayment = async (userId, orderId) => {
     }
 
     if (order.couponId && order.discountAmount > 0) {
-        const couponResult = await exports.validateCoupon(order.couponId, order.userId);
+        const couponResult = await validateCoupon(order.couponId, order.userId);
 
         if (!couponResult.success) return couponResult;
     }

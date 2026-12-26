@@ -1,17 +1,17 @@
-const Category = require('../src/models/Category');
-const Brand = require('../src/models/Brand');
-const Product = require('../src/models/Product');
+import Category from '../src/models/Category.js';
+import Brand from '../src/models/Brand.js';
+import Product from '../src/models/Product.js';
 
-const adminService = require('../services/adminService');
-const invoiceService = require('../services/invoiceService');
-const salesReportService = require('../services/salesReportService');
-const dashboardService = require('../services/dashboardService');
+import * as adminService from '../services/adminService.js';
+import * as invoiceService from '../services/invoiceService.js';
+import * as salesReportService from '../services/salesReportService.js';
+import * as dashboardService from '../services/dashboardService.js';
 
-const STATUS_CODES = require('../constants/statusCode');
+import STATUS_CODES from '../constants/statusCode.js';
 
 
 
-exports.getSignin = (req, res) => {
+export const getSignin = (req, res) => {
 
     if (req.session.admin) return res.redirect('/admin/customers');
 
@@ -21,7 +21,7 @@ exports.getSignin = (req, res) => {
     res.render('admin/signin', { error });
 }
 
-exports.postSignin = async (req, res) => {
+export const postSignin = async (req, res) => {
 
     const result = await adminService.signin(req.body);
 
@@ -48,7 +48,7 @@ exports.postSignin = async (req, res) => {
 }
 
 
-exports.getCustomers = async (req, res) => {
+export const getCustomers = async (req, res) => {
 
     const search = req.query.search || "";
     const status = req.query.status || "all";
@@ -70,7 +70,7 @@ exports.getCustomers = async (req, res) => {
 }
 
 
-exports.updateCustomerStatus = async (req, res) => {
+export const updateCustomerStatus = async (req, res) => {
 
     try {
 
@@ -88,7 +88,7 @@ exports.updateCustomerStatus = async (req, res) => {
 
 
 
-exports.getCategories = async (req, res) => {
+export const getCategories = async (req, res) => {
 
     try {
 
@@ -115,7 +115,7 @@ exports.getCategories = async (req, res) => {
     }
 }
 
-exports.postCategory = async (req, res) => {
+export const postCategory = async (req, res) => {
 
     try {
 
@@ -138,7 +138,7 @@ exports.postCategory = async (req, res) => {
     }
 }
 
-exports.editCategory = async (req, res) => {
+export const editCategory = async (req, res) => {
 
     try {
 
@@ -161,7 +161,7 @@ exports.editCategory = async (req, res) => {
     }
 }
 
-exports.toggleCategoryStatus = async (req, res) => {
+export const toggleCategoryStatus = async (req, res) => {
 
     try {
         const result = await adminService.toggleCategoryStatus(req.body);
@@ -180,7 +180,7 @@ exports.toggleCategoryStatus = async (req, res) => {
 
 
 
-exports.getProducts = async (req, res) => {
+export const getProducts = async (req, res) => {
 
     try {
         const page = parseInt(req.query.page) || 1;
@@ -238,7 +238,7 @@ exports.getProducts = async (req, res) => {
     }
 }
 
-exports.postProducts = async (req, res) => {
+export const postProducts = async (req, res) => {
 
     try {
         const result = await adminService.addProducts(req.body, req.files);
@@ -263,7 +263,7 @@ exports.postProducts = async (req, res) => {
 }
 
 
-exports.toggleVariantStatus = async (req, res) => {
+export const toggleVariantStatus = async (req, res) => {
 
     try {
         const { productId, variantId } = req.body;
@@ -294,7 +294,7 @@ exports.toggleVariantStatus = async (req, res) => {
 }
 
 
-exports.editProduct = async (req, res) => {
+export const editProduct = async (req, res) => {
 
     try {
         const result = await adminService.editProduct(req.body, req.files);
@@ -319,7 +319,7 @@ exports.editProduct = async (req, res) => {
 }
 
 
-exports.deleteProduct = async (req, res) => {
+export const deleteProduct = async (req, res) => {
 
     try {
         const { id } = req.body;
@@ -350,14 +350,14 @@ exports.deleteProduct = async (req, res) => {
 
 
 
-exports.getBrands = (req, res) => {
+// Legacy stub previously shadowed by the active getBrands export below.
+// const getBrandsLegacyStub = (req, res) => {
+//     res.render('admin/brands');
+// };
 
-    res.render('admin/brands');
-}
 
 
-
-exports.getOrders = async (req, res) => {
+export const getOrders = async (req, res) => {
 
     try {
         const search = req.query.search || '';
@@ -391,7 +391,7 @@ exports.getOrders = async (req, res) => {
 }
 
 
-exports.getOrderDetails = async (req, res) => {
+export const getOrderDetails = async (req, res) => {
 
     try {
         const { orderId } = req.params;
@@ -415,7 +415,7 @@ exports.getOrderDetails = async (req, res) => {
 }
 
 
-exports.updateOrderStatus = async (req, res) => {
+export const updateOrderStatus = async (req, res) => {
 
     try {
         const { orderId, status } = req.body;
@@ -438,7 +438,7 @@ exports.updateOrderStatus = async (req, res) => {
 }
 
 
-exports.getReturns = async (req, res) => {
+export const getReturns = async (req, res) => {
 
     try {
         const { search, status, reason, dateRange, page } = req.query;
@@ -462,7 +462,7 @@ exports.getReturns = async (req, res) => {
 }
 
 
-exports.getReturnItem = async (req, res) => {
+export const getReturnItem = async (req, res) => {
 
     try {
         const { itemId } = req.params;
@@ -485,7 +485,7 @@ exports.getReturnItem = async (req, res) => {
 }
 
 
-exports.updateReturnStatus = async (req, res) => {
+export const updateReturnStatus = async (req, res) => {
 
     try {
         const { itemId, status } = req.body;
@@ -508,7 +508,7 @@ exports.updateReturnStatus = async (req, res) => {
 }
 
 
-exports.updateRefundStatus = async (req, res) => {
+export const updateRefundStatus = async (req, res) => {
 
     try {
         const { itemId, newStatus } = req.body;
@@ -528,7 +528,7 @@ exports.updateRefundStatus = async (req, res) => {
 }
 
 
-exports.getOffers = async (req, res) => {
+export const getOffers = async (req, res) => {
 
     try {
         const {
@@ -565,7 +565,7 @@ exports.getOffers = async (req, res) => {
 }
 
 
-exports.createOffer = async (req, res) => {
+export const createOffer = async (req, res) => {
 
     try {
         const {
@@ -616,7 +616,7 @@ exports.createOffer = async (req, res) => {
 }
 
 
-exports.editOffer = async (req, res) => {
+export const editOffer = async (req, res) => {
 
     try {
         const { offerId } = req.params;
@@ -671,7 +671,7 @@ exports.editOffer = async (req, res) => {
 }
 
 
-exports.toggleOfferStatus = async (req, res) => {
+export const toggleOfferStatus = async (req, res) => {
 
     try {
         const { offerId, isActive } = req.body;
@@ -700,7 +700,7 @@ exports.toggleOfferStatus = async (req, res) => {
 }
 
 
-exports.deleteOffer = async (req, res) => {
+export const deleteOffer = async (req, res) => {
 
     try {
         const { offerId } = req.params;
@@ -729,7 +729,7 @@ exports.deleteOffer = async (req, res) => {
 }
 
 
-exports.searchOfferProducts = async (req, res) => {
+export const searchOfferProducts = async (req, res) => {
 
     try {
         const { q = "", page = 1 } = req.query;
@@ -761,7 +761,7 @@ exports.searchOfferProducts = async (req, res) => {
 }
 
 
-exports.getCoupons = async (req, res) => {
+export const getCoupons = async (req, res) => {
 
     try {
         const { search = "", status = "all", type = "all", page = 1 } = req.query;
@@ -781,7 +781,7 @@ exports.getCoupons = async (req, res) => {
 }
 
 
-exports.createCoupon = async (req, res) => {
+export const createCoupon = async (req, res) => {
 
     try {
         const result = await adminService.createCoupon(req.body);
@@ -808,7 +808,7 @@ exports.createCoupon = async (req, res) => {
 }
 
 
-exports.editCoupon = async (req, res) => {
+export const editCoupon = async (req, res) => {
 
     try {
         const { couponId } = req.params;
@@ -837,7 +837,7 @@ exports.editCoupon = async (req, res) => {
 }
 
 
-exports.toggleCouponStatus = async (req, res) => {
+export const toggleCouponStatus = async (req, res) => {
 
     try {
         const { couponId, isActive } = req.body;
@@ -866,7 +866,7 @@ exports.toggleCouponStatus = async (req, res) => {
 }
 
 
-exports.deleteCoupon = async (req, res) => {
+export const deleteCoupon = async (req, res) => {
 
     try {
         const { couponId } = req.params;
@@ -895,7 +895,7 @@ exports.deleteCoupon = async (req, res) => {
 }
 
 
-exports.downloadInvoice = async (req, res) => {
+export const downloadInvoice = async (req, res) => {
 
     try {
         const { orderId } = req.params;
@@ -929,7 +929,7 @@ exports.downloadInvoice = async (req, res) => {
 }
 
 
-exports.getSalesReport = async (req, res) => {
+export const getSalesReport = async (req, res) => {
 
     try {
         const { period = "monthly", fromDate, toDate, page = 1 } = req.query;
@@ -972,7 +972,7 @@ exports.getSalesReport = async (req, res) => {
 }
 
 
-exports.downloadSalesReportPDF = async (req, res) => {
+export const downloadSalesReportPDF = async (req, res) => {
 
     try {
         const { period = "monthly", fromDate, toDate } = req.query;
@@ -1002,7 +1002,7 @@ exports.downloadSalesReportPDF = async (req, res) => {
 }
 
 
-exports.downloadSalesReportExcel = async (req, res) => {
+export const downloadSalesReportExcel = async (req, res) => {
 
     try {
         const { period = "monthly", fromDate, toDate } = req.query;
@@ -1032,7 +1032,7 @@ exports.downloadSalesReportExcel = async (req, res) => {
 }
 
 
-exports.getDashboard = async (req, res) => {
+export const getDashboard = async (req, res) => {
 
     try {
         const { period = "monthly" } = req.query;
@@ -1070,7 +1070,7 @@ exports.getDashboard = async (req, res) => {
 
 
 
-exports.logout = (req, res) => {
+export const logout = (req, res) => {
 
     delete req.session.admin;
 
@@ -1085,7 +1085,7 @@ exports.logout = (req, res) => {
 }
 
 
-exports.getBrands = async (req, res) => {
+export const getBrands = async (req, res) => {
 
     try {
         const { search = "", status = "all", page = 1 } = req.query;
@@ -1104,7 +1104,7 @@ exports.getBrands = async (req, res) => {
 }
 
 
-exports.createBrand = async (req, res) => {
+export const createBrand = async (req, res) => {
 
     try {
         const result = await adminService.createBrand(req.body, req.file);
@@ -1131,7 +1131,7 @@ exports.createBrand = async (req, res) => {
 }
 
 
-exports.editBrand = async (req, res) => {
+export const editBrand = async (req, res) => {
 
     try {
         const { brandId } = req.params;
@@ -1160,7 +1160,7 @@ exports.editBrand = async (req, res) => {
 }
 
 
-exports.toggleBrandStatus = async (req, res) => {
+export const toggleBrandStatus = async (req, res) => {
 
     try {
         const { brandId, isActive } = req.body;
@@ -1189,7 +1189,7 @@ exports.toggleBrandStatus = async (req, res) => {
 }
 
 
-exports.deleteBrand = async (req, res) => {
+export const deleteBrand = async (req, res) => {
 
     try {
         const { brandId } = req.params;

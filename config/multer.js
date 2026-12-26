@@ -1,5 +1,5 @@
-const multer = require('multer');
-const crypto = require('crypto');
+import multer from 'multer';
+import crypto from 'node:crypto';
 
 
 const storage = multer.diskStorage({
@@ -29,4 +29,4 @@ const upload = multer({ storage, fileFilter, limits: { fileSize: 2 * 1024 * 1024
 
 
 
-module.exports = upload;
+export default upload;

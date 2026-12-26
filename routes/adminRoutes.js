@@ -1,11 +1,11 @@
-const express = require('express');
+import express from 'express';
 const router = express.Router();
 
-const adminController = require('../controllers/adminController');
+import * as adminController from '../controllers/adminController.js';
 
-const authMiddleware = require('../middlewares/authMiddleware');
+import * as authMiddleware from '../middlewares/authMiddleware.js';
 
-const upload = require('../config/multer');
+import upload from '../config/multer.js';
 
 
 
@@ -78,4 +78,4 @@ router.post('/logout', adminController.logout);
 
 
 
-module.exports = router;
+export default router;

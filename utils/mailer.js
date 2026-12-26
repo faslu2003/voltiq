@@ -1,4 +1,5 @@
-const nodemailer = require('nodemailer');
+import nodemailer from 'nodemailer';
+
 
 const transporter = nodemailer.createTransport({
     service: "Gmail",
@@ -42,4 +43,4 @@ const sendPasswordResetLink = async (email, resetLink) => {
 }
 
 
-module.exports = { sendOTP, sendPasswordResetLink };
+export { sendOTP, sendPasswordResetLink };
