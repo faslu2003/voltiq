@@ -1,0 +1,9 @@
+node_modules/
+uploads/
+package-lock.json
+**/*.ejs
+**/*.min.js
+**/*.min.css
+public/vendor/
+coverage/
+dist/

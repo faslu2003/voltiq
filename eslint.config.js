@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import globals from "globals";
+import eslintConfigPrettier from "eslint-config-prettier/flat";
 
 
 export default [
@@ -26,5 +27,6 @@ export default [
             "prefer-const": "warn",
             "no-var": "error"
         }
-    }
+    },
+    eslintConfigPrettier
 ];
